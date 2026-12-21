@@ -91,7 +91,8 @@ function summaryDates(doc, fallback) {
  * @returns {{meetings: number, audioSeconds: number, detectionSeconds: number,
  *   inferredDurations: number, unmeasured: number, summaries: number,
  *   summaryTranscriptChars: number, infographics: number,
- *   infographicSourceChars: number, speechCharsPerSecond: number,
+ *   infographicSourceChars: number, illustratedInfographics: number,
+ *   speechCharsPerSecond: number,
  *   measuredSpeechRate: boolean}}
  */
 export function measureUsage({
@@ -115,6 +116,7 @@ export function measureUsage({
     summaryTranscriptChars: 0,
     infographics: 0,
     infographicSourceChars: 0,
+    illustratedInfographics: 0,
   };
 
   for (const doc of meetings) {
@@ -149,6 +151,14 @@ export function measureUsage({
         usage.infographics += 1;
         usage.infographicSourceChars += Math.min(text, assumptions.infographicSourceMaxChars);
       }
+    }
+
+    // L'infographie ILLUSTRÉE (lib/infographicIllustrated.js) se compte à part :
+    // une image dessinée, facturée au jeton d'image — rien de commun avec
+    // l'appel texte de celle en gabarit.
+    const illustrated = doc.infographicIllustrated;
+    if (illustrated && BILLED_INFOGRAPHIC.has(illustrated.status)) {
+      if (inRange(dateOf(illustrated.updatedAt) || date)) usage.illustratedInfographics += 1;
     }
   }
 

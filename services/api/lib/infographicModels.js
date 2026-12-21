@@ -1,62 +1,83 @@
 /**
- * Modèles d'IMAGE de l'infographie proposables à l'administration.
+ * Moteurs de rendu de l'infographie ILLUSTRÉE proposables à l'administration
+ * (lib/infographicIllustrated.js) — le modèle qui DESSINE l'image.
  *
  * ⚠️ À ne pas confondre avec `config.openai.models.infographic` : celui-là est
- * le modèle TEXTE qui RÉÉCRIT le prompt (la maquette) ; celui-ci est le modèle
- * qui DESSINE. Deux appels, deux réglages — cf. lib/infographic.js.
+ * le modèle TEXTE qui écrit le contenu de l'infographie en gabarit ; celui-ci
+ * dessine l'autre. Deux infographies, deux modèles.
  *
- * Jusqu'au 2026-09-16 le modèle d'image était FIXE dans le code (`gpt-image-2`,
- * « en faire un réglage ajouterait deux pannes possibles sans besoin
- * exprimé »). Ce qui a changé : la génération 2.5 introduit deux paliers là où
- * il n'y avait qu'un modèle, et le choix entre « plus rapide » et « comme
- * avant » n'est plus le nôtre — il dépend de ce que l'organisation facture et
- * de ce à quoi son compte OpenAI a accès. La liste reste FERMÉE côté écran,
- * pour la même raison que la rédaction : `/images/generations` accepterait
- * n'importe quelle chaîne et ne répondrait qu'à la génération, en tâche de
- * fond — l'infographie finirait en `error` sans que l'administrateur qui a
- * saisi la coquille ne voie quoi que ce soit.
+ * ── Ce qui est proposé, et pourquoi ─────────────────────────────────────────
+ * Relevé dans la documentation d'OpenAI le 2026-12-15. Les quatre modèles
+ * passent par `/images/generations`, au même tarif au jeton (5 $ le million de
+ * jetons de texte lus, 30 $ le million de jetons d'image dessinés) :
  *
- * Pourquoi Flare, et lui seul à l'écran :
+ *   modèle                  ce qu'en dit OpenAI
+ *   ──────────────────────  ───────────────────────────────────────────────
+ *   gpt-image-2.5-flare     « fast, high-quality everyday image generation »
+ *                           ← défaut, inchangé
+ *   gpt-image-2.6-flare     le même palier, génération suivante
+ *   gpt-image-2.5-sunburst  « detailed visual work », le palier haut
+ *   gpt-image-2.6-sunburst  idem, génération suivante
  *
- *   modèle               ce qu'en dit OpenAI (docs, 2026-09-16)
- *   ───────────────────  ──────────────────────────────────────────────────
- *   gpt-image-2.5-flare  palier rapide de la génération 2.5 : meilleure
- *                        qualité que gpt-image-2 pour environ moitié moins de
- *                        latence. Six niveaux de qualité, jusqu'à 3840 px.
- *                        ← défaut
+ * Jusqu'au 2026-12-15 seul Flare 2.5 était à l'écran, les autres n'étant
+ * atteignables que par `OPENAI_MODEL_INFOGRAPHIC_IMAGE` : « proposer un choix
+ * qu'aucune mesure n'éclaire » ne servait à rien tant que l'image était LA
+ * seule infographie. Elle est devenue une option que l'administrateur allume
+ * en connaissance de cause ; il a demandé à choisir son moteur, 2.6 compris.
+ * Le défaut, lui, ne bouge pas : rien n'a été mesuré qui justifie de le
+ * changer sous les installations existantes.
  *
- * `gpt-image-2` — le modèle en service du 2026-09-02 au 2026-09-16, mesuré chez
- * nous (lettrage sans coquille, composition entière dans le cadre) — a été le
- * second choix, le repli si Flare décevait, jusqu'au 2026-11-12 : OpenAI le
- * coupe le 2027-02-10 (annonce du 2026-11-10). Il n'est plus proposé, et un
- * choix enregistré avant est TRADUIT en Flare à la résolution
- * (RETIRED_INFOGRAPHIC_IMAGE_MODELS), comme la transcription
- * (RETIRED_TRANSCRIPTION_MODELS) : la rubrique Modèles IA le dit, « Garder » l'enregistre.
- * Flare plutôt que `gpt-image-2.6-*`, les remplaçants désignés par OpenAI :
- * déjà proposé, même prix au jeton que gpt-image-2, et la génération 2.6 n'a
- * été ni relevée (prix, paramètres) ni essayée ici.
+ * ⚠️ AUCUN DE CES MODÈLES N'EST MESURÉ CHEZ NOUS (clé et facturation de
+ * l'organisation) : durée, lisibilité du lettrage et tenue du format portrait
+ * se jugent en recette, en redessinant une réunion connue avec chacun.
  *
- * ⚠️ FLARE N'EST PAS MESURÉ CHEZ NOUS. Ses caractéristiques viennent de la
- * documentation d'OpenAI, pas d'une comparaison sur une réunion connue depuis
- * ce dépôt (clé et facturation de l'organisation). Le repli qu'offrait
- * gpt-image-2 n'existe plus : à juger en recette, en régénérant une réunion
- * connue, AVANT que les installations qui l'avaient gardé n'y passent.
+ * ── Ce qui n'est PAS proposé ────────────────────────────────────────────────
+ * Parmi les fournisseurs dont l'installation a déjà une clé :
+ *   - MISTRAL sait dessiner, mais par un outil d'agent (`image_generation` de
+ *     l'Agents API v1 : créer un agent, ouvrir une conversation, télécharger
+ *     le fichier) que sa documentation annonce « about to be deprecated » et
+ *     range sous « Deprecated ». Ni le format (le portrait est un choix de
+ *     produit) ni le prix à l'image n'y sont documentés, et le fournisseur
+ *     tiers qui dessine appose sa marque sur l'image. Écarté le 2026-12-15 :
+ *     bâtir sur une API en fin de vie, sans format ni prix, ferait une option
+ *     qu'on ne sait ni chiffrer ni tenir. À rouvrir si Mistral publie une
+ *     route d'image stable.
+ *   - SPEECHMATICS et ASSEMBLYAI ne font que de la voix : aucune API d'image.
+ * `INFOGRAPHIC_IMAGE_PROVIDERS` existe pour qu'un fournisseur de plus soit une
+ * entrée, pas une refonte — même forme que `SUMMARY_PROVIDERS`.
  *
- * `gpt-image-2.5-sunburst` (le palier haut de la même génération) n'est PAS
- * dans la liste : rien ne l'a départagé de Flare ici, et l'y mettre reviendrait
- * à proposer un choix qu'aucune mesure n'éclaire. Il reste atteignable par
- * `OPENAI_MODEL_INFOGRAPHIC_IMAGE` — cf. `resolveInfographicImageModel`.
+ * ── Liste FERMÉE côté écran ─────────────────────────────────────────────────
+ * `/images/generations` accepterait n'importe quelle chaîne et ne répondrait
+ * qu'au dessin, en tâche de fond : l'infographie finirait en `error` sans que
+ * l'administrateur qui a saisi la coquille ne voie quoi que ce soit.
  *
- * Le FORMAT, lui, reste fixe (1024 × 1536, cf. lib/infographic.js) : la page
- * portrait est un choix de produit, et la direction artistique du réécrivain
- * est écrite pour elle (lib/prompts.js).
+ * `gpt-image-2` — en service du 2026-09-02 au 2026-09-16 — n'est plus proposé :
+ * OpenAI le coupe le 2027-02-10. Un choix enregistré avant est TRADUIT à la
+ * résolution (RETIRED_INFOGRAPHIC_IMAGE_MODELS), comme pour la transcription.
+ *
+ * Le FORMAT reste fixe (1024 × 1536, cf. lib/openai.js) : la page portrait est
+ * un choix de produit, et les quatre modèles l'acceptent.
  */
 
 /** Modèle utilisé tant qu'aucun autre n'est choisi. */
 export const DEFAULT_INFOGRAPHIC_IMAGE_MODEL = 'gpt-image-2.5-flare';
 
 /** Identifiants acceptés, dans l'ordre d'affichage de l'écran d'administration. */
-export const INFOGRAPHIC_IMAGE_MODELS = ['gpt-image-2.5-flare'];
+export const INFOGRAPHIC_IMAGE_MODELS = [
+  'gpt-image-2.5-flare',
+  'gpt-image-2.6-flare',
+  'gpt-image-2.5-sunburst',
+  'gpt-image-2.6-sunburst',
+];
+
+/**
+ * Qui dessine, modèle par modèle : l'écran sait quelle clé chaque modèle
+ * demande. Tous chez OpenAI aujourd'hui (cf. l'en-tête pour Mistral).
+ * @type {Record<string, 'openai'>}
+ */
+export const INFOGRAPHIC_IMAGE_PROVIDERS = Object.fromEntries(
+  INFOGRAPHIC_IMAGE_MODELS.map((id) => [id, 'openai']),
+);
 
 /**
  * Modèles retirés par OpenAI → leur remplaçant, pour un choix ENREGISTRÉ avant
@@ -83,9 +104,9 @@ export function isInfographicImageModel(id) {
  *
  * Même arbitrage que la RÉDACTION (lib/summaryModels.js) et non que la
  * transcription : une valeur d'ENVIRONNEMENT hors liste est CONSERVÉE. C'est la
- * porte de sortie de l'administrateur système — un palier non listé
- * (`gpt-image-2.5-sunburst`), une génération plus récente que cette version, un
- * déploiement Azure — sans attendre une version de l'application. Ce qui est
+ * porte de sortie de l'administrateur système — une génération plus récente
+ * que cette version, un déploiement Azure — sans attendre une version de
+ * l'application. Ce qui est
  * refusé, c'est ce qui vient de l'ÉCRAN : là, la liste est la seule source.
  * Un modèle retiré, lui, n'arrive jamais par l'environnement : lib/config.js
  * l'a déjà vidé (lib/retiredModels.js).

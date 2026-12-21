@@ -31,6 +31,22 @@ describe('Dock — pendant la réunion', () => {
     expect(onPauseRecording).toHaveBeenCalledTimes(1);
   });
 
+  it('avec l’Aide IA : toujours deux commandes — Alfred a son bouton dans l’en-tête, plus ici', async () => {
+    const { aiHelp } = await import('../stores/aiHelp.js');
+    aiHelp.update((s) => ({
+      ...s,
+      loaded: true,
+      available: true,
+      enabled: true,
+      wakeWord: 'Alfred',
+      meetingId: 'm1',
+    }));
+    render(Dock, { props: { isRecording: true } });
+    const names = screen.getAllByRole('button').map((b) => b.textContent.trim());
+    expect(names).toEqual(['Pause', 'Terminer']);
+    aiHelp.update((s) => ({ ...s, available: false, enabled: false, meetingId: null }));
+  });
+
   it('en pause : « Reprendre » à la place de « Pause », et l’état dit que ce n’est pas fini', async () => {
     const onResumeRecording = vi.fn();
     render(Dock, { props: { isRecording: true, isPaused: true, onResumeRecording } });
@@ -43,7 +59,7 @@ describe('Dock — pendant la réunion', () => {
     expect(onResumeRecording).toHaveBeenCalledTimes(1);
   });
 
-  it('« Terminer » ouvre la feuille ; « Résumer maintenant » la referme PUIS relaie', async () => {
+  it('« Terminer » ouvre la feuille ; « Enregistrer et rédiger le compte rendu » la referme PUIS relaie', async () => {
     const onOpenPicker = vi.fn();
     const onSave = vi.fn();
     const onRequestDelete = vi.fn();
@@ -53,20 +69,22 @@ describe('Dock — pendant la réunion', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     expect(screen.getByRole('dialog', END_DIALOG)).toBeTruthy();
-    // « Annuler » : rien ne part, la réunion continue.
-    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    // « Continuer la réunion » : rien ne part, la réunion continue.
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer la réunion' }));
     expect(screen.queryByRole('dialog', END_DIALOG)).toBeNull();
     expect(onOpenPicker).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Terminer' }));
-    await userEvent.click(screen.getByRole('button', { name: /Résumer maintenant/ }));
+    await userEvent.click(
+      screen.getByRole('button', { name: /Enregistrer et rédiger le compte rendu/ }),
+    );
     expect(screen.queryByRole('dialog', END_DIALOG)).toBeNull();
     expect(onOpenPicker).toHaveBeenCalledTimes(1);
     expect(onSave).not.toHaveBeenCalled();
     expect(onRequestDelete).not.toHaveBeenCalled();
   });
 
-  it('la feuille relaie aussi « Enregistrer sans résumé » et « Supprimer la réunion »', async () => {
+  it('la feuille relaie aussi « Enregistrer, rédiger plus tard » et « Supprimer la réunion »', async () => {
     const onSave = vi.fn();
     const onRequestDelete = vi.fn();
     render(Dock, {
@@ -74,7 +92,7 @@ describe('Dock — pendant la réunion', () => {
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'Terminer' }));
-    await userEvent.click(screen.getByRole('button', { name: /Enregistrer sans résumé/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Enregistrer, rédiger plus tard/ }));
     expect(onSave).toHaveBeenCalledTimes(1);
 
     await userEvent.click(screen.getByRole('button', { name: 'Terminer' }));
@@ -82,11 +100,13 @@ describe('Dock — pendant la réunion', () => {
     expect(onRequestDelete).toHaveBeenCalledTimes(1);
   });
 
-  it('sans réunion en base (canSave false) : la feuille n’offre pas « Enregistrer sans résumé »', async () => {
+  it('sans réunion en base (canSave false) : la feuille n’offre pas « Enregistrer, rédiger plus tard »', async () => {
     render(Dock, { props: { isRecording: true, canSave: false } });
     await userEvent.click(screen.getByRole('button', { name: 'Terminer' }));
-    expect(screen.queryByRole('button', { name: /Enregistrer sans résumé/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /Résumer maintenant/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Enregistrer, rédiger plus tard/ })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /Enregistrer et rédiger le compte rendu/ }),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: /Supprimer la réunion/ })).toBeTruthy();
   });
 

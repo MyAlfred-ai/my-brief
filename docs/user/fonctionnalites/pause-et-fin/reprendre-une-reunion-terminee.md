@@ -1,6 +1,6 @@
 ---
 title: Reprendre une réunion terminée
-description: Relancer l'enregistrement d'une réunion déjà arrêtée — tout de suite après l'arrêt, ou plus tard depuis l'historique — pour que la suite s'ajoute à la même transcription.
+description: Relancer l'enregistrement d'une réunion déjà arrêtée — tout de suite après l'arrêt, ou plus tard depuis Mes réunions — pour que la suite s'ajoute à la même transcription.
 sidebar:
   order: 4
 ---
@@ -22,10 +22,10 @@ micro.
 
 ## Plus tard, ou après un compte rendu
 
-Une réunion rangée dans l'historique, ou déjà résumée, n'a plus de barre en bas. La reprise se trouve
-en bas de sa transcription :
+Une réunion rangée dans **Mes réunions**, ou déjà résumée, n'a plus de barre en bas. La reprise se
+trouve en bas de sa transcription :
 
-1. Ouvrez la réunion dans l'historique, à gauche.
+1. Dans **Mes réunions**, la liste de la colonne de gauche, cliquez la réunion.
 2. Affichez l'onglet **Transcription**.
 3. Cliquez **Reprendre l'enregistrement**, en bas de la transcription.
 
@@ -36,7 +36,7 @@ Le bouton n'apparaît pas pendant qu'un autre enregistrement tourne : terminez-l
 
 ## Ce qui se passe
 
-- **La même réunion continue** : même ligne dans l'historique, même titre, même date, mêmes notes et
+- **La même réunion continue** : même ligne dans **Mes réunions**, même titre, même date, mêmes notes et
   actions, même tag.
 - **Un repère marque la reprise** dans la transcription : « ⟨ Enregistrement repris le 18 novembre à
   14:05 ⟩ ». Le compte rendu sait ainsi que la réunion s'est arrêtée, puis a repris.
@@ -49,11 +49,11 @@ Le bouton n'apparaît pas pendant qu'un autre enregistrement tourne : terminez-l
 
 ## Exemples
 
-**Arrêtée trop tôt.** Vous avez cliqué **Terminer**, **Résumer maintenant**, mais la discussion
+**Arrêtée trop tôt.** Vous avez cliqué **Terminer**, **Enregistrer et rédiger le compte rendu**, mais la discussion
 continue : **Annuler** dans la carte de génération, puis **Reprendre**.
 
-**Un atelier sur deux jours.** Le premier soir : **Terminer**, **Enregistrer sans résumé**. Le
-lendemain : ouvrez l'atelier dans l'historique, onglet **Transcription**, **Reprendre
+**Un atelier sur deux jours.** Le premier soir : **Terminer**, **Enregistrer, rédiger plus tard**. Le
+lendemain : ouvrez l'atelier depuis **Mes réunions**, onglet **Transcription**, **Reprendre
 l'enregistrement**. Le soir, **Résumer** produit un seul compte rendu des deux journées.
 
 ## Limites

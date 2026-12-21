@@ -91,7 +91,7 @@ export function correctTranscript(text) {
   return compiled.apply(text);
 }
 
-// ── Réglages → Pendant la réunion → Mots remplacés ───────────────────────────
+// ── Réglages → Mots remplacés ───────────────────────────
 
 /** Relit la liste du compte (l'écran de réglages montre ce qui est en base). */
 export async function refreshUserCorrections() {

@@ -16,6 +16,7 @@
    *     renvoie pas la clé (vide = « retire la clé » côté serveur), et ne
    *     dépend pas de la disponibilité de myBrain.
    */
+  import SectionText from '../ui/SectionText.svelte';
   import { onMount } from 'svelte';
   import IconBrain from '../icons/BrainIcon.svelte';
   import IconUsers from '~icons/solar/users-group-rounded-linear';
@@ -339,7 +340,7 @@
     <SettingsCard title={texts.contentTitle} hint={texts.contentIntro} icon={IconDocument}>
       <ul class="mb-list">
         {#each texts.contentItems as item (item)}
-          <li>{item}</li>
+          <li><SectionText text={item} words={$uiText.sectionWords} /></li>
         {/each}
       </ul>
       <p class="mb-hint">{texts.contentReview}</p>

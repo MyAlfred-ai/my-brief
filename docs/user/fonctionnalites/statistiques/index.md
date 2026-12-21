@@ -21,9 +21,10 @@ vous en reste ce mois-ci, et si vous allez plus vite que le mois.
 
 ## Comment ça marche
 
-**Où l'ouvrir.** **Réglages → Usage & crédits** : le bouton **Réglages**, en bas de la colonne de
-gauche, puis **Usage & crédits**, dans le groupe **Mon compte**. Sur ordinateur, la ligne sous votre
-nom dit déjà ce qu'il vous reste ce mois-ci, si votre groupe a un quota. Sur téléphone, touchez votre
+**Où l'ouvrir.** Sur ordinateur, cliquez votre avatar ou votre nom, en bas de la colonne de gauche —
+ou **Réglages**, puis **Usage & crédits**, dans le groupe **Mon compte**. Si votre groupe a un quota,
+l'étiquette sous votre avatar et la ligne sous votre nom disent déjà ce qu'il vous reste ce mois-ci.
+Sur téléphone, l'étiquette est sous l'avatar de la barre du haut ; touchez votre
 avatar, en haut à droite : le bloc **Ce mois-ci** de la carte du compte résume le mois — ce qu'il vous
 reste et le **Rythme régulier**, si votre groupe a un quota, puis trois chiffres, **Réunions**,
 **Enregistrées**, **Comptes rendus** — et **Voir le détail** ouvre la page complète.
@@ -45,7 +46,7 @@ Le petit triangle gris, à l'extérieur du cadran, est le **Rythme régulier** :
 aujourd'hui si le crédit s'était consommé au même pas du 1er au renouvellement. Il avance avec la
 date, pas avec vos réunions : si le curseur est en deçà du triangle, vous allez plus vite que le
 mois. Une réunion en cours se déduit en
-direct, comme dans l'anneau de l'avatar.
+direct, comme dans l'anneau et l'étiquette de l'avatar.
 
 **L'alerte de rythme.** Quand vous avez consommé 15 points de crédit de plus que le rythme régulier
 (par exemple 59 % du crédit quand 39 % du mois est écoulé), la page l'annonce : « Plus rapide que le

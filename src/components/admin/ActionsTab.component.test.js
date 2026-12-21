@@ -68,21 +68,27 @@ function payload({
 const byName = (label) => screen.getByRole('button', { name: new RegExp(label) });
 
 /**
- * Tuile d'un réglage : un bouton qui déplie (aria-expanded). L'ⓘ du panneau
- * déplié porte parfois le même début de nom (« Envoyer par mail »).
+ * Carte d'un réglage : toutes sont affichées d'emblée (plus de tuile à
+ * déplier). Son en-tête dit ce que disait la tuile — « Modifié », ce qui
+ * bloque, le résumé du réglage.
  */
+const CARDS = {
+  [t.actionEmail]: 'ac-email',
+  [t.actionStorage]: 'ac-storage',
+  [t.actionDownload]: 'ac-download',
+  [t.providerCardTitle]: 'ac-account',
+  [t.tileNaming]: 'ac-naming',
+};
 function tile(label) {
-  const found = screen
-    .getAllByRole('button', { name: new RegExp(`^${label}`) })
-    .filter((button) => button.hasAttribute('aria-expanded'));
-  expect(found).toHaveLength(1);
-  return found[0];
+  const card = document.querySelector(`section[aria-labelledby="${CARDS[label]}-title"]`);
+  expect(card).toBeTruthy();
+  return card;
 }
 
-/** Attend le chargement, puis déplie le réglage d'une tuile. */
+/** Attend le chargement : le réglage est déjà sous les yeux. */
 async function open(label) {
-  await screen.findAllByRole('button', { name: new RegExp(`^${label}`) });
-  if (tile(label).getAttribute('aria-expanded') !== 'true') await userEvent.click(tile(label));
+  await screen.findByRole('heading', { name: t.groupButtons });
+  tile(label);
 }
 
 describe('admin ActionsTab', () => {
@@ -180,9 +186,9 @@ describe('admin ActionsTab', () => {
     // c'est bien la réponse du serveur qui gouverne — dans l'objet du mail
     // comme dans le nom des fichiers.
     await open(t.actionEmail);
-    expect(screen.getAllByRole('button', { name: '{{client}}' })).toHaveLength(1);
-    await open(t.tileNaming);
-    expect(screen.getAllByRole('button', { name: '{{client}}' })).toHaveLength(1);
+    const inCard = (label) => within(tile(label)).getAllByRole('button', { name: '{{client}}' });
+    expect(inCard(t.actionEmail)).toHaveLength(1);
+    expect(inCard(t.tileNaming)).toHaveLength(1);
   });
 
   it('masque de l’aperçu un bouton activé mais inopérant', async () => {
@@ -212,45 +218,34 @@ describe('admin ActionsTab', () => {
     expect(screen.getByRole('radiogroup', { name: t.providerLabel })).toBeTruthy();
   });
 
-  it('s’ouvre replié : une tuile par bouton, où il apparaît', async () => {
-    fetchActionsSettings.mockResolvedValue({
-      ok: true,
-      status: 200,
-      data: {
-        ...payload(),
-        settings: {
-          ...payload().settings,
-          transcription: { email: false, storage: true, download: false },
-          summary: { email: true, storage: true, download: false },
-        },
-      },
-    });
+  it('tout est sous les yeux : une carte par bouton, aucune tuile à déplier', async () => {
     render(ActionsTab);
-    await screen.findAllByRole('button', { name: new RegExp(`^${t.actionEmail}`) });
+    await open(t.actionEmail);
 
-    expect(tile(t.actionEmail).textContent).toContain(t.tileScopeSummary);
-    expect(tile(t.actionStorage).textContent).toContain(t.tileScopeBoth);
+    // Les cinq réglages sont affichés d'emblée…
+    for (const label of Object.keys(CARDS)) tile(label);
+    expect(document.querySelector('.ac-tiles')).toBeNull();
+    // … leurs champs compris, sans clic.
+    expect(screen.getByLabelText(t.maxRecipientsLabel)).toBeTruthy();
+    expect(screen.getByLabelText(t.folderLabel).value).toBe('myBrief/CR');
+    // Le nom des fichiers, qu'on ne touche presque jamais, est replié.
+    expect(tile(t.tileNaming).closest('details').open).toBe(false);
+    // L'en-tête d'une carte résume son réglage, comme le faisait la tuile.
     expect(tile(t.actionStorage).textContent).toContain('myBrief/CR');
-    expect(tile(t.actionDownload).textContent).toContain(t.tileScopeNone);
-    expect(tile(t.providerCardTitle).textContent).toContain(t.providerGdrive);
-    expect(screen.queryByLabelText(t.maxRecipientsLabel)).toBeNull();
   });
 
-  it('replier ne perd rien : la tuile dit « Modifié », « Annuler » rétablit', async () => {
+  it('une carte modifiée le dit dans son en-tête, « Annuler » rétablit', async () => {
     render(ActionsTab);
     const user = userEvent.setup();
     await open(t.actionStorage);
     await user.type(screen.getByLabelText(t.folderLabel), '/2026');
 
-    await open(t.actionDownload);
-    expect(screen.queryByLabelText(t.folderLabel)).toBeNull();
     expect(tile(t.actionStorage).textContent).toContain(t.tileChanged);
     expect(tile(t.actionStorage).textContent).toContain('myBrief/CR/2026');
     expect(tile(t.actionDownload).textContent).not.toContain(t.tileChanged);
 
     await user.click(screen.getByRole('button', { name: t.discardChanges }));
     expect(tile(t.actionStorage).textContent).not.toContain(t.tileChanged);
-    await open(t.actionStorage);
     expect(screen.getByLabelText(t.folderLabel).value).toBe('myBrief/CR');
   });
 

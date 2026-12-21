@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-**Administration → Coûts → Consommation.** Réglez d'abord la période et les filtres : les exports
+**Administration → Fournisseurs et coûts → Consommation.** Réglez d'abord la période et les filtres : les exports
 reprennent ce que l'écran affiche.
 
 ## Le rapport PDF

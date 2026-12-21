@@ -7,6 +7,44 @@ raconté à part, dans [`NOUVEAUTES.md`](NOUVEAUTES.md) (popup « Quoi de neuf ?
 
 ## [Non publié]
 
+## [1.5.0]
+
+Le détail, écran par écran, est dans [`NOUVEAUTES.md`](NOUVEAUTES.md).
+
+### Ajouté
+
+- Serveur MCP : les assistants IA (MIA et d'autres) lisent les réunions, avec
+  une connexion OAuth.
+- Comptes de démonstration : une enveloppe de minutes sans renouvellement,
+  remplacée par le quota normal à la conversion.
+- Essai d'un modèle de transcription à la voix avant de le choisir.
+- Ouverture de MyBrief depuis un portail, sans écran de connexion.
+- Aide IA : relire ce qu'elle a dit une fois la réunion terminée.
+- Historique : témoins d'envoi du compte rendu sur chaque réunion.
+- Tags : modification sans quitter la réunion.
+- Infographie illustrée, avec les logos de l'entreprise et du tag.
+- Sonde de santé `/api/health`, qui interroge la base.
+- Fenêtre animée des nouveautés majeures.
+
+### Modifié
+
+- Interface revue : accueil d'un seul bouton, « Ma bibliothèque » en tuiles,
+  liste des réunions en fil, compte rendu en lecture avec l'IA en marge,
+  Actions, Notes et Alfred au même rang.
+- Administration rangée par moment, une page par sujet.
+- Temps restant du quota affiché sur l'avatar.
+- Sur téléphone : réunion bien plus économe en batterie, reprise seule après
+  un appel.
+
+### Corrigé
+
+- Connexion Microsoft limitée à l'annuaire configuré, identité par
+  `tid:oid`.
+- Dépendances : plus aucune vulnérabilité critique ni haute à l'audit npm
+  (mongodb, nodemailer, cross-spawn).
+- Écran de connexion qui apparaissait pendant une déconnexion, lien de
+  portail bloqué après une déconnexion passée.
+
 ## [1.4.0]
 
 Le détail, écran par écran, est dans [`NOUVEAUTES.md`](NOUVEAUTES.md).

@@ -5,8 +5,11 @@ sidebar:
   order: 1
 ---
 
-Vos tags se gèrent dans **Réglages → Mes tags** — ou par **Gérer les tags…**, en bas du menu qui
-pose un tag. La page tient en deux parties :
+Vos tags se gèrent dans **Mes tags** : la tuile **Mes tags** de la colonne de gauche, sous
+**Accueil**, y mène d'un clic — ou le carré à l'étiquette, si vous avez réduit **Ma bibliothèque**.
+**Gérer les tags…**, en bas du menu qui pose un tag, y mène aussi, comme **Réglages → Mes tags**. La fiche d'un tag s'ouvre aussi sans quitter la réunion, d'un clic sur sa pastille ou d'un
+clic droit : voir [Modifier un tag sans quitter la réunion](modifier-un-tag-sans-quitter-la-reunion.md).
+La page tient en deux parties :
 
 - **à gauche, la liste** de vos tags : leur pastille, leur nom, le nombre de réunions rangées, et deux
   petites icônes — un dossier, une enveloppe — qui prennent la couleur du tag quand il a **son propre
@@ -36,7 +39,7 @@ Le plus rapide : depuis le menu qui pose un tag sur une réunion, tapez le nom p
 4. Choisissez une **Forme** : rond, carré, losange, triangle, hexagone, étoile ou cœur. Les formes
    se présentent dans la couleur choisie.
 5. L'**Aperçu**, à droite du formulaire — au-dessus sur téléphone —, montre la pastille telle qu'elle
-   paraîtra dans l'historique et en tête de conversation. Cliquez **Créer le tag**.
+   paraîtra dans **Mes réunions** et en tête de conversation. Cliquez **Créer le tag**.
 
 Le tag rejoint la liste, rangée par ordre alphabétique, et sa fiche s'ouvre : c'est là qu'on dit à
 l'IA de quoi il parle, et que se règlent son dossier et ses destinataires. Il se pose aussitôt sur vos réunions.
@@ -67,6 +70,8 @@ Le logo apparaît alors :
 
 - **en médaillon sur l'infographie** des réunions de ce tag, à côté du titre — voir
   [Créer une infographie](../resumes/creer-une-infographie.md) ;
+- **sous l'infographie illustrée**, tel quel, légendé « Client ou projet » au-dessus du nom du tag —
+  voir [Créer une infographie illustrée](../resumes/creer-une-infographie-illustree.md) ;
 - **en tête du compte rendu PDF**, à droite du logo de votre entreprise ;
 - **dans la liste de Mes tags** et en tête de la fiche, la pastille du tag dans le coin.
 
@@ -79,8 +84,8 @@ logo sur fond transparent ou blanc rend le mieux.
 2. Confirmez : « Le tag « Client Dupont » sera supprimé et 4 conversation(s) perdront leur rangement.
    Aucune conversation n'est supprimée. »
 
-Les réunions restent, sans tag. Un filtre posé sur ce tag revient à **Tous**. Rien n'est supprimé dans
-votre Drive. La fiche passe au tag suivant de la liste.
+Les réunions restent, sans tag. Un filtre de **Mes réunions** posé sur ce tag est levé : toutes les
+réunions reviennent. Rien n'est supprimé dans votre Drive. La fiche passe au tag suivant de la liste.
 
 ## En cas de problème
 

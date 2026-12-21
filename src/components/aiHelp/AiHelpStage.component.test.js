@@ -81,7 +81,26 @@ function stage(items) {
 beforeEach(() => {
   vi.clearAllMocks();
   store.aiHelpDeskOpen.set(false);
+  store.aiHelpMargin.set(false);
   store.aiHelpSize.set(0);
+});
+
+describe('AiHelpStage — l’IA dans la zone de la réunion (MeetingDrawer)', () => {
+  it('ni carte ni pupitre ici : la conversation s’affiche sur le côté', () => {
+    store.aiHelpMargin.set(true);
+    const { container } = stage([answer('a', 'Une réponse.')]);
+    expect(container.querySelector('.ai-card')).toBeNull();
+    store.aiHelpDeskOpen.set(true);
+    expect(container.querySelector('.aidk')).toBeNull();
+  });
+
+  it('rendre la marge ramène la carte de la dernière intervention', async () => {
+    store.aiHelpMargin.set(true);
+    const { container } = stage([answer('a', 'Une réponse.')]);
+    store.aiHelpMargin.set(false);
+    await Promise.resolve();
+    expect(container.querySelectorAll('.ai-card')).toHaveLength(1);
+  });
 });
 
 describe('AiHelpStage — une seule fenêtre', () => {
@@ -277,14 +296,35 @@ describe('AiHelpStage — la taille de la fenêtre', () => {
     expect(get(store.aiHelpSize)).toBe(1);
   });
 
-  it('la conversation porte les mêmes boutons, et la même taille', async () => {
+  it('la conversation suit la même taille, choisie par son nom dans ses réglages', async () => {
     store.aiHelpSize.set(1);
     const { container } = stage([]);
     store.aiHelpDeskOpen.set(true);
-    await screen.findByRole('button', { name: t.sizeUp });
+    await userEvent.click(await screen.findByRole('tab', { name: t.tabs.settings }));
     expect(container.querySelector('.ais').classList.contains('ais-size-1')).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: t.sizeDown }));
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(t.sizes[0]) }));
     expect(get(store.aiHelpSize)).toBe(0);
+    expect(container.querySelector('.ais').classList.contains('ais-size-0')).toBe(true);
+  });
+});
+
+describe('AiHelpStage — l’ordre du jour noté', () => {
+  it('« Corriger » sur sa carte mène à l’onglet Ordre du jour de la conversation', async () => {
+    stage([
+      {
+        id: 'n'.repeat(32),
+        kind: 'agenda',
+        event: 'noted',
+        title: 'Ordre du jour noté',
+        body: '',
+        points: [{ label: 'Budget', state: 'todo' }],
+        state: 'open',
+      },
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: t.agendaEdit }));
+    expect(get(store.aiHelpDeskOpen)).toBe(true);
+    expect(get(store.aiHelpDeskView)).toBe('agenda');
+    expect(await screen.findByRole('textbox', { name: t.agendaAddLabel })).toBeTruthy();
   });
 });
 

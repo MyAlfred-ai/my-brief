@@ -22,6 +22,20 @@ enregistrait :
    - **Terminer la réunion** : elle est close telle quelle et reste à l'écran. La barre du bas propose
      **Reprendre**, **Enregistrer** et **Résumer →**.
 
+La fenêtre s'affiche même si rien n'avait encore été transcrit — un appel dans la première minute,
+par exemple.
+
+**Reprise automatique.** Si la réunion enregistrait (elle n'était pas en pause) et que la coupure
+date de moins de 30 minutes, la fenêtre affiche « Reprise automatique dans 5 s. » et reprend seule
+à la fin du décompte. Pendant le décompte :
+
+- **Terminer la réunion** la clôt, sans reprise ;
+- **Ne pas reprendre automatiquement** arrête le décompte : la fenêtre attend votre choix.
+
+Sur ordinateur, avec Chrome ou Edge, pas de décompte : la reprise redemande le partage d'écran, qui
+attend votre clic. Sur iPhone, si le message « ⚠️ Enregistrement interrompu (appel, autre
+application) — touchez l'écran pour le reprendre » s'affiche après la reprise, touchez l'écran.
+
 **Ce qui est récupéré** : la transcription, les actions, les notes, le chronomètre. **Ce qui est
 perdu** : l'audio déjà capté, et le partage d'écran, à refaire.
 
@@ -43,6 +57,11 @@ Ce qui s'est dit pendant l'appel n'a pas été capté : aucun texte ne viendra r
 
 Le bouton pause d'un casque, ou celui de l'écran verrouillé, met la réunion **en pause** : elle n'est
 pas terminée. **Reprendre** la relance.
+
+Le téléphone met parfois lui-même la réunion en pause quand un appel arrive. Dans ce cas, elle
+repart seule à votre retour sur myBrief : « ✅ Réunion reprise automatiquement après …
+d'interruption », et le repère « Enregistrement interrompu pendant … » marque le trou. Une pause
+que vous avez demandée, elle, attend **Reprendre**.
 
 ## « Toujours en réunion ? »
 

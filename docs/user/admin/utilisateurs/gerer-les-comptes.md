@@ -1,11 +1,11 @@
 ---
 title: Gérer les comptes
-description: Créer un compte, changer son nom ou son rôle, le désactiver et le réactiver.
+description: Créer un compte, changer son nom ou son rôle, en faire un compte de démonstration, le désactiver et le réactiver.
 sidebar:
   order: 1
 ---
 
-**Administration → Personnes → Comptes.**
+**Administration → Les personnes → Comptes.**
 
 ## Créer un compte
 
@@ -42,6 +42,24 @@ d'enregistrer.
 
 Pour retrouver les comptes d'un groupe, le filtre **Tous les groupes**, à côté de la recherche, se
 règle sur un groupe.
+
+## Compte de démonstration
+
+Pour faire essayer myBrief à quelqu'un sans lui ouvrir un quota qui se renouvelle chaque mois, cochez
+**Compte de démonstration** dans sa fiche, à la création ou plus tard, et réglez les **Minutes de
+réunion de la démo** (120 proposées).
+
+- C'est une **enveloppe unique** : elle compte les réunions depuis le début de la démo et ne se
+  renouvelle jamais. Elle remplace le quota du groupe ; le groupe garde ses autres droits.
+- Une réunion supprimée reste comptée : supprimer ne rend pas de minutes.
+- **Épuisée**, la personne ne peut plus démarrer de réunion ; ses comptes rendus restent consultables.
+  Un message l'invite à se rapprocher de la personne qui lui a ouvert le compte.
+- La liste des comptes porte la pastille **Démo** ; la partie **Crédit de temps**, en bas de la page
+  **Administration → Les personnes → Groupes et crédit de temps**, montre ce qui reste de l'enveloppe.
+- Changer le nombre de minutes ne remet pas le compteur à zéro. **Décocher** la case fait du compte
+  un compte ordinaire, avec son historique.
+- Un administrateur n'est jamais en démo : décochez la démo avant de passer le compte
+  **Administrateur**.
 
 ## Désactiver, réactiver
 

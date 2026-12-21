@@ -34,7 +34,7 @@ Leur `getDisplayMedia` ne rend **jamais** de piste audio, sur aucun système
 capte le son d'une autre application. La seule voie restante passe par le
 système : un **périphérique audio virtuel** (BlackHole, VB-CABLE, Mixage stéréo,
 moniteur PulseAudio) qui présente la sortie de l'ordinateur comme une entrée.
-L'utilisateur le choisit une fois par navigateur (Réglages → Pendant la réunion → Micro et son → Son de l'ordinateur, `stores/audioDevices.js`) ; « Réunion avec visio »
+L'utilisateur le choisit une fois par navigateur (Réglages → Micro et son → Son de l'ordinateur, `stores/audioDevices.js`) ; « Réunion avec visio »
 l'ouvre ensuite comme un second micro (`src/lib/audio/systemAudio.js`).
 
 Écarté : une application de bureau capturant le son du système. C'est la seule
@@ -199,6 +199,33 @@ Le bouton Tester (`POST /api/admin/settings/ai/test-transcription`) ouvre une
 **vraie** session avec le modèle candidat — exactement l'appel que fera
 `/tempkey` — et relaie verbatim le refus d'OpenAI. Aucun audio n'est envoyé,
 l'appel ne coûte rien, et le jeton n'est jamais renvoyé au client.
+
+**« Essayer à la voix »** (2026-12-18, `POST /api/admin/settings/ai/voice-test`,
+`src/lib/realtime/voiceTest.js`) : la même session, dont le jeton est cette fois
+RENDU au navigateur de l'administrateur, qui ouvre le direct avec son micro et
+affiche ce que le modèle écrit. « Ce modèle répond » ne dit pas s'il entend un
+accent ou un sigle maison ; c'est la question qu'on se pose avant de changer de
+modèle. Décisions :
+
+- **le canal et les dialectes du direct, rien d'autre.** Ce qu'on lit à l'essai
+  est ce qu'une réunion écrira, pour les quatre fournisseurs ; ni superviseur,
+  ni rotation, ni chien de garde — l'essai dure trente secondes. Écarté :
+  envoyer un fichier enregistré à `/record`, qui aurait éprouvé le modèle de
+  l'import, pas celui du direct ;
+- **le modèle CANDIDAT**, pas celui en service, et la clé collée si elle n'est
+  pas encore enregistrée : écouter avant d'enregistrer. C'est pourquoi la route
+  est sous `/admin` et non un paramètre de `/tempkey` — un compte ordinaire ne
+  choisit pas son modèle ;
+- **le micro avant la session** (un micro refusé n'ouvre rien chez le
+  fournisseur) et **trente secondes au plus**, bornées par l'écran : la durée
+  est facturée à l'organisation, et le serveur, qui ne voit pas passer l'audio,
+  ne peut pas la mesurer ;
+- **du silence après « Arrêter »** : la détection de fin de parole attend un
+  blanc pour boucler la dernière phrase. Sans lui, le dernier segment restait
+  sans texte final.
+
+Rien n'est écrit : ni réunion, ni audio, ni texte, ni ligne de consommation —
+les essais ne sont pas comptés (§ Consommation), comme le test d'accès.
 
 ### Piste d'optimisation ouverte
 
@@ -705,6 +732,20 @@ agressive aussi, dans une salle calme : le marqueur mentirait.
 verrouillé, bouton d'un casque, téléphone qui reprend l'audio) appelait
 `stopRecording` : un appui involontaire clôturait la réunion en base.
 
+**Une pause SUBIE reprend seule** (`lib/recording/systemPause.js`). Le
+navigateur envoie aussi `pause` quand un appel prend l'audio, et rien ne
+garantit `play` à la fin : la réunion restait en pause après l'appel, ce qui
+se disait ensuite était perdu jusqu'à ce que quelqu'un s'en aperçoive. La page
+ne sait pas qui a envoyé `pause` ; un appel, lui, laisse une trace dans la
+minute (`SYSTEM_PAUSE_DISRUPTION_WINDOW_MS`) : page cachée (écran d'appel) ou
+micro tombé (garde de capture). Avec cette trace, la réunion reprend une fois la
+page revenue depuis 1,5 s et le micro rétabli — ou au bout de 10 s si le micro
+attend encore un toucher (iOS) —, et le trou est marqué. Sans trace (casque,
+page visible), la pause reste une pause. Revers assumé : une pause au casque
+suivie, dans la minute, d'un verrouillage de l'écran reprend au déverrouillage.
+Écarté : reprendre toute pause système au retour au premier plan — le bouton
+pause du casque ne servirait plus à rien.
+
 ⚠️ **Rien de tout cela n'a été éprouvé sur un vrai téléphone** : ni l'état
 `interrupted` d'iOS, ni le retour d'un appel, ni le gel d'une PWA. Les tests
 rejouent ces états avec des pistes et un contexte factices ; le protocole est
@@ -762,6 +803,24 @@ n'est pas compté (ni minutes de quota, ni horodatages décalés), il est dit pa
 un marqueur. À l'inverse, un trou **sans** fermeture (appel, gel) reste dans le
 chronomètre, qui suit l'horloge : les horodatages de la suite sont ceux de la
 réunion réelle.
+
+**Reprise d'office** (`utils/interruptedResume.js`). La fenêtre « Réunion
+interrompue » attendait un choix ; relancée après un appel, la PWA restait
+dessus, et la suite de la réunion se perdait faute d'un toucher. Elle décompte
+désormais 5 s puis reprend, si la réunion ENREGISTRAIT (une reprise d'une
+réunion en pause la ferait enregistrer) et si la coupure date de moins de
+30 min (un onglet rouvert le lendemain ne doit pas capter). Pas de décompte là
+où la capture passe par le partage d'écran (Chrome/Edge d'ordinateur) :
+`getDisplayMedia` exige un geste. Sans geste, iOS peut laisser le contexte
+audio suspendu : le garde de capture le voit et demande de toucher l'écran.
+Un départ qui échoue (micro refusé) rend la fenêtre SANS décompte : pas de
+boucle. Elle est aussi proposée sans transcription, dès qu'un document existe
+en base : un appel dans la première minute effaçait le témoin.
+
+⚠️ **Non mesuré sur téléphone** : l'envoi de `pause` pendant un appel (quel
+navigateur, sonnerie ou décroché), ni le départ du micro sans geste après le
+relancement d'une PWA iOS. L'e2e Chromium (faux micro, Media Session et
+visibilité pilotées) couvre la logique, pas les navigateurs mobiles.
 
 « Terminer la réunion » remplace « Abandonner », qui vidait l'écran et laissait
 la réunion `recording` en base, sans durée — hors du compteur de minutes — et

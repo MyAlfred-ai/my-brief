@@ -133,11 +133,15 @@
   $: monthName = monthLabel(credit?.period?.start, lang, { timeZone: tz });
   $: paceAlert = limited && !exhausted && !!credit.pace?.alert;
   $: limitLabel = limited ? formatMinutes(credit.limitMinutes, qt) : '';
-  $: groupLine =
-    limited && credit.group
+  // Compte de démonstration : une enveloppe sans renouvellement — ni groupe,
+  // ni mois, ni graphique du mois à montrer (services/api/lib/quota.js).
+  $: isDemo = limited && !!credit.demo;
+  $: groupLine = isDemo
+    ? fill(qt.demoHint, { limit: limitLabel })
+    : limited && credit.group
       ? fill(qt.groupHint, { group: credit.group.name, limit: limitLabel })
       : '';
-  $: renewal = fill(qt.renewal, { month: months.renewal });
+  $: renewal = isDemo ? '' : fill(qt.renewal, { month: months.renewal });
   // L'horloge du graphique avance avec le chronomètre de la réunion en cours.
   $: now = (live, new Date());
   $: todayKey = civilDay(now, tz);
@@ -341,7 +345,7 @@
       <p class="ps-notice">{texts.partialDurations}</p>
     {/if}
 
-    {#if limited}
+    {#if limited && !isDemo}
       <ChartCard
         wide
         title={texts.chartCredit}

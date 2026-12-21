@@ -1,8 +1,8 @@
 <script>
   /**
-   * Modale « Notes de réunion » plein écran sur mobile — la colonne desktop
-   * (.side-col) étant masquée, ce plein écran est le pendant mobile de
-   * MeetingNotesPanel, ouvert par le FAB notes (App.svelte). Réutilise la
+   * Modale « Notes de réunion » plein écran sur mobile — le tiroir de
+   * l'ordinateur (MeetingDrawer) n'y existant pas, ce plein écran est le
+   * pendant mobile de MeetingNotesPanel, ouvert par le FAB notes (App.svelte). Réutilise la
    * coquille .mobile-actions-modal-* (plein écran, safe areas, animation).
    * Même contrat que le panneau : brouillon sauvé au blur (onSave), et la
    * fermeture sauve aussi — le blur ne survit pas au démontage. Chaque frappe

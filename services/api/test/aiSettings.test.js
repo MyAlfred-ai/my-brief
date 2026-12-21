@@ -436,6 +436,93 @@ describe('POST /api/admin/settings/ai/test-transcription', () => {
   });
 });
 
+/**
+ * Essai À LA VOIX d'un modèle de transcription : même session réelle que le
+ * test d'accès, mais son jeton est RENDU à l'écran, qui ouvre le direct avec
+ * le micro de l'administrateur et montre ce que le modèle écrit. Le jeton est
+ * éphémère, comme celui de /tempkey — et il porte le modèle CANDIDAT, pas
+ * celui en service : on écoute un modèle avant de l'enregistrer.
+ */
+describe('POST /api/admin/settings/ai/voice-test', () => {
+  const URL = '/api/admin/settings/ai/voice-test';
+
+  it('rend le jeton d’une vraie session sur le modèle candidat, dans la langue demandée', async () => {
+    const { app, ai } = buildTestApp({ seed: seed() });
+    const res = await post(app, URL, { model: 'gpt-transcribe', lang: 'en' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ ok: true, model: 'gpt-transcribe', value: 'ek_test' });
+    expect(ai.calls[0]).toMatchObject({
+      method: 'realtimeClientSecret',
+      lang: 'en',
+      model: 'gpt-transcribe',
+    });
+  });
+
+  it('sans corps, prend le modèle enregistré, en français', async () => {
+    const { app, ai } = buildTestApp({
+      seed: { ...seed(), appSettings: [{ key: 'ai', transcriptionModel: 'gpt-live-transcribe' }] },
+    });
+    const res = await post(app, URL);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ model: 'gpt-live-transcribe', value: 'ek_test' });
+    expect(ai.calls[0]).toMatchObject({ lang: 'fr', model: 'gpt-live-transcribe' });
+  });
+
+  it('modèle d’un fournisseur tiers : son jeton, avec la clé collée pas encore enregistrée', async () => {
+    const { app, speech } = buildTestApp({ seed: seed() });
+    const res = await post(app, URL, {
+      model: 'voxtral-mini-transcribe-realtime-2602',
+      providerKey: 'cle-mistral-collee-0123456789',
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ ok: true, value: 'mistral_token_test' });
+    expect(speech.mistral.calls[0]).toMatchObject({
+      method: 'realtimeClientSecret',
+      key: 'cle-mistral-collee-0123456789',
+    });
+  });
+
+  it('fournisseur tiers sans clé : refuse, en nommant le fournisseur', async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const res = await post(app, URL, { model: 'voxtral-mini-transcribe-realtime-2602' });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: 'provider_key_missing', provider: 'mistral' });
+  });
+
+  it('relaie le refus du fournisseur, sans jeton', async () => {
+    const { app } = buildTestApp({
+      seed: seed(),
+      openai: {
+        realtimeClientSecret: () => {
+          throw new UpstreamError(400, '{"error":{"message":"no access to this model"}}');
+        },
+      },
+    });
+    const res = await post(app, URL, { model: 'gpt-transcribe' });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: 'transcription_model_rejected' });
+    expect(res.json().value).toBeUndefined();
+  });
+
+  it('exige le rôle admin : un jeton ne se donne pas à qui ne règle pas les modèles', async () => {
+    const { app, ai } = buildTestApp({ seed: seed() });
+    const res = await post(app, URL, { model: 'gpt-transcribe' }, USER);
+    expect(res.statusCode).toBe(403);
+    expect(ai.calls).toHaveLength(0);
+  });
+
+  it('refuse une langue hors liste', async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    expect((await post(app, URL, { model: 'gpt-transcribe', lang: 'xx' })).statusCode).toBe(400);
+  });
+
+  it('refuse un modèle hors liste', async () => {
+    const { app, ai } = buildTestApp({ seed: seed() });
+    expect((await post(app, URL, { model: 'gpt-inconnu' })).statusCode).toBe(400);
+    expect(ai.calls).toHaveLength(0);
+  });
+});
+
 describe('POST /api/admin/settings/ai/test', () => {
   it('teste la clé enregistrée', async () => {
     const verifyApiKey = createFakeKeyVerifier();

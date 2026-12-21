@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-**Administration → Coûts → Consommation**, carte **Dépenses d'IA estimées**, sous le tableau
+**Administration → Fournisseurs et coûts → Consommation**, carte **Dépenses d'IA estimées**, sous le tableau
 **Utilisation par utilisateur**. Elle suit la période et les filtres de la page : choisissez un
 **Groupe** pour savoir ce que coûte une équipe.
 
@@ -23,7 +23,8 @@ sidebar:
 |---|---|
 | **Transcription** | La transcription en direct, facturée à la minute d'audio |
 | **Comptes rendus** | Chaque compte rendu généré, régénérations comprises |
-| **Infographies** | Le contenu de chaque infographie, écrit par l'IA ; sa mise en page ne coûte rien |
+| **Infographies** | Le contenu de chaque infographie en gabarit, écrit par l'IA ; sa mise en page ne coûte rien |
+| **Infographies illustrées** | Chaque image dessinée par le modèle d'image. La ligne n'apparaît que si la période en compte |
 | **Assistants en réunion** | La détection d'actions pendant la réunion, et le titre de chaque réunion |
 
 Chaque ligne donne ses modèles, son coût unitaire (l'heure, le compte rendu ou l'infographie) et sa
@@ -31,8 +32,8 @@ part des dépenses. **Données** affiche les mêmes valeurs en tableau, avec les
 
 ## Comparer les modèles
 
-**Comparer les modèles** chiffre la même activité avec chacun des modèles proposés sur la page
-**Modèles** :
+**Comparer les modèles** chiffre la même activité avec chacun des modèles proposés sur les pages
+**Transcription** et **Comptes rendus** :
 **Tarif public**, **Coût unitaire**, dépense **Par mois** et **Écart par mois**. Le modèle **En
 service** est surligné. Sur téléphone — ou quand la carte est étroite —, chaque modèle se lit en fiche :
 la dépense par mois en tête, puis le tarif, le coût unitaire et l'écart.
@@ -40,8 +41,8 @@ la dépense par mois en tête, puis le tarif, le coût unitaire et l'écart.
 Seul le prix change : la qualité, elle, se juge à l'essai. Voir
 [Choisir le modèle de rédaction](../ia/choisir-le-modele-de-redaction.md).
 
-Les mêmes tarifs s'affichent sur la page **Modèles**, au moment de choisir un modèle : chaque
-modèle y
+Les mêmes tarifs s'affichent sur les pages **Transcription** et **Comptes rendus**, au moment de choisir
+un modèle : chaque modèle y
 montre son niveau de prix en **€** et ce qu'il coûte en euros — une heure de transcription, ou un compte
 rendu d'une réunion d'une heure, estimé avec les mêmes hypothèses qu'ici. Voir
 [Choisir le modèle de transcription](../ia/choisir-le-modele-de-transcription.md) et
@@ -68,7 +69,8 @@ ou ceux livrés avec myBrief. Un clic suffit à les rafraîchir, rien ne se fait
   estime, et le dit.
 - **La période** est celle choisie en haut de la page. Une instance plus jeune que la période se
   mensualise depuis sa première réunion.
-- **Les modèles** sont ceux en service sur la page **Modèles**.
+- **Les modèles** sont ceux en service sur les pages **Transcription**, **Comptes rendus** et
+  **Infographies**.
 
 ## Ce qu'il faut savoir
 
@@ -80,7 +82,7 @@ ou ceux livrés avec myBrief. Un clic suffit à les rafraîchir, rien ne se fait
 - **Les réunions d'avant août 2026 n'ont pas de durée enregistrée** : elle est déduite de la longueur du
   texte transcrit, et **Une heure de myBrief** le signale.
 - **Non comptés** : l'import de fichiers audio, la relecture de la transcription par les notes, les
-  essais des pages **Clés API** et **Modèles**. L'**Aide IA** en réunion n'est pas comptée non plus,
+  essais des pages **Clés API**, **Transcription** et **Comptes rendus**. L'**Aide IA** en réunion n'est pas comptée non plus,
   sans que la carte le dise : c'est un défaut de l'estimation.
 - **« Tarif inconnu »** : un modèle imposé par la configuration du serveur, que ni myBrief ni les
   sources en ligne ne connaissent. Sa dépense n'est pas comptée, et la carte le signale.

@@ -20,33 +20,33 @@ atelier. Et à choisir, à la fin, entre un compte rendu tout de suite ou plus t
 
 | État | Ce qu'elle propose |
 |---|---|
-| Au repos | **Démarrer** |
+| Au repos | Plus de barre : sur l'accueil, le grand bouton **Démarrer** en tient lieu |
 | Pendant l'enregistrement | La vague sonore, **Pause** et **Terminer** |
 | En pause | « En pause — la réunion n'est pas terminée », **Reprendre** et **Terminer** |
 | Après l'arrêt, sans résumé | **Reprendre**, **Enregistrer** et **Résumer →** |
 | Réunion rangée, ou résumée | Plus rien : la barre s'efface, **Résumer** ou **Nouveau résumé** passe à droite des onglets, **Reprendre l'enregistrement** en bas de la transcription |
 
 **La pause suspend tout** : la capture, la transcription, la détection d'actions et le chronomètre.
-Elle n'a pas de limite de durée. La barre du haut affiche « En pause », celle du bas « En pause — la
-réunion n'est pas terminée ».
+Elle n'a pas de limite de durée. L'en-tête de la réunion affiche « En pause » après la durée, sa
+pastille passe au gris, et la barre du bas rappelle « En pause — la réunion n'est pas terminée ».
 
 **Trois façons de terminer**, dans « Terminer la réunion ? » — la fenêtre qu'ouvre **Terminer**,
 pendant l'enregistrement comme en pause :
 
 | Bouton | Ce qui se passe | Ce qui est gardé |
 |---|---|---|
-| **Résumer maintenant** | L'enregistrement s'arrête pour de bon, la carte de génération s'ouvre | Tout : transcription, résumé, actions, notes |
-| **Enregistrer sans résumé** | L'enregistrement s'arrête, la réunion est titrée et rangée dans l'historique | La transcription, les actions et les notes. Le résumé se génère plus tard |
+| **Enregistrer et rédiger le compte rendu** | L'enregistrement s'arrête pour de bon, la carte de génération s'ouvre | Tout : transcription, résumé, actions, notes |
+| **Enregistrer, rédiger plus tard** | L'enregistrement s'arrête, la réunion est titrée et rangée dans **Mes réunions** | La transcription, les actions et les notes. Le résumé se génère plus tard |
 | **Supprimer la réunion** | La réunion est abandonnée, après confirmation | Rien |
 
-**Annuler** referme la fenêtre sans rien changer : la réunion continue, ou reste en pause. Sur
+**Continuer la réunion** referme la fenêtre sans rien changer : la réunion continue, ou reste en pause. Sur
 téléphone, la barre du bas porte en plus **Notes** et **Actions** : voir
 [Enregistrer sur son téléphone](../enregistrement/enregistrer-sur-son-telephone.md).
 
 ```mermaid
 stateDiagram-v2
   accTitle: Les états d'une réunion, et les boutons qui les relient
-  accDescr: Démarrer lance l'enregistrement, Pause le suspend, Reprendre le relance. Terminer, pendant l'enregistrement comme en pause, ouvre « Terminer la réunion ? » : Résumer maintenant arrête et rédige le compte rendu, en gardant tout ; Enregistrer sans résumé arrête et range la réunion avec sa transcription, ses notes et ses actions, sans compte rendu ; Supprimer la réunion abandonne tout ; Annuler revient à l'état d'avant. Une réunion résumée ou rangée se reprend : l'enregistrement repart dans la même réunion.
+  accDescr: Démarrer lance l'enregistrement, Pause le suspend, Reprendre le relance. Terminer, pendant l'enregistrement comme en pause, ouvre « Terminer la réunion ? » : Enregistrer et rédiger le compte rendu arrête et rédige le compte rendu, en gardant tout ; Enregistrer, rédiger plus tard arrête et range la réunion avec sa transcription, ses notes et ses actions, sans compte rendu ; Supprimer la réunion abandonne tout ; Annuler revient à l'état d'avant. Une réunion résumée ou rangée se reprend : l'enregistrement repart dans la même réunion.
   state "Enregistrement" as REC
   state "En pause" as PAUSE
   state "Terminer la réunion ?" as FIN
@@ -58,8 +58,8 @@ stateDiagram-v2
   PAUSE --> REC : Reprendre
   REC --> FIN : Terminer
   PAUSE --> FIN : Terminer
-  FIN --> RESUMEE : Résumer maintenant
-  FIN --> RANGEE : Enregistrer sans résumé
+  FIN --> RESUMEE : Enregistrer et rédiger le compte rendu
+  FIN --> RANGEE : Enregistrer, rédiger plus tard
   FIN --> SUPPR : Supprimer la réunion
   RESUMEE --> REC : Reprendre
   RANGEE --> REC : Reprendre
@@ -98,14 +98,14 @@ sont fixes.
 **Une interruption.** Un appel urgent en pleine réunion : **Pause**, puis **Reprendre** dix minutes plus
 tard. La transcription reprend à la suite, le chronomètre aussi.
 
-**Un compte rendu tout de suite.** Fin de réunion client : **Terminer**, **Résumer maintenant**, template
+**Un compte rendu tout de suite.** Fin de réunion client : **Terminer**, **Enregistrer et rédiger le compte rendu**, template
 **Standard**, **Générer →**.
 
-**Résumer plus tard.** Fin d'un atelier : **Terminer**, **Enregistrer sans résumé**. La réunion est
-titrée et rangée, avec ses notes et ses actions ; vous la résumerez demain depuis l'historique.
+**Résumer plus tard.** Fin d'un atelier : **Terminer**, **Enregistrer, rédiger plus tard**. La réunion est
+titrée et rangée, avec ses notes et ses actions ; vous la résumerez demain depuis **Mes réunions**.
 
-**Une réunion en deux temps.** Pause déjeuner d'un atelier : **Terminer**, **Enregistrer sans
-résumé**. L'après-midi, ouvrez-le dans l'historique, onglet **Transcription**, **Reprendre
+**Une réunion en deux temps.** Pause déjeuner d'un atelier : **Terminer**, **Enregistrer, rédiger
+plus tard**. L'après-midi, ouvrez-le depuis **Mes réunions**, onglet **Transcription**, **Reprendre
 l'enregistrement** : la suite s'écrit dans le même atelier.
 
 **Un faux départ.** Vous avez démarré par erreur : **Terminer**, **Supprimer la réunion**, puis
@@ -115,4 +115,4 @@ l'enregistrement** : la suite s'écrit dans le même atelier.
 
 - [L'enregistrement d'une réunion](../enregistrement/index.md) — le démarrage
 - [Les résumés](../resumes/index.md) — ce qui suit **Résumer**
-- [L'historique](../historique/index.md) — où va la réunion terminée
+- [Mes réunions](../historique/index.md) — où va la réunion terminée

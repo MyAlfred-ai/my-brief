@@ -58,6 +58,42 @@ describe('MobileMeetingOverlays', () => {
     expect(container.querySelector('.mmb')).toBeNull();
   });
 
+  it('hors réunion, Alfred est intervenu : un troisième bouton, qui ouvre ce qu’il a dit', async () => {
+    const meeting = {
+      meetingId: 'm1',
+      aiHelp: {
+        items: [
+          {
+            id: 'a'.repeat(32),
+            kind: 'answer',
+            at: '2026-11-25T10:16:02.000Z',
+            question: 'Quel budget ?',
+            body: 'Douze mille euros.',
+          },
+        ],
+      },
+    };
+    const { container } = renderOverlays({ meeting });
+    const zones = [...container.querySelectorAll('.mobile-fab-row button')].map(
+      (button) => button.dataset.zone,
+    );
+    expect(zones).toEqual(['alfred', 'notes', 'actions']);
+    expect(screen.queryByText('Douze mille euros.')).toBeNull();
+    await userEvent.click(container.querySelector('button[data-zone="alfred"]'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByText('Douze mille euros.')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByText('Douze mille euros.')).toBeNull();
+  });
+
+  it('hors réunion, Alfred n’a rien dit : deux boutons, comme avant', () => {
+    const { container } = renderOverlays({ meeting: { meetingId: 'm1' } });
+    const zones = [...container.querySelectorAll('.mobile-fab-row button')].map(
+      (button) => button.dataset.zone,
+    );
+    expect(zones).toEqual(['notes', 'actions']);
+  });
+
   it('en réunion (live) : la barre du bas remplace les boutons flottants', () => {
     const { container } = renderOverlays({ live: true, visibleActions: [{ id: 1, title: 'A' }] });
     expect(container.querySelector('.mobile-fab-row')).toBeNull();
@@ -75,13 +111,15 @@ describe('MobileMeetingOverlays', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     expect(screen.getByRole('dialog', { name: 'Terminer la réunion ?' })).toBeTruthy();
 
-    // « Annuler » : rien ne part.
-    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    // « Continuer la réunion » : rien ne part.
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer la réunion' }));
     expect(screen.queryByRole('dialog', { name: 'Terminer la réunion ?' })).toBeNull();
     expect(onOpenPicker).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Terminer' }));
-    await userEvent.click(screen.getByRole('button', { name: /Résumer maintenant/ }));
+    await userEvent.click(
+      screen.getByRole('button', { name: /Enregistrer et rédiger le compte rendu/ }),
+    );
     expect(screen.queryByRole('dialog', { name: 'Terminer la réunion ?' })).toBeNull();
     expect(onOpenPicker).toHaveBeenCalledTimes(1);
     expect(onSave).not.toHaveBeenCalled();

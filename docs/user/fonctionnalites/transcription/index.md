@@ -9,7 +9,7 @@ La **transcription** est le texte de ce qui s'est dit, écrit par myBrief au fil
 par prise de parole. Elle s'affiche pendant l'enregistrement, puis dans l'onglet **Transcription** de la
 réunion. C'est la matière première du compte rendu.
 
-![L'onglet Transcription de la réunion Comité de pilotage : une ligne par prise de parole, chacune précédée du nom du participant — Camille Martin, Julien Moreau, Sophie Bernard —, les noms renommables portant un crayon. Au pied, le bouton Reprendre l'enregistrement. À droite, les actions détectées et les notes de réunion.](../../images/transcription.png)
+![L'onglet Transcription de la réunion Comité de pilotage : une ligne par prise de parole, chacune précédée du nom du participant — Camille Martin, Julien Moreau, Sophie Bernard —, les noms renommables portant un crayon. Au pied, le bouton Reprendre l'enregistrement. En haut à droite, les boutons Actions et Notes.](../../images/transcription.png)
 
 ## À quoi ça sert
 
@@ -23,8 +23,9 @@ de « ... » ; elle devient définitive à la fin de la phrase ou, en visio, dè
 parole après un silence : ce qui se dit ensuite s'affiche sous elle. Selon le modèle de transcription,
 les phrases d'une même prise de parole s'écrivent d'abord sur des lignes séparées, puis se regroupent en
 une seule quand la personne s'arrête de parler. Chaque ligne porte le temps écoulé depuis le début,
-pauses exclues, et l'heure. La vue suit le bas du texte ; si vous remontez, elle se fige, et une flèche
-ronde, **Revenir à la transcription en cours**, vous ramène au direct.
+pauses exclues, dans une petite pastille, et l'heure, en clair derrière une horloge. La vue suit le
+bas du texte ; si vous remontez, elle se fige, et une flèche ronde, **Revenir à la transcription en
+cours**, vous ramène au direct.
 
 **Deux sources, pas de reconnaissance des voix.** Les lignes captées par votre micro portent votre nom ;
 celles qui viennent du partage d'écran d'une visio portent la pastille **Visio**, que vous pouvez
@@ -77,7 +78,7 @@ corrections.
 - La **langue** de l'interface, qui est celle de la transcription — voir
   [Changer la langue](../configuration/changer-la-langue.md).
 - Le **micro** utilisé — voir [Choisir son micro](../configuration/choisir-son-micro.md).
-- Vos **Mots remplacés**, dans **Réglages → Pendant la réunion** — voir
+- Vos **Mots remplacés**, dans **Réglages → Mots remplacés** — voir
   [Faire remplacer d'office un mot mal transcrit](faire-remplacer-d-office-un-mot-mal-transcrit.md).
 
 Votre administrateur choisit le modèle de transcription : il décide de la finesse du texte et de sa

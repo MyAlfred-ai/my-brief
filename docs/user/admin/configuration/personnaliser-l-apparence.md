@@ -5,23 +5,25 @@ sidebar:
   order: 3
 ---
 
-**Administration → Organisation → Marque & apparence**, groupe **Apparence** : les tuiles **Logo de
-l'entreprise**, **Logo de l'application**, **Phrase d'accueil** et **Couleurs** montrent ce qui est en
-place — les vignettes des logos, la phrase, les deux couleurs — et un clic déplie leur réglage.
+**Administration → L'organisation → Identité** : sous **Apparence**, quatre cartes affichées d'emblée —
+**Logo de l'entreprise**, **Logo de l'application**, **Phrase d'accueil** et **Couleurs de
+l'interface**. Chacune a son réglage sous les yeux, sans rien à déplier, et dit son état dans son
+en-tête.
 
 Deux logos, deux usages :
 
 | Logo | Où il s'affiche |
 |---|---|
-| **Logo de l'entreprise** | En tête de chaque infographie et de chaque compte rendu en PDF, en haut à gauche |
-| **Logo de l'application** | Barre latérale, écran de connexion, écran d'accueil, et en pied de chaque infographie, discret, avec « myBrief » à côté |
+| **Logo de l'entreprise** | En tête de chaque infographie et de chaque compte rendu en PDF, en haut à gauche ; tel quel sous l'infographie illustrée, légendé « Entreprise » |
+| **Logo de l'application** | Barre latérale, écran de connexion, fenêtre de bienvenue, et en pied de chaque infographie, discret, avec « myBrief » à côté |
 
 ## Étapes
 
 1. **Logo de l'entreprise** : **Choisir une image…** — PNG, JPEG, WebP ou SVG, **en longueur** de
-   préférence, et **moins de 580 Ko** par prudence. La tuile passe de **Manquant** à **Renseigné**.
+   préférence, et **moins de 580 Ko** par prudence. L'en-tête de la carte passe de **Manquant** à
+   **Renseigné**.
 2. **Logo de l'application** : **Choisir une image…** — mêmes formats, de format carré de préférence.
-   La tuile passe de **Logo intégré** à **Personnalisé**.
+   L'en-tête de la carte passe de **Logo intégré** à **Personnalisé**.
 3. **Phrase d'accueil** : la phrase sous le nom de l'application, 120 caractères au plus, **En
    français** et **En anglais**. Chacune s'affiche quand l'interface est dans sa langue. Laissée vide,
    la phrase en anglais est remplacée par celle en français ; sans aucune des deux, la phrase par
@@ -30,15 +32,17 @@ Deux logos, deux usages :
    - **Couleur primaire** : les boutons, les liens et les accents ;
    - **Couleur secondaire** : les surfaces claires, les fonds de cartes, les bordures.
    Choisissez-les au sélecteur ou saisissez le **Code hexadécimal**, au format `#rrggbb`.
-5. Cliquez **Enregistrer**, en bas de la page.
+5. Cliquez **Enregistrer**, en bas de la page. D'ici là, l'en-tête de chaque carte touchée porte
+   **Modifié**.
 
 ## Le logo de l'entreprise manque
 
 Tant qu'il n'est pas renseigné, les infographies portent le logo de l'application à sa place, en tête ;
 les comptes rendus en PDF n'ont pas de logo en tête.
-La tuile **Logo de l'entreprise** affiche **À renseigner**, et une pastille le signale sur la
-rubrique **Marque & apparence** de l'administration : « Logo de l'entreprise non renseigné : les
-infographies portent celui de l'application à sa place. »
+L'en-tête de la carte **Logo de l'entreprise** affiche **À renseigner** et **Manquant**, et une pastille
+le signale sur la page **Identité** de l'administration : « Logo de l'entreprise non renseigné : les
+infographies portent celui de l'application à sa place. » La page **Infographies** le rappelle aussi,
+dans sa carte **Ce qu'elles portent, et qui les génère**.
 
 ## Revenir en arrière
 

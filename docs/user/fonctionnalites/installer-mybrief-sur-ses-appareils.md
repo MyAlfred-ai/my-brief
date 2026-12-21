@@ -42,7 +42,7 @@ une réunion, d'où que vous soyez sur le web. Elle n'existe que sur un ordinate
 navigateur qui en dérive — Edge, Brave. Elle n'est pas encore sur le Chrome Web Store : Chrome la
 charge depuis un dossier.
 
-1. Dans myBrief, ouvrez **Réglages → Outils**, descendez au bloc **Extension Chrome**, puis cliquez **Télécharger
+1. Dans myBrief, ouvrez **Réglages → Extension Chrome**, puis cliquez **Télécharger
    l'extension (.zip)**.
 2. Décompressez le fichier : un dossier « mybrief-extension » apparaît. **Gardez-le** : Chrome lit
    l'extension dedans, le supprimer la désinstalle.
@@ -63,7 +63,7 @@ L'extension doit savoir où est votre myBrief. Elle le lit dans l'onglet ouvert 
 3. Cliquez **Utiliser ce site comme mon MyBrief**, puis acceptez la demande d'accès de Chrome : c'est
    ce qui permet à l'extension de retrouver votre onglet au lieu d'en ouvrir un second.
 
-Dans **Réglages → Outils**, bloc **Extension Chrome**, la ligne d'état passe au vert : « Extension installée et
+Dans **Réglages → Extension Chrome**, la ligne d'état passe au vert : « Extension installée et
 liée à ce site ». Ce que l'extension sait faire ensuite :
 [Démarrer une réunion depuis l'extension Chrome](enregistrement/demarrer-depuis-l-extension-chrome.md).
 
@@ -74,7 +74,7 @@ l'adresse de votre myBrief. Cliquez-le et acceptez la demande de Chrome.
 ### Mettre l'extension à jour
 
 Chargée depuis un dossier, l'extension ne se met pas à jour seule. Quand une nouvelle version existe,
-la ligne d'état de **Réglages → Outils**, bloc **Extension Chrome**, l'annonce : « Une nouvelle version
+la ligne d'état de **Réglages → Extension Chrome** l'annonce : « Une nouvelle version
 de l'extension est disponible ».
 
 1. Cliquez **Télécharger la nouvelle version (.zip)**.

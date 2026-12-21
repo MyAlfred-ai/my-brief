@@ -59,6 +59,16 @@
    * forme — /tags/save n'est pas un patch), `saveTagLogo` après réduction de
    * l'image (utils/tagLogo.js). Les logos des tags qui en ont se lisent à
    * l'ouverture, pour la liste : ils ne viennent pas avec GET /tags.
+   *
+   * ── Mode « un seul tag » (`soloId`) ───────────────────────────────────────
+   * La fiche d'un tag ouverte de n'importe où, en panneau latéral
+   * (TagQuickEdit.svelte) : ce composant, sans tête, sans présentation ni
+   * liste — la fiche seule, avec tout ce qui la fait marcher ici (écritures,
+   * fenêtres de dossier et de destinataires, suppression confirmée,
+   * formulaire complet). Un second composant de fiche « allégé » aurait
+   * divergé à la première évolution de celle-ci. `onClose` remplace le retour
+   * à la liste ; `soloFocus` / `soloSeq` disent ce que montrer d'abord, à
+   * chaque ouverture (le formulaire complet ici, le reste dans TagFiche).
    */
   import { onMount } from 'svelte';
   import { uiText } from '../store.js';
@@ -115,6 +125,15 @@
   import IconChevron from '~icons/solar/alt-arrow-right-linear';
   import IconSearch from '~icons/solar/magnifer-linear';
 
+  /** Mode « un seul tag » : l'id du tag dont la fiche est montrée seule. */
+  export let soloId = null;
+  /** @type {import('../stores/tagQuickEdit.js').TagFicheFocus} */
+  export let soloFocus = '';
+  /** Change à chaque ouverture (stores/tagQuickEdit.js). */
+  export let soloSeq = 0;
+  /** Ferme le panneau qui porte la fiche — remplace le retour à la liste. */
+  export let onClose = () => {};
+
   /** Identifiant de la fiche « Réglages communs » dans `selectedId`. */
   const COMMON = 'common';
   /**
@@ -139,6 +158,16 @@
 
   $: t = $uiText.tagsPanel;
   $: a = $uiText.configActions;
+  $: solo = !!soloId;
+  $: if (solo) selectedId = soloId;
+  // Chaque ouverture : le formulaire complet si on l'a demandé (« Motifs et
+  // couleur libre… » du menu), sinon la fiche — un formulaire resté ouvert
+  // d'une ouverture précédente se referme.
+  let soloSeqSeen = null;
+  $: if (solo && soloSeq !== soloSeqSeen) {
+    soloSeqSeen = soloSeq;
+    openSolo(soloId, soloFocus);
+  }
   $: limitReached = $tagsMax > 0 && $tags.length >= $tagsMax;
   $: palette = $tagColors.length ? $tagColors : [TAG_COLOR_FALLBACK];
   $: shapes = $tagShapes.length ? $tagShapes : [TAG_SHAPE_FALLBACK];
@@ -392,7 +421,14 @@
   }
 
   function backToList() {
+    if (solo) return void onClose();
     detailOpen = false;
+  }
+
+  function openSolo(id, focus) {
+    const tag = $tags.find((it) => it.id === id);
+    if (focus === 'form' && tag) startEdit(tag);
+    else if (draft) cancel();
   }
 
   function startCreate() {
@@ -461,8 +497,10 @@
       return;
     }
     // La fiche n'a plus de tag à montrer : retour à la liste sur téléphone ;
-    // ailleurs, la déclaration réactive choisit le premier tag restant.
+    // ailleurs, la déclaration réactive choisit le premier tag restant. Seul,
+    // le panneau qui la portait se ferme.
     detailOpen = false;
+    if (solo) onClose();
   }
 
   /** Patch PARTIEL des réglages d'actions — n'envoie que le champ modifié. */
@@ -574,24 +612,33 @@
   }
 </script>
 
-<div class="tgp-head">
-  <IconTag width="17" height="17" aria-hidden="true" />
-  <h4>{t.title}</h4>
-  <span class="tgp-counter" class:tgp-counter-max={limitReached}>{counterText}</span>
-  <!-- Seul point d'entrée de la création : toujours visible, en tête. -->
-  <button
-    class="tgp-add"
-    on:click={startCreate}
-    disabled={limitReached || creating}
-    title={limitReached ? errorText('limit_reached') : null}
-  >
-    <IconPlus width="16" height="16" aria-hidden="true" />
-    {t.add}
-  </button>
-</div>
+{#if !solo}
+  <div class="tgp-head">
+    <IconTag width="17" height="17" aria-hidden="true" />
+    <h4>{t.title}</h4>
+    <span class="tgp-counter" class:tgp-counter-max={limitReached}>{counterText}</span>
+    <!-- Seul point d'entrée de la création : toujours visible, en tête. -->
+    <button
+      class="tgp-add"
+      on:click={startCreate}
+      disabled={limitReached || creating}
+      title={limitReached ? errorText('limit_reached') : null}
+    >
+      <IconPlus width="16" height="16" aria-hidden="true" />
+      {t.add}
+    </button>
+  </div>
+{/if}
 
-<div class="tgp-body" class:tgp-body-detail={detailOpen} bind:this={bodyEl}>
-  <p class="tgp-intro">{t.intro}</p>
+<div
+  class="tgp-body"
+  class:tgp-body-detail={detailOpen || solo}
+  class:tgp-body-solo={solo}
+  bind:this={bodyEl}
+>
+  {#if !solo}
+    <p class="tgp-intro">{t.intro}</p>
+  {/if}
 
   <!-- Erreur hors formulaire (suppression refusée) : le formulaire, lui,
        affiche la sienne. -->
@@ -615,112 +662,115 @@
       <p>{t.empty}</p>
     </div>
   {:else}
-    <div class="tgp-layout" class:tgp-detail-open={detailOpen}>
-      <nav class="tgp-list" aria-label={t.title}>
-        {#if showSearch}
-          <label class="tgp-search">
-            <IconSearch width="17" height="17" aria-hidden="true" />
-            <input
-              type="search"
-              bind:value={query}
-              placeholder={t.searchPlaceholder}
-              aria-label={t.searchLabel}
-              autocomplete="off"
-            />
-          </label>
-        {/if}
-
-        <ul class="tgp-rows">
-          {#if creating}
-            <li>
-              <div class="tgp-row tgp-row-on tgp-row-draft" style={draftStyle}>
-                <span class="tgp-row-badge" aria-hidden="true"
-                  ><span class="tgp-row-shape"></span></span
-                >
-                <span class="tgp-row-text">
-                  <span class="tgp-row-name">{draft.label.trim() || t.add}</span>
-                  <span class="tgp-row-sub tgp-row-sub-draft">{t.creating}</span>
-                </span>
-              </div>
-            </li>
+    <div class="tgp-layout" class:tgp-detail-open={detailOpen || solo} class:tgp-layout-solo={solo}>
+      {#if !solo}
+        <nav class="tgp-list" aria-label={t.title}>
+          {#if showSearch}
+            <label class="tgp-search">
+              <IconSearch width="17" height="17" aria-hidden="true" />
+              <input
+                type="search"
+                bind:value={query}
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchLabel}
+                autocomplete="off"
+              />
+            </label>
           {/if}
-          {#each rows as row (row.tag.id)}
-            {@const on = !creating && currentId === row.tag.id}
-            <li>
-              <button
-                type="button"
-                class="tgp-row"
-                class:tgp-row-on={on}
-                aria-current={on ? 'true' : undefined}
-                style={row.style}
-                on:click={() => show(row.tag.id)}
-              >
-                {#if row.logo}
-                  <span class="tgp-row-badge tgp-row-logo" aria-hidden="true"
-                    ><img src={row.logo} alt="" /><span class="tgp-row-mini"></span></span
-                  >
-                {:else}
+
+          <ul class="tgp-rows">
+            {#if creating}
+              <li>
+                <div class="tgp-row tgp-row-on tgp-row-draft" style={draftStyle}>
                   <span class="tgp-row-badge" aria-hidden="true"
                     ><span class="tgp-row-shape"></span></span
                   >
-                {/if}
-                <span class="tgp-row-text">
-                  <span class="tgp-row-name">{row.tag.label}</span>
-                  {#if row.snippet}
-                    <span class="tgp-row-sub tgp-row-snippet"
-                      >{row.snippet.before}<mark>{row.snippet.match}</mark>{row.snippet.after}</span
+                  <span class="tgp-row-text">
+                    <span class="tgp-row-name">{draft.label.trim() || t.add}</span>
+                    <span class="tgp-row-sub tgp-row-sub-draft">{t.creating}</span>
+                  </span>
+                </div>
+              </li>
+            {/if}
+            {#each rows as row (row.tag.id)}
+              {@const on = !creating && currentId === row.tag.id}
+              <li>
+                <button
+                  type="button"
+                  class="tgp-row"
+                  class:tgp-row-on={on}
+                  aria-current={on ? 'true' : undefined}
+                  style={row.style}
+                  on:click={() => show(row.tag.id)}
+                >
+                  {#if row.logo}
+                    <span class="tgp-row-badge tgp-row-logo" aria-hidden="true"
+                      ><img src={row.logo} alt="" /><span class="tgp-row-mini"></span></span
                     >
                   {:else}
-                    <span class="tgp-row-sub">{taggedLabel(row.count, t)}</span>
+                    <span class="tgp-row-badge" aria-hidden="true"
+                      ><span class="tgp-row-shape"></span></span
+                    >
                   {/if}
-                </span>
-                <span class="tgp-rules" aria-hidden="true">
-                  <span class="tgp-rule" class:tgp-rule-on={row.folderCustom}>
-                    {#if row.folderKind}
-                      <StorageLogo kind={row.folderKind} size={15} />
+                  <span class="tgp-row-text">
+                    <span class="tgp-row-name">{row.tag.label}</span>
+                    {#if row.snippet}
+                      <span class="tgp-row-sub tgp-row-snippet"
+                        >{row.snippet.before}<mark>{row.snippet.match}</mark>{row.snippet
+                          .after}</span
+                      >
                     {:else}
-                      <IconFolder width="15" height="15" />
+                      <span class="tgp-row-sub">{taggedLabel(row.count, t)}</span>
                     {/if}
                   </span>
-                  <span class="tgp-rule" class:tgp-rule-on={row.mailCustom}>
-                    <IconMail width="15" height="15" />
+                  <span class="tgp-rules" aria-hidden="true">
+                    <span class="tgp-rule" class:tgp-rule-on={row.folderCustom}>
+                      {#if row.folderKind}
+                        <StorageLogo kind={row.folderKind} size={15} />
+                      {:else}
+                        <IconFolder width="15" height="15" />
+                      {/if}
+                    </span>
+                    <span class="tgp-rule" class:tgp-rule-on={row.mailCustom}>
+                      <IconMail width="15" height="15" />
+                    </span>
                   </span>
-                </span>
-                {#if row.folderCustom}<span class="tgp-sr">{t.legendFolder}</span>{/if}
-                {#if row.mailCustom}<span class="tgp-sr">{t.legendMail}</span>{/if}
-              </button>
-            </li>
-          {:else}
-            {#if !creating}
-              <li class="tgp-search-empty">{t.searchEmpty}</li>
-            {/if}
-          {/each}
-        </ul>
+                  {#if row.folderCustom}<span class="tgp-sr">{t.legendFolder}</span>{/if}
+                  {#if row.mailCustom}<span class="tgp-sr">{t.legendMail}</span>{/if}
+                </button>
+              </li>
+            {:else}
+              {#if !creating}
+                <li class="tgp-search-empty">{t.searchEmpty}</li>
+              {/if}
+            {/each}
+          </ul>
 
-        <div class="tgp-legend" aria-hidden="true">
-          <span><IconFolder width="13" height="13" />{t.legendFolder}</span>
-          <span><IconMail width="13" height="13" />{t.legendMail}</span>
-        </div>
+          <div class="tgp-legend" aria-hidden="true">
+            <span><IconFolder width="13" height="13" />{t.legendFolder}</span>
+            <span><IconMail width="13" height="13" />{t.legendMail}</span>
+          </div>
 
-        <div class="tgp-sep"></div>
+          <div class="tgp-sep"></div>
 
-        <button
-          type="button"
-          class="tgp-row tgp-row-common"
-          class:tgp-row-on={!creating && currentId === COMMON}
-          aria-current={!creating && currentId === COMMON ? 'true' : undefined}
-          on:click={() => show(COMMON)}
-        >
-          <span class="tgp-row-badge tgp-common-badge" aria-hidden="true">
-            <IconTuning width="18" height="18" />
-          </span>
-          <span class="tgp-row-text">
-            <span class="tgp-row-name">{t.commonTitle}</span>
-            <span class="tgp-row-sub">{t.commonHint}</span>
-          </span>
-          <IconChevron width="16" height="16" aria-hidden="true" />
-        </button>
-      </nav>
+          <button
+            type="button"
+            class="tgp-row tgp-row-common"
+            class:tgp-row-on={!creating && currentId === COMMON}
+            aria-current={!creating && currentId === COMMON ? 'true' : undefined}
+            on:click={() => show(COMMON)}
+          >
+            <span class="tgp-row-badge tgp-common-badge" aria-hidden="true">
+              <IconTuning width="18" height="18" />
+            </span>
+            <span class="tgp-row-text">
+              <span class="tgp-row-name">{t.commonTitle}</span>
+              <span class="tgp-row-sub">{t.commonHint}</span>
+            </span>
+            <IconChevron width="16" height="16" aria-hidden="true" />
+          </button>
+        </nav>
+      {/if}
 
       <section class="tgp-detail">
         {#if draft}
@@ -752,8 +802,8 @@
             {mailNote}
             onToggleSubfolders={toggleSubfolders}
             onBack={backToList}
-            onOpenStorage={() => selectPanelSection('actions', 'storage')}
-            onOpenMail={() => selectPanelSection('actions', 'mail')}
+            onOpenStorage={() => selectPanelSection('action-storage')}
+            onOpenMail={() => selectPanelSection('action-mail')}
           />
         {:else if selectedTag}
           <TagFiche
@@ -798,6 +848,9 @@
             onFolderPick={() => (picking = selectedTag.id)}
             onMailDefault={() => resetRecipients(selectedTag.id)}
             onMailPick={() => openRecipients(selectedTag)}
+            showBack={!solo}
+            startWith={solo ? soloFocus : ''}
+            startSeq={solo ? soloSeq : 0}
           />
         {/if}
       </section>
@@ -1304,6 +1357,15 @@
     display: flex;
     justify-content: flex-end;
     gap: 8px;
+  }
+
+  /* Mode « un seul tag » (panneau latéral) : la fiche seule, sur toute la
+     largeur du panneau, à toutes les tailles d'écran. */
+  .tgp-body-solo {
+    padding: 14px 14px 28px;
+  }
+  .tgp-layout-solo {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Téléphone : la liste et la fiche sont deux écrans. Règles de base plus

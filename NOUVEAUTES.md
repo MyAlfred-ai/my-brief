@@ -34,6 +34,10 @@ Optional English text.
   lu ». Le changer re-date l'entrée.
 - `genre` : `nouveaute`, `amelioration` ou `correctif`.
 - `pour` : `tous` ou `administrateurs`. Ne filtre rien, ajoute une pastille.
+- `majeure` : `oui` pour une **fonctionnalité entière** qui arrive (jamais une
+  amélioration) — décision produit au cas par cas. Elle s'annonce alors d'elle-même,
+  une fois à chaque compte, dans une fenêtre avec un schéma animé : la présenter
+  aussi dans `src/config/majorFeatures.js` (un test vérifie les deux sens).
 - `date`, `version` : facultatives, lues dans l'historique git. À écrire à la
   main seulement pour les entrées antérieures à ce fichier.
 - `### en:` : traduction facultative ; sans elle, l'interface anglaise affiche
@@ -52,6 +56,199 @@ publiées, les suivantes restent ici comme mémoire du produit. Vérifier une
 retouche : `npx vitest run scripts/whats-new.test.mjs`.
 
 ---
+
+## Vos réunions consultables depuis MIA, Claude ou ChatGPT
+<!-- id: serveur-mcp-assistants | genre: nouveaute | pour: tous | majeure: oui -->
+
+Un assistant IA peut retrouver vos réunions, lire leurs comptes rendus et chercher ce qui a été dit, sans rien modifier. MIA, Claude ou ChatGPT vous envoient sur MyBrief : cliquez « Autoriser ». Les autres reçoivent un jeton créé dans « Réglages → Accès MCP ». Chacun ne lit que vos réunions, et se révoque d'un clic.
+
+### en: Your meetings, searchable from MIA, Claude or ChatGPT
+
+An AI assistant can find your meetings, read their summaries and search what was said, without changing anything. MIA, Claude or ChatGPT send you to MyBrief: click “Allow”. Others get a token created in “Settings → MCP access”. Each one only reads your meetings, and can be revoked in one click.
+
+## Écoutez un modèle de transcription avant de le choisir
+<!-- id: transcription-essai-voix | genre: nouveaute | pour: administrateurs -->
+
+Dans Administration → Transcription, sous « Tester ce modèle », « Essayer à la voix » : cliquez « Parler », dites quelques phrases, et lisez ce que le modèle sélectionné écrit — avant même de l'enregistrer. Trente secondes au plus, rien n'est conservé.
+
+### en: Hear a transcription model before choosing it
+
+In Administration → Transcription, below "Test this model", "Try it with your voice": click "Speak", say a few sentences, and read what the selected model writes — even before saving it. Thirty seconds at most, nothing is kept.
+
+## Administration : chaque réglage à sa place, sous les yeux
+<!-- id: admin-menus-par-sujet | genre: amelioration | pour: administrateurs -->
+
+La colonne de l'Administration se range comme celle de vos réglages : « Les personnes », « Pendant la réunion », « Après la réunion », « L'organisation », « Fournisseurs et coûts ». Une page par sujet, et plus rien à déplier. Les modèles portent le logo de leur fournisseur, et la page « Actions » s'appelle « Envoi et dépôt ».
+
+### en: Administration: every setting in its place, in plain sight
+
+The Administration column is now arranged like your settings: "People", "During the meeting", "After the meeting", "The organization", "Providers and costs". One page per topic, nothing left to unfold. Models carry their provider's logo, and the "Actions" page is now "Sending and storage".
+
+## Mes réunions : une liste plus calme
+<!-- id: reunions-le-fil | genre: amelioration | pour: tous -->
+
+Dans la colonne de gauche, vos réunions se rangent sous « Aujourd'hui », « Hier », puis par semaine et par mois, avec l'heure ou le jour en marge. Le tag devient un point de couleur : son nom et la durée passent en gris sous le titre. Seul « À rédiger » ressort ; un compte rendu parti garde ses témoins d'envoi.
+
+### en: My meetings: a calmer list
+
+In the left column, your meetings now sit under "Today", "Yesterday", then by week and month, with the time or the day in the margin. The tag becomes a coloured dot: its name and the duration move below the title, in grey. Only "To write" stands out; a summary that was sent keeps its delivery marks.
+
+## Infographies : chaque geste porte son nom
+<!-- id: infographies-actions-nommees | genre: amelioration | pour: tous -->
+
+Sous chaque infographie du résumé, son nom — « En gabarit », « Illustrée » — et un seul bouton « ⋯ ». Il ouvre ses actions en toutes lettres : « Voir en grand », « Télécharger », « Régénérer » ou « Redessiner », et « Supprimer », à part. Les six petites icônes sans nom ont disparu.
+
+### en: Infographics: every action has a name
+
+Under each infographic of the summary, its name — “Template”, “Illustrated” — and a single “⋯” button. It opens its actions in plain words: “View full size”, “Download”, “Regenerate” or “Redraw”, and “Delete”, set apart. The six small unnamed icons are gone.
+
+## Actions, Notes et l'Aide IA : trois boutons, un seul panneau
+<!-- id: reunion-trois-boutons-une-zone | genre: amelioration | pour: tous -->
+
+En réunion comme après, trois boutons en haut de l'écran : « Actions », « Notes » et celui de l'Aide IA, à son prénom. Chacun a sa couleur et ouvre son panneau à droite, un à la fois ; un second clic le replie. Pendant la réunion, le panneau de l'Aide IA range en clair la conversation, l'ordre du jour et ses réglages ; ensuite, il permet de relire ce qu'elle a dit, à côté du compte rendu.
+
+### en: Actions, Notes and AI Help: three buttons, one panel
+
+During a meeting and after it, three buttons at the top of the screen: “Actions”, “Notes” and the AI Help one, under its name. Each has its own colour and opens its panel on the right, one at a time; a second click collapses it. During the meeting, the AI Help panel lays out the conversation, the agenda and its settings; afterwards, it lets you reread what it said, next to the summary.
+
+## Sur téléphone, un long compte rendu s'ouvre en entier dans votre messagerie
+<!-- id: messagerie-compte-rendu-entier | genre: correctif | pour: tous -->
+
+« Rédiger dans ma messagerie » coupait un long compte rendu vers la sixième page, et ses titres se confondaient avec le texte. Il s'ouvre désormais en entier, jusqu'à 13 pages environ, avec les titres en capitales et les intertitres précédés de « ▸ ».
+
+### en: On your phone, a long summary now opens in full in your mail app
+
+"Write in my mail app" cut a long summary around the sixth page, and its headings blended into the text. It now opens in full, up to about 13 pages, with headings in capitals and subheadings marked with "▸".
+
+## Une infographie illustrée, dessinée par l'IA
+<!-- id: infographie-illustree | genre: nouveaute | pour: tous -->
+
+À côté de l'infographie habituelle, une seconde, plus libre, que l'IA dessine à partir du compte rendu, de vos notes et de vos contextes. Le logo de votre entreprise et celui du tag s'y ajoutent tels quels, légendés, sous le dessin. Choisissez « Illustrée » à la génération ou dans l'onglet Résumé. Votre administrateur l'active dans Administration → Modèles IA → Modèles → Infographie.
+
+### en: An illustrated infographic, drawn by the AI
+
+Next to the usual infographic, a second, freer one, drawn by the AI from the report, your notes and your contexts. Your company's logo and the tag's logo are added as they are, with a caption, below the drawing. Pick “Illustrated” when generating or in the Summary tab. Your administrator turns it on in Administration → AI models → Models → Infographic.
+
+## Des réglages plus faciles à trouver
+<!-- id: reglages-une-entree-par-ecran | genre: amelioration | pour: tous -->
+
+Dans « Réglages », chaque écran a maintenant son entrée, sans onglet : « Mon contexte » et « Mots remplacés » sous « Ce que l'IA sait », le micro sous « Cet appareil ». « Mon contexte » montre aussi le contexte de votre organisation et ceux de vos tags. Ce qu'on règle rarement se replie sous « Réglages avancés ».
+
+### en: Settings that are easier to find
+
+In “Settings”, every screen now has its own entry, with no tabs: “My context” and “Replaced words” under “What the AI knows”, the microphone under “This device”. “My context” also shows your organization's context and those of your tags. Rarely used settings fold under “Advanced settings”.
+
+## Votre temps restant, écrit sur votre avatar
+<!-- id: temps-restant-sur-l-avatar | genre: amelioration | pour: tous -->
+
+Si votre groupe a un quota de minutes, votre avatar affiche maintenant ce qu'il vous reste ce mois-ci, « 3 h 19 » ou « 45 min », dans une étiquette sous le rond. Elle se lit aussi sur téléphone et quand la colonne est repliée, là où seul l'anneau le montrait. Un clic sur votre avatar ou votre nom ouvre « Usage & crédits ».
+
+### en: Your remaining time, written on your avatar
+
+If your group has a minutes quota, your avatar now shows what you have left this month, “3h19” or “45 min”, in a label under the circle. You can read it on a phone and with the column folded too, where only the ring showed it before. Clicking your avatar or your name opens “Usage & credits”.
+
+## « Mes tags » et « Mes templates » à un clic
+<!-- id: raccourcis-tags-et-templates | genre: amelioration | pour: tous -->
+
+Sous « Accueil », dans la colonne de gauche, deux tuiles ouvrent directement « Mes tags » et « Mes templates », sans passer par « Réglages ». La page s'ouvre à droite et la colonne ne bouge plus : votre liste de réunions reste sous la main. Pour gagner de la place, un clic sur « Ma bibliothèque » réduit les tuiles en deux carrés sur la ligne d'« Accueil » ; le chevron qui les suit les agrandit.
+
+### en: “My tags” and “My templates” one click away
+
+Under “Home” in the left column, two tiles open “My tags” and “My templates” directly, without going through “Settings”. The page opens on the right and the column stays put, so your meeting list remains at hand. To save room, click “My library” to shrink the tiles into two squares on the “Home” line; the chevron next to them enlarges them again.
+
+## Chaque réunion affiche son titre ; actions et notes s'ouvrent à la demande
+<!-- id: en-tete-et-tiroir-de-reunion | genre: amelioration | pour: tous -->
+
+Une réunion ouverte affiche en tête son titre, le jour, la durée et les participants que vous avez nommés. Sur ordinateur, les actions et les notes quittent la colonne de droite : les boutons « Actions » et « Notes » de l'en-tête les ouvrent dans un tiroir, retrouvé ouvert à la réunion suivante si vous l'y laissez.
+
+### en: Each meeting shows its title; actions and notes open on demand
+
+An open meeting now shows its title, day, duration and the participants you named at the top. On a computer, actions and notes leave the right-hand column: the “Actions” and “Notes” buttons in the header open them in a drawer, which stays open for the next meeting if you leave it open.
+
+## Un accueil d'un seul bouton, et vos réunions à portée de clic
+<!-- id: accueil-et-mes-reunions | genre: nouveaute | pour: tous -->
+
+L'accueil n'a plus qu'un grand bouton « Démarrer » ; sur ordinateur, choisissez dessous « Sur place » ou « En visio », et l'icône des réglages prépare le tag et le micro. Vos réunions sont sous « Accueil », dans la colonne de gauche : un clic en ouvre une à côté, la liste reste. Cherchez jusque dans ce qui a été dit, filtrez par tag ; pendant un enregistrement, la liste se replie.
+
+### en: A one-button home, and your meetings one click away
+
+The home screen now has one big “Start” button; on a computer, pick “In person” or “Video call” below it, and the settings icon prepares the tag and microphone. Your meetings sit under “Home” in the left column: one click opens a meeting beside it, and the list stays. Search down to what was said, filter by tag; while recording, the list folds away.
+
+## Le compte rendu se lit, puis se modifie ; l'Aide IA reste en marge
+<!-- id: compte-rendu-lecture-et-ia-en-marge | genre: amelioration | pour: tous -->
+
+Le compte rendu s'ouvre en lecture : « Modifier », ou un clic dans le texte, donne la mise en forme, puis « Annuler » ou « Enregistrer ». Le tag se choisit dans la carte de génération. Sur ordinateur, l'Aide IA reste dans la colonne de droite, ses interventions empilées vers le bas. « Terminer » propose « Enregistrer et rédiger le compte rendu ».
+
+### en: Read the summary, then edit it; AI Help stays on the side
+
+The summary opens read-only: “Edit”, or a click in the text, brings the formatting bar, then “Cancel” or “Save”. Pick the tag in the generation card. On a computer, AI Help stays in the right-hand column, its messages stacking downward. “End” now offers “Save and write the summary”.
+
+## Sur téléphone, une réunion use beaucoup moins la batterie
+<!-- id: reunion-econome-en-batterie | genre: correctif | pour: tous -->
+
+Installé sur l'écran d'accueil d'un téléphone Android, MyBrief pouvait faire chauffer l'appareil et vider sa batterie pendant une réunion : c'est corrigé. Sur tous les téléphones, l'écran de réunion s'agite moins — l'onde sonore avance par petits pas, le micro ne bat qu'au démarrage — et la batterie tient plus longtemps.
+
+### en: On a phone, a meeting drains far less battery
+
+Installed on an Android phone's home screen, MyBrief could heat the device and drain its battery during a meeting: this is fixed. On every phone, the meeting screen moves less — the sound wave steps along, the microphone only pulses at the start — and the battery lasts longer.
+
+---
+
+## Comptes de démonstration : une enveloppe de minutes, sans renouvellement
+<!-- id: comptes-de-demonstration | genre: nouveaute | pour: administrateurs -->
+
+Dans la fiche d'un compte, cochez « Compte de démonstration » et choisissez ses minutes de réunion. L'enveloppe sert une seule fois et ne se renouvelle pas le 1er du mois ; épuisée, la personne ne peut plus démarrer de réunion mais garde ses comptes rendus. Décocher en fait un compte ordinaire.
+
+### en: Demo accounts: a one-off allowance of minutes
+
+In an account's page, tick "Demo account" and set its meeting minutes. The allowance is used once and does not reset on the 1st; once used up, the person can no longer start a meeting but keeps their summaries. Untick to make it a regular account.
+
+---
+
+## Sur téléphone, la réunion reprend d'elle-même après un appel
+<!-- id: reprise-auto-apres-appel | genre: amelioration | pour: tous -->
+
+Après un appel, une réunion mise en pause par le téléphone repart seule quand vous revenez sur MyBrief. Si le téléphone a fermé MyBrief, la fenêtre « Réunion interrompue » reprend d'elle-même au bout de 5 secondes, même si rien n'était encore transcrit. « Ne pas reprendre automatiquement » ou « Terminer la réunion » restent à portée.
+
+### en: On a phone, the meeting resumes by itself after a call
+
+After a call, a meeting the phone had paused starts again by itself when you come back to MyBrief. If the phone closed MyBrief, the "Meeting interrupted" window resumes on its own after 5 seconds, even if nothing had been transcribed yet. "Don't resume automatically" and "End the meeting" stay within reach.
+
+## Depuis votre portail, MyBrief s'ouvre sans écran de connexion
+<!-- id: connexion-sans-clic-portail | genre: nouveaute | pour: administrateurs -->
+
+Vos équipes ouvrent déjà votre portail avec leur compte Google ? Le lien vers MyBrief peut désormais les faire entrer directement, sans écran de connexion ni choix du compte. Les autres liens ne changent pas. Le lien à poser est décrit dans l'aide, page « Activer la connexion Google ».
+
+### en: From your portal, MyBrief opens without a sign-in screen
+
+Do your teams already open your portal with their Google account? The link to MyBrief can now let them straight in, with no sign-in screen and no account picker. Other links are unchanged. The link to use is described in the help, on the "Activer la connexion Google" page.
+
+## Modifiez un tag sans quitter la réunion
+<!-- id: tags-edition-sur-place | genre: nouveaute | pour: tous -->
+
+Cliquez la pastille d'un tag dans l'historique, ou l'icône collée au tag de la réunion : sa fiche s'ouvre sur le côté, la réunion reste visible. Un clic droit sur un tag change sa couleur et sa forme en un clic, et mène droit à « Que doit savoir l'IA ? ». Le menu d'une réunion propose aussi « Modifier » son tag.
+
+### en: Edit a tag without leaving the meeting
+
+Click a tag's dot in your history, or the icon next to the meeting's tag: its details open on the side, with the meeting still in view. Right-click a tag to change its colour and shape in one click, or jump straight to "What should the AI know?". A meeting's menu also offers to edit its tag.
+
+## Aide IA : relisez tout ce qu'elle a dit, après la réunion
+<!-- id: aide-ia-relecture | genre: nouveaute | pour: tous -->
+
+Une réunion où l'Aide IA est intervenue a désormais son onglet, à son prénom, entre « Transcription » et « Résumé 1 » : vos questions et ses réponses, ses idées, ses alertes et ses rappels, dans l'ordre et à leur heure. Celles que vous aviez écartées le disent.
+
+### en: AI Help: read back everything it said, after the meeting
+
+A meeting where AI Help stepped in now has its own tab, named after it, between "Transcription" and "Summary 1": your questions and its answers, its ideas, alerts and reminders, in order and with their time. Those you dismissed say so.
+
+## Voir, dans l'historique, quel compte rendu est parti
+<!-- id: historique-temoins-envoi | genre: nouveaute | pour: tous -->
+
+Dans la liste des réunions, une enveloppe cochée montre que le résumé est parti par mail, un dossier coché qu'il a été déposé. Ils prennent la couleur du tag quand ce sont ses destinataires ou son dossier qui ont servi. Survolez-les, ou ouvrez le menu ⋯, pour savoir quand, à qui et où. Valable pour les envois faits à partir de cette version.
+
+### en: See in your history which summaries went out
+
+In the meeting list, a ticked envelope shows the summary was sent by email, a ticked folder that it was stored. They take the tag's color when its recipients or folder were used. Hover over them, or open the ⋯ menu, to see when, to whom and where. Applies to summaries sent from this version on.
 
 ## Aide IA : moins d'idées, et mieux choisies
 <!-- id: aide-ia-idees-espacees | genre: amelioration | pour: tous -->

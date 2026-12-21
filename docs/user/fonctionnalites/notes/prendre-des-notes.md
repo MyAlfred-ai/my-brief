@@ -7,19 +7,17 @@ sidebar:
 
 ## Étapes
 
-1. Pendant la réunion, cliquez dans **Notes de réunion**, en bas de la colonne de droite. Sur téléphone,
-   touchez **Notes**, dans la barre du bas — ou, une fois la réunion arrêtée, le bouton **Notes** en bas
-   à droite.
+1. Pendant la réunion, cliquez **Notes**, en haut de la réunion, à côté d'**Actions** : le panneau
+   **Notes de réunion** s'ouvre à droite. Cliquez dans le champ. Sur téléphone, touchez **Notes**, dans
+   la barre du bas — ou, une fois la réunion arrêtée, le bouton **Notes** en bas à droite.
 2. Écrivez librement : points clés, chiffres, décisions, contexte. Une idée par ligne se relit mieux.
-3. Pour plus de place, cliquez le chevron **Agrandir les notes** ; **Réduire les notes** revient à la
-   taille d'origine.
-4. Terminez la réunion par **Résumer** : les notes partent avec la transcription dans le compte rendu.
+3. Terminez la réunion par **Résumer** : les notes partent avec la transcription dans le compte rendu.
    Ou par **Enregistrer**, pour résumer plus tard : les notes restent avec la réunion.
 
 ## Résultat
 
-Le compte rendu intègre ce que vous avez noté, même ce qui n'a pas été dit. Les notes restent affichées
-avec la réunion, dans l'historique.
+Le compte rendu intègre ce que vous avez noté, même ce qui n'a pas été dit. Les notes restent avec la
+réunion : rouverte depuis **Mes réunions**, elle les rend sous le bouton **Notes**.
 
 ## Ce qu'il faut savoir
 
@@ -28,12 +26,16 @@ avec la réunion, dans l'historique.
 - **Après la réunion**, vous pouvez modifier les notes d'une réunion rouverte : la modification est
   gardée aussitôt. Les résumés déjà générés ne changent pas ; pour qu'elle y entre, **Nouveau
   résumé**.
-- **Une réunion démarrée sans connexion** n'arrive dans l'historique qu'à son premier résumé : d'ici là,
+- **Une réunion démarrée sans connexion** n'arrive dans **Mes réunions** qu'à son premier résumé : d'ici là,
   ses notes ne sont gardées que dans votre navigateur.
-- **Réduire les actions** masque aussi les notes : **Afficher les actions** les fait revenir.
+- **Sur ordinateur, le panneau peut rester ouvert** toute la réunion. **Replier**, la touche
+  Échap ou un nouveau clic sur **Notes** le referment, sans rien perdre. Ouvrir **Actions** ou l'Aide
+  IA le remplace au même endroit : vos notes vous attendent derrière leur bouton. Laissé ouvert, il se retrouve
+  ouvert à la réunion suivante, sur cet appareil.
 - **Sur téléphone**, fermer le plein écran enregistre les notes ; un point sur le bouton **Notes**
   signale qu'il y en a.
-- Le survol de l'icône d'aide, dans l'en-tête du panneau, rappelle comment les notes sont utilisées.
+- Le survol de l'icône d'aide, à côté du titre **Notes de réunion**, rappelle comment les notes sont
+  utilisées.
 
 ## Des notes utiles
 

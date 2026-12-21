@@ -26,6 +26,7 @@
  */
 import { TRANSCRIPTION_MODELS, resolveTranscriptionModel } from '../transcriptionModels.js';
 import { SUMMARY_MODELS, resolveSummaryModel } from '../summaryModels.js';
+import { INFOGRAPHIC_IMAGE_MODELS, resolveInfographicImageModel } from '../infographicModels.js';
 import { ASSUMPTIONS } from './assumptions.js';
 import { PRICE_CATALOG } from './catalog.js';
 import { publicTariff } from './pricing.js';
@@ -55,7 +56,8 @@ const tokens = (chars, a) => chars / a.charsPerToken;
  *   - `options` : les modèles que l'écran IA propose à ce choix ;
  *   - `unit`    : ce que vaut « une unité » du poste, pour l'écran ;
  *   - `count`   : combien d'unités la consommation en compte ;
- *   - `draws`   : ce que le poste consomme, modèle par modèle.
+ *   - `draws`   : ce que le poste consomme, modèle par modèle ;
+ *   - `optional`: poste affiché seulement quand la période en compte.
  */
 export const COST_LINES = [
   {
@@ -110,6 +112,36 @@ export const COST_LINES = [
     ],
   },
   {
+    // Infographie ILLUSTRÉE (lib/infographicIllustrated.js) : l'image entière
+    // dessinée par le modèle d'image, proposée si l'administration l'allume.
+    // Poste À PART de celui en gabarit : son prix n'a rien de commun (des
+    // jetons d'image, cf. `imageTokens` au catalogue), et le fondre dans
+    // « Infographies » cacherait ce que coûte l'interrupteur. Un modèle
+    // d'image sans tarif connu sort du total et le dit, comme partout.
+    id: 'infographicIllustrated',
+    // Poste FACULTATIF : absent de l'écran tant qu'aucune n'a été dessinée sur
+    // la période — une installation qui ne la propose pas n'a pas à lire une
+    // ligne à zéro.
+    optional: true,
+    // Le moteur de rendu se choisit dans Modèles IA → Infographie.
+    choice: 'infographicImage',
+    options: INFOGRAPHIC_IMAGE_MODELS,
+    unit: 'infographic',
+    count: (usage) => usage.illustratedInfographics || 0,
+    draws: (usage, models, { assumptions: a, priceOf }) => {
+      const drawn = usage.illustratedInfographics || 0;
+      return [
+        {
+          model: models.infographicImage,
+          units: {
+            inputTokens: tokens(drawn * a.illustratedPromptChars, a),
+            imageTokens: drawn * (priceOf(models.infographicImage)?.imageTokens || 0),
+          },
+        },
+      ];
+    },
+  },
+  {
     id: 'assistants',
     choice: null,
     options: [],
@@ -154,6 +186,10 @@ export function activeModels(aiDoc = {}, envModels = {}) {
     transcription: resolveTranscriptionModel(aiDoc.transcriptionModel, envModels.transcription),
     summary: resolveSummaryModel(aiDoc.summaryModel, envModels.summary),
     infographicWriter: envModels.infographic,
+    infographicImage: resolveInfographicImageModel(
+      aiDoc.infographicImageModel,
+      envModels.infographicImage,
+    ),
     title: envModels.title,
     actions: envModels.actions,
   };
@@ -229,6 +265,7 @@ function referenceUsage(speechCharsPerSecond, a) {
     summaryTranscriptChars: text,
     infographics: 1,
     infographicSourceChars: Math.min(text, a.infographicSourceMaxChars),
+    illustratedInfographics: 1,
   };
 }
 
@@ -268,22 +305,24 @@ export function estimateCosts({ usage, models, pricing, spanDays, assumptions = 
     };
   };
 
-  const lines = COST_LINES.map((line) => ({
-    id: line.id,
-    unit: line.unit,
-    count: round(line.count(usage)),
-    models: [...new Set(line.draws(usage, models, context).map((draw) => draw.model))],
-    ...evaluate(line, models),
-    alternatives: line.choice
-      ? alternativesOf(line, models, evaluate, (id) => publicTariff(priceOf(id)))
-      : [],
-  }));
+  const lines = COST_LINES.filter((line) => !line.optional || line.count(usage) > 0).map(
+    (line) => ({
+      id: line.id,
+      unit: line.unit,
+      count: round(line.count(usage)),
+      models: [...new Set(line.draws(usage, models, context).map((draw) => draw.model))],
+      ...evaluate(line, models),
+      alternatives: line.choice
+        ? alternativesOf(line, models, evaluate, (id) => publicTariff(priceOf(id)))
+        : [],
+    }),
+  );
 
   const periodEur = lines.reduce((sum, line) => sum + line.periodEur, 0);
   const hours = usage.audioSeconds / 3600;
   // Réunion type SANS infographie : elle est facultative, et la compter
   // gonflerait « une heure de myBrief » d'une infographie que la plupart ne demandent pas.
-  const referenceHourEur = COST_LINES.filter((line) => line.id !== 'infographic').reduce(
+  const referenceHourEur = COST_LINES.filter((line) => !line.id.startsWith('infographic')).reduce(
     (sum, line) => sum + costOf(line, reference, models).eur,
     0,
   );
@@ -301,6 +340,7 @@ export function estimateCosts({ usage, models, pricing, spanDays, assumptions = 
       audioSeconds: Math.round(usage.audioSeconds),
       summaries: usage.summaries,
       infographics: usage.infographics,
+      illustratedInfographics: usage.illustratedInfographics || 0,
       inferredDurations: usage.inferredDurations,
       unmeasured: usage.unmeasured,
     },

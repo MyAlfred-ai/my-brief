@@ -40,8 +40,9 @@ describe('WelcomeModal', () => {
       const dict = uiTextData[lang];
       const { container } = render(WelcomeModal, { props: { ...baseProps(), uiText: dict } });
       const text = container.textContent;
-      expect(text).toContain(dict.buttons.start);
-      expect(text).toContain(dict.meetingType.visio);
+      // Les mots de l'accueil, là où l'on démarre (WelcomeScreen).
+      expect(text).toContain(dict.home.start);
+      expect(text).toContain(dict.home.visio);
       expect(text).not.toMatch(/\{\w+\}/);
       expect(container.querySelectorAll('.wc-step')).toHaveLength(dict.welcome.steps.length);
     },

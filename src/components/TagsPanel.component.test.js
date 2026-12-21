@@ -1315,9 +1315,9 @@ describe('TagsPanel — réglages communs', () => {
   it('renvoie vers « Entreposer » et « Envoi d’email » pour ce qui sert aussi aux conversations sans tag', async () => {
     await openCommon();
     await userEvent.click(screen.getByRole('button', { name: 'Modifier dans Entreposer' }));
-    expect(get(panelNav)).toMatchObject({ active: 'actions', sub: 'storage' });
+    expect(get(panelNav)).toMatchObject({ active: 'action-storage', sub: '' });
     await userEvent.click(screen.getByRole('button', { name: 'Modifier dans Envoi d’email' }));
-    expect(get(panelNav)).toMatchObject({ active: 'actions', sub: 'mail' });
+    expect(get(panelNav)).toMatchObject({ active: 'action-mail', sub: '' });
   });
 
   it('dit ce que « destinataires habituels » désigne', async () => {

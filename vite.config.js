@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, defaultClientConditions } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
 import Icons from 'unplugin-icons/vite';
@@ -90,6 +90,15 @@ export default defineConfig({
       },
     }),
   ],
+  // Conditions par défaut de Vite RÉÉCRITES : depuis Vite 6, une valeur posée
+  // par un plugin les REMPLACE au lieu de s'y ajouter. vite-plugin-svelte 3
+  // (écrit pour Vite 5, gardé tant qu'on reste en Svelte 4) pose `['svelte']` :
+  // sans `browser`, `svelte` se résolvait vers son entrée serveur (ssr.js), où
+  // `onMount` ne fait rien — en recette le 2026-12-17, plus aucun compte rendu
+  // ne s'affichait. scripts/vite-config.test.mjs le garde.
+  resolve: {
+    conditions: [...defaultClientConditions],
+  },
   base: '/',
   build: {
     rollupOptions: {

@@ -94,13 +94,26 @@ export function endpointsFor(provider, conf) {
  * @param {object|null} [opts.meta] - charge utile propre au flux
  * @param {Record<string,string>} [opts.extraParams] - paramètres d'autorisation
  *   supplémentaires (ex. access_type/prompt pour obtenir un refresh token)
+ * @param {string} [opts.prompt] - absent : `select_account` ; chaîne vide :
+ *   aucun `prompt` (départ sans clic, cf. lib/auth/silentStart.js)
  * @returns {Promise<string>} URL vers laquelle rediriger l'utilisateur
  */
 export async function startOAuth(
   app,
   req,
   reply,
-  { cookie, flow, clientId, redirectUri, endpoints, scopes, next, meta = null, extraParams = null },
+  {
+    cookie,
+    flow,
+    clientId,
+    redirectUri,
+    endpoints,
+    scopes,
+    next,
+    meta = null,
+    extraParams = null,
+    prompt,
+  },
 ) {
   const { verifier, challenge } = createPkcePair();
   const { state } = await app.oauthStates.issue({
@@ -122,6 +135,7 @@ export async function startOAuth(
       codeChallenge: challenge,
       endpoints,
       scopes,
+      prompt,
     }),
   );
   for (const [key, value] of Object.entries(extraParams || {})) url.searchParams.set(key, value);
@@ -190,7 +204,9 @@ export function mergeIdentityClaims(userinfo, idClaims) {
  *
  * @param {{code: string, conf: {clientId: string, clientSecret: string},
  *          pending: {redirectUri: string, codeVerifier: string}, endpoints: object}} opts
- * @returns {Promise<{tokens: object, profile: object}>}
+ * @returns {Promise<{tokens: object, profile: object, idClaims: object}>} `idClaims` :
+ *   claims de l'id_token (audience contrôlée), `{}` s'il manque — l'appelant qui
+ *   en a besoin (identité Entra, cf. routes/auth/ssoFlow.js) les exige lui-même
  */
 export async function exchangeForProfile({ code, conf, pending, endpoints }) {
   const tokens = await exchangeCode({
@@ -202,6 +218,7 @@ export async function exchangeForProfile({ code, conf, pending, endpoints }) {
     endpoints,
   });
   const userinfo = await fetchUserInfo({ accessToken: tokens.access_token, endpoints });
-  const profile = mergeIdentityClaims(userinfo, readIdTokenClaims(tokens.id_token, conf.clientId));
-  return { tokens, profile };
+  const idClaims = readIdTokenClaims(tokens.id_token, conf.clientId);
+  const profile = mergeIdentityClaims(userinfo, idClaims);
+  return { tokens, profile, idClaims };
 }

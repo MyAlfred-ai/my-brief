@@ -68,6 +68,16 @@ export function normalizeEmail(email) {
     .toLowerCase();
 }
 
+/** Nouveautés majeures retenues par compte, au plus (les plus récentes). */
+export const FEATURE_NEWS_SEEN_MAX = 100;
+
+/** Identifiants de nouveautés majeures déjà vues par ce compte. */
+export function featureNewsSeenOf(doc) {
+  return Array.isArray(doc?.featureNewsSeen)
+    ? doc.featureNewsSeen.filter((id) => typeof id === 'string')
+    : [];
+}
+
 /**
  * Projection publique — un seul point à auditer pour garantir que
  * `passwordHash` ne sort jamais de l'API.
@@ -86,6 +96,9 @@ export function toPublicUser(doc) {
     createdAt: doc.createdAt || null,
     updatedAt: doc.updatedAt || null,
     lastConnecion: doc.lastConnecion || null,
+    // Compte de démonstration (cf. lib/quota.js) : l'enveloppe et son début.
+    demoMinutes: Number.isInteger(doc.demoMinutes) ? doc.demoMinutes : null,
+    demoStartedAt: Number.isInteger(doc.demoMinutes) ? doc.demoStartedAt || null : null,
   };
 }
 
@@ -137,6 +150,33 @@ export function createUsersRepo(db) {
     async findByEmailLower(emailLower) {
       if (!emailLower) return null;
       return users().findOne({ emailLower });
+    },
+
+    /**
+     * Compte lié à une identité Entra (`"<tid>:<oid>"`, cf. lib/auth/entraTenant.js).
+     * @returns {Promise<object|null>} le document COMPLET
+     */
+    async findByEntraId(entraId) {
+      if (!entraId) return null;
+      return users().findOne({ entraId });
+    },
+
+    /**
+     * Première liaison d'un compte à son identité Entra. CONDITIONNELLE — le
+     * compte ne doit pas déjà en porter une : deux connexions simultanées ne
+     * peuvent pas se voler le compte, la seconde trouve le champ posé et perd.
+     * L'index unique `entraId` (cf. lib/bootstrap.js) empêche en plus qu'une
+     * même identité soit posée sur deux comptes.
+     *
+     * @returns {Promise<boolean>} `true` si la liaison a été écrite
+     */
+    async linkEntraId(emailLower, entraId) {
+      if (!emailLower || !entraId) return false;
+      const res = await users().updateOne(
+        { emailLower, entraId: { $exists: false } },
+        { $set: { entraId, updatedAt: new Date().toISOString() } },
+      );
+      return res.matchedCount === 1;
     },
 
     /**
@@ -208,7 +248,7 @@ export function createUsersRepo(db) {
     /**
      * @param {{email: string, name?: string, role?: string, passwordHash?: string,
      *          mustChangePassword?: boolean, authProvider?: string, groupIds?: string[],
-     *          picture?: string}} input
+     *          picture?: string, entraId?: string}} input
      */
     async create({
       email,
@@ -219,6 +259,7 @@ export function createUsersRepo(db) {
       authProvider = 'password',
       groupIds,
       picture,
+      entraId,
     }) {
       const now = new Date().toISOString();
       const doc = {
@@ -243,6 +284,8 @@ export function createUsersRepo(db) {
         doc.passwordUpdatedAt = now;
       }
       if (picture) doc.picture = picture;
+      // Absent plutôt que vide : l'index unique est `sparse`.
+      if (entraId) doc.entraId = entraId;
       await users().insertOne(doc);
       return doc;
     },
@@ -272,6 +315,30 @@ export function createUsersRepo(db) {
       if (disabled !== undefined) $set.disabled = !!disabled;
       if (groupIds !== undefined) $set.groupIds = normalizeGroupIds(groupIds);
       await users().updateOne({ emailLower }, { $set });
+      return this.findByEmailLower(emailLower);
+    },
+
+    /**
+     * Compte de démonstration (cf. lib/quota.js). Un nombre pose l'enveloppe :
+     * sur un compte ordinaire, la démo COMMENCE maintenant — rien de ce qu'il a
+     * déjà consommé ne l'entame ; sur un compte déjà en démo, seule l'enveloppe
+     * change. `null` le convertit en compte ordinaire, historique gardé.
+     * @param {string} emailLower
+     * @param {number|null} minutes
+     */
+    async setDemo(emailLower, minutes) {
+      const now = new Date().toISOString();
+      if (minutes === null) {
+        await users().updateOne(
+          { emailLower },
+          { $set: { updatedAt: now }, $unset: { demoMinutes: '', demoStartedAt: '' } },
+        );
+      } else {
+        const doc = await this.findByEmailLower(emailLower);
+        const $set = { demoMinutes: minutes, updatedAt: now };
+        if (!Number.isInteger(doc?.demoMinutes)) $set.demoStartedAt = now;
+        await users().updateOne({ emailLower }, { $set });
+      }
       return this.findByEmailLower(emailLower);
     },
 
@@ -346,6 +413,27 @@ export function createUsersRepo(db) {
         );
       }
       return this.findByEmailLower(emailLower);
+    },
+
+    /**
+     * Nouveautés MAJEURES déjà montrées à ce compte (fenêtre « Quoi de neuf »,
+     * routes/featureNews.js) — par COMPTE, jamais par navigateur : vue sur
+     * l'ordinateur, la fenêtre ne revient pas sur le téléphone. Idempotent ;
+     * garde les FEATURE_NEWS_SEEN_MAX plus récentes.
+     * @returns {Promise<string[]>} la liste après ajout ([] sans compte)
+     */
+    async markFeatureNewsSeen(emailLower, ids) {
+      const doc = await this.findByEmailLower(emailLower);
+      if (!doc) return [];
+      const before = featureNewsSeenOf(doc);
+      const merged = [...new Set([...before, ...ids])].slice(-FEATURE_NEWS_SEEN_MAX);
+      if (merged.length !== before.length || merged.some((id, i) => id !== before[i])) {
+        await users().updateOne(
+          { emailLower },
+          { $set: { featureNewsSeen: merged, updatedAt: new Date().toISOString() } },
+        );
+      }
+      return merged;
     },
 
     /**

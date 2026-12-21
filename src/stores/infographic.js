@@ -1,5 +1,14 @@
 /**
- * Infographie de compte rendu — état de l'image de la réunion AFFICHÉE.
+ * Infographies de compte rendu — état des images de la réunion AFFICHÉE.
+ *
+ * ── Deux infographies, deux emplacements ───────────────────────────────────
+ * Une réunion peut porter celle EN GABARIT (le contenu écrit par l'IA, mis en
+ * page par components/infographic/) et, si l'administration la propose, celle
+ * ILLUSTRÉE (l'image dessinée par le modèle d'image). Elles vivent côte à
+ * côte : chacune a son état sur le document (`infographic`,
+ * `infographicIllustrated`), son cycle et son polling. `createSlot` porte la
+ * mécanique UNE fois ; les deux emplacements n'en sont que deux instances —
+ * dupliquer le fichier aurait donné deux pollings à corriger en double.
  *
  * ── Pourquoi un store ──────────────────────────────────────────────────────
  * App.svelte est plafonné (`max-lines`) : toute la mécanique — lecture de
@@ -41,122 +50,181 @@ function readyContent(data) {
   return null;
 }
 
-export const infographicView = writable({ ...IDLE });
-
 /**
  * Cadence de relecture pendant la génération. 2 s depuis le 2026-11-17 (4 s
- * avant) : l'infographie ne dessine plus d'image et s'écrit en même temps que
- * le compte rendu — elle est souvent prête à peine demandée, et 4 s d'attente
- * en plus se voyaient. Une lecture d'état ne coûte presque rien au serveur.
+ * avant) : l'infographie en gabarit ne dessine plus d'image et s'écrit en même
+ * temps que le compte rendu — elle est souvent prête à peine demandée, et 4 s
+ * d'attente en plus se voyaient. Une lecture d'état ne coûte presque rien au
+ * serveur ; l'illustrée, plus longue à venir, garde la même cadence.
  */
 export const POLL_MS = 2000;
-const POLL_MAX = 180; // ~6 min — bien au-delà d'une génération réelle
+const POLL_MAX = 180; // ~6 min — au-delà du délai d'un dessin (5 min côté serveur)
 
-let pollTimer = null;
-let pollAttempts = 0;
+/**
+ * Un emplacement d'infographie : son store, et les gestes qui le font vivre.
+ *
+ * @param {{kind?: string, field: string}} options - `kind` : le type envoyé au
+ *   serveur ('' pour celle en gabarit, qui est le défaut des routes) ;
+ *   `field` : le champ d'état lu sur un élément d'historique.
+ */
+function createSlot({ kind = '', field }) {
+  const view = writable({ ...IDLE });
+  const query = kind ? `&kind=${encodeURIComponent(kind)}` : '';
+  const withKind = (body) => (kind ? { ...body, kind } : body);
 
-function stopPolling() {
-  if (pollTimer) clearTimeout(pollTimer);
-  pollTimer = null;
-  pollAttempts = 0;
-}
+  let pollTimer = null;
+  let pollAttempts = 0;
 
-async function fetchState(meetingId) {
-  const res = await apiGet(`/infographic?meetingId=${encodeURIComponent(meetingId)}`);
-  return res.ok ? res.data : null;
-}
-
-/** L'état demandé concerne-t-il toujours la réunion affichée ? */
-function stillCurrent(id, status = null) {
-  const cur = get(infographicView);
-  return cur.meetingId === id && (status === null || cur.status === status);
-}
-
-function applyStatus(id, status, stamp) {
-  stopPolling();
-  if (status === 'ready') {
-    infographicView.set({ ...IDLE, meetingId: id, status: 'loading', stamp });
-    loadImage(id);
-  } else if (status === 'pending') {
-    infographicView.set({ ...IDLE, meetingId: id, status: 'pending', stamp });
-    schedulePoll(id);
-  } else {
-    infographicView.set({ ...IDLE, meetingId: id, status, stamp });
+  function stopPolling() {
+    if (pollTimer) clearTimeout(pollTimer);
+    pollTimer = null;
+    pollAttempts = 0;
   }
-}
 
-async function loadImage(id) {
-  const data = await fetchState(id);
-  if (!stillCurrent(id, 'loading')) return;
-  const stamp = data?.updatedAt || get(infographicView).stamp;
-  const content = readyContent(data);
-  if (content) {
-    infographicView.set({ meetingId: id, status: 'ready', ...content, stamp });
-  } else if (data?.status === 'pending') {
-    applyStatus(id, 'pending', stamp);
-  } else if (data) {
-    // `ready` sans contenu lisible : rien à montrer — pas une miniature vide.
-    const status = data.status === 'ready' ? 'none' : data.status || 'none';
-    infographicView.set({ ...IDLE, meetingId: id, status, stamp });
-  } else {
-    // Réseau muet : on retombe sur « rien » plutôt que de laisser un squelette
-    // de chargement à demeure — la prochaine sélection retentera.
-    infographicView.set({ ...IDLE, meetingId: id, status: 'none', stamp });
+  async function fetchState(meetingId) {
+    const res = await apiGet(`/infographic?meetingId=${encodeURIComponent(meetingId)}${query}`);
+    return res.ok ? res.data : null;
   }
-}
 
-function schedulePoll(id) {
-  pollTimer = setTimeout(async () => {
-    pollAttempts += 1;
+  /** L'état demandé concerne-t-il toujours la réunion affichée ? */
+  function stillCurrent(id, status = null) {
+    const cur = get(view);
+    return cur.meetingId === id && (status === null || cur.status === status);
+  }
+
+  function applyStatus(id, status, stamp) {
+    stopPolling();
+    if (status === 'ready') {
+      view.set({ ...IDLE, meetingId: id, status: 'loading', stamp });
+      loadImage(id);
+    } else if (status === 'pending') {
+      view.set({ ...IDLE, meetingId: id, status: 'pending', stamp });
+      schedulePoll(id);
+    } else {
+      view.set({ ...IDLE, meetingId: id, status, stamp });
+    }
+  }
+
+  async function loadImage(id) {
     const data = await fetchState(id);
-    if (!stillCurrent(id, 'pending')) return;
-    const stamp = data?.updatedAt || get(infographicView).stamp;
+    if (!stillCurrent(id, 'loading')) return;
+    const stamp = data?.updatedAt || get(view).stamp;
     const content = readyContent(data);
     if (content) {
-      stopPolling();
-      infographicView.set({ meetingId: id, status: 'ready', ...content, stamp });
+      view.set({ meetingId: id, status: 'ready', ...content, stamp });
+    } else if (data?.status === 'pending') {
+      applyStatus(id, 'pending', stamp);
+    } else if (data) {
+      // `ready` sans contenu lisible : rien à montrer — pas une miniature vide.
+      const status = data.status === 'ready' ? 'none' : data.status || 'none';
+      view.set({ ...IDLE, meetingId: id, status, stamp });
+    } else {
+      // Réseau muet : on retombe sur « rien » plutôt que de laisser un squelette
+      // de chargement à demeure — la prochaine sélection retentera.
+      view.set({ ...IDLE, meetingId: id, status: 'none', stamp });
+    }
+  }
+
+  function schedulePoll(id) {
+    pollTimer = setTimeout(async () => {
+      pollAttempts += 1;
+      const data = await fetchState(id);
+      if (!stillCurrent(id, 'pending')) return;
+      const stamp = data?.updatedAt || get(view).stamp;
+      const content = readyContent(data);
+      if (content) {
+        stopPolling();
+        view.set({ meetingId: id, status: 'ready', ...content, stamp });
+        return;
+      }
+      if (data?.status === 'error' || data?.status === 'none') {
+        stopPolling();
+        view.set({ ...IDLE, meetingId: id, status: data.status, stamp });
+        return;
+      }
+      if (pollAttempts >= POLL_MAX) {
+        stopPolling();
+        view.set({ ...IDLE, meetingId: id, status: 'error', stamp });
+        return;
+      }
+      // `pending` encore, ou réseau muet (data null) : on continue, le plafond borne.
+      schedulePoll(id);
+    }, POLL_MS);
+  }
+
+  function reset() {
+    stopPolling();
+    view.set({ ...IDLE });
+  }
+
+  function sync(meetingId, items) {
+    const id = meetingId == null || meetingId === '' ? null : String(meetingId);
+    const current = get(view);
+    if (!id) {
+      if (current.meetingId !== null) reset();
       return;
     }
-    if (data?.status === 'error' || data?.status === 'none') {
-      stopPolling();
-      infographicView.set({ ...IDLE, meetingId: id, status: data.status, stamp });
-      return;
-    }
-    if (pollAttempts >= POLL_MAX) {
-      stopPolling();
-      infographicView.set({ ...IDLE, meetingId: id, status: 'error', stamp });
-      return;
-    }
-    // `pending` encore, ou réseau muet (data null) : on continue, le plafond borne.
-    schedulePoll(id);
-  }, POLL_MS);
+    const item = Array.isArray(items)
+      ? items.find((it) => String(it?.meetingId ?? '') === id)
+      : null;
+    const status = item?.[field]?.status || 'none';
+    const stamp = item?.[field]?.updatedAt || '';
+    // Même réunion : l'historique ne peut qu'AVANCER le cycle, jamais le
+    // rembobiner — les stamps sont des ISO comparables. `>=` et non `===` :
+    // après une régénération ou une suppression lancées d'ici (stamp local plus
+    // récent que le document), un instantané d'historique PÉRIMÉ rétrograderait
+    // l'état — animation tuée, ancienne image rechargée.
+    if (current.meetingId === id && current.stamp >= stamp) return;
+    applyStatus(id, status, stamp);
+  }
+
+  async function regenerate(meetingId, language) {
+    const id = String(meetingId || '');
+    if (!id) return { ok: false, error: 'meeting_id_required' };
+    const res = await apiPost('/infographic/regenerate', withKind({ meetingId: id, language }));
+    if (!res.ok) return { ok: false, error: res.data?.error || 'network' };
+    applyStatus(id, 'pending', res.data?.updatedAt || new Date().toISOString());
+    return { ok: true };
+  }
+
+  async function remove(meetingId) {
+    const id = String(meetingId || '');
+    if (!id) return { ok: false, error: 'meeting_id_required' };
+    const res = await apiPost('/infographic/delete', withKind({ meetingId: id }));
+    if (!res.ok) return { ok: false, error: res.data?.error || 'network' };
+    const current = get(view);
+    stopPolling();
+    view.set({
+      ...IDLE,
+      meetingId: id,
+      status: 'none',
+      stamp: current.meetingId === id ? current.stamp : '',
+    });
+    return { ok: true };
+  }
+
+  return { view, sync, regenerate, remove, reset };
 }
+
+const layoutSlot = createSlot({ field: 'infographic' });
+const illustratedSlot = createSlot({ kind: 'illustrated', field: 'infographicIllustrated' });
+
+/** L'infographie EN GABARIT de la réunion affichée. */
+export const infographicView = layoutSlot.view;
+/** L'infographie ILLUSTRÉE de la réunion affichée (toujours un `dataUrl`). */
+export const illustratedView = illustratedSlot.view;
 
 /**
  * Point d'entrée UNIQUE, appelé de façon réactive par ResumeOverlays avec la
  * réunion affichée et la liste d'historique courante. Idempotent : rappelé
- * avec le même état, il ne refait rien.
+ * avec le même état, il ne refait rien. Synchronise les DEUX emplacements.
  *
  * @param {string|null} meetingId - réunion affichée (live ou archive)
  * @param {Array} items - contenu du store d'historique
  */
 export function syncInfographic(meetingId, items) {
-  const id = meetingId == null || meetingId === '' ? null : String(meetingId);
-  const current = get(infographicView);
-  if (!id) {
-    if (current.meetingId !== null) resetInfographic();
-    return;
-  }
-  const item = Array.isArray(items) ? items.find((it) => String(it?.meetingId ?? '') === id) : null;
-  const status = item?.infographic?.status || 'none';
-  const stamp = item?.infographic?.updatedAt || '';
-  // Même réunion : l'historique ne peut qu'AVANCER le cycle, jamais le
-  // rembobiner — les stamps sont des ISO comparables. `>=` et non `===` :
-  // après une régénération ou une suppression lancées d'ici (stamp local plus
-  // récent que le document), un instantané d'historique PÉRIMÉ rétrograderait
-  // l'état — animation tuée, ancienne image rechargée.
-  if (current.meetingId === id && current.stamp >= stamp) return;
-  applyStatus(id, status, stamp);
+  layoutSlot.sync(meetingId, items);
+  illustratedSlot.sync(meetingId, items);
 }
 
 /**
@@ -171,14 +239,14 @@ export function syncInfographic(meetingId, items) {
  *   de la réunion)
  * @returns {Promise<{ok: boolean, error?: string}>}
  */
-export async function regenerateInfographic(meetingId, language) {
-  const id = String(meetingId || '');
-  if (!id) return { ok: false, error: 'meeting_id_required' };
-  const res = await apiPost('/infographic/regenerate', { meetingId: id, language });
-  if (!res.ok) return { ok: false, error: res.data?.error || 'network' };
-  applyStatus(id, 'pending', res.data?.updatedAt || new Date().toISOString());
-  return { ok: true };
-}
+export const regenerateInfographic = layoutSlot.regenerate;
+
+/**
+ * Dessine — ou redessine — l'infographie ILLUSTRÉE : même route, `kind:
+ * 'illustrated'`. C'est aussi sa première création depuis l'onglet Résumé.
+ * @type {typeof regenerateInfographic}
+ */
+export const regenerateIllustrated = illustratedSlot.regenerate;
 
 /**
  * Supprime l'infographie SEULE (POST /infographic/delete) — la réunion reste.
@@ -188,24 +256,13 @@ export async function regenerateInfographic(meetingId, language) {
  * @param {string} meetingId
  * @returns {Promise<{ok: boolean, error?: string}>}
  */
-export async function deleteInfographic(meetingId) {
-  const id = String(meetingId || '');
-  if (!id) return { ok: false, error: 'meeting_id_required' };
-  const res = await apiPost('/infographic/delete', { meetingId: id });
-  if (!res.ok) return { ok: false, error: res.data?.error || 'network' };
-  const current = get(infographicView);
-  stopPolling();
-  infographicView.set({
-    ...IDLE,
-    meetingId: id,
-    status: 'none',
-    stamp: current.meetingId === id ? current.stamp : '',
-  });
-  return { ok: true };
-}
+export const deleteInfographic = layoutSlot.remove;
+
+/** Supprime l'illustrée seule : celle en gabarit reste. */
+export const deleteIllustrated = illustratedSlot.remove;
 
 /** Purge totale — déconnexion, ou plus aucune réunion affichée. */
 export function resetInfographic() {
-  stopPolling();
-  infographicView.set({ ...IDLE });
+  layoutSlot.reset();
+  illustratedSlot.reset();
 }

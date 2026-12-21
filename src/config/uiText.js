@@ -36,6 +36,48 @@ export const uiTextData = {
       empty: 'Aucune nouveauté à afficher pour le moment.',
       close: 'Fermer',
     },
+    // Fenêtre « Quoi de neuf » des nouveautés MAJEURES (components/news/
+    // FeatureNews.svelte, catalogue config/majorFeatures.js) : montrée une fois
+    // à chaque compte. `items` : une entrée par nouveauté, son texte selon la
+    // personne (`texts`, cf. `variant`) et les mots de son schéma animé.
+    featureNews: {
+      titleNamed: 'Quoi de neuf, {name} ?',
+      title: 'Quoi de neuf ?',
+      subtitleOne: 'Une nouveauté depuis votre dernière visite',
+      subtitleMany: '{count} nouveautés depuis votre dernière visite',
+      go: 'Aller voir',
+      ok: 'J’ai compris',
+      close: 'Fermer',
+      items: {
+        'serveur-mcp-assistants': {
+          title: 'Vos réunions, dans MIA',
+          texts: {
+            user: 'Reliez MyBrief à MIA : demandez-lui ce qui a été décidé, elle retrouve la réunion et vous répond, sans rien pouvoir modifier.',
+            admin:
+              'Ouvrez le serveur MCP : chacun relie MIA à ses réunions d’un clic, et lui demande ce qui a été décidé, sans rien pouvoir modifier.',
+            adminOpen:
+              'Le serveur MCP est ouvert : chacun relie MIA à ses réunions d’un clic, et lui demande ce qui a été décidé, sans rien pouvoir modifier.',
+          },
+          schema: {
+            label:
+              'Exemple : vous autorisez MIA à lire vos réunions MyBrief. Vous lui demandez ce qui a été décidé avec le client Dupont ; elle retrouve deux réunions et répond : budget validé à 40 000 euros, livraison fin janvier.',
+            tag: 'Exemple : MIA lit vos réunions',
+            meetings: [
+              { title: 'Lancement refonte Dupont', date: '3 déc.' },
+              { title: 'Point d’avancement Dupont', date: '12 déc.' },
+              { title: 'Comité budget 2027', date: '15 déc.' },
+            ],
+            consent: 'Autoriser MIA à lire vos réunions ?',
+            allow: 'Autoriser',
+            readOnly: 'Lecture seule',
+            you: 'Vous',
+            question: 'Qu’a-t-on décidé avec le client Dupont ?',
+            answer: 'Budget validé : 40 000 €. Livraison fin janvier.',
+            source: 'Lancement refonte Dupont',
+          },
+        },
+      },
+    },
     nativeLogin: {
       title: 'Bienvenue sur MyBrief',
       message: 'Connectez-vous pour enregistrer et résumer vos réunions.',
@@ -97,6 +139,10 @@ export const uiTextData = {
         domain_not_allowed:
           "Votre domaine email n'est pas autorisé sur cette application. Contactez un administrateur.",
         account_disabled: 'Ce compte est désactivé. Contactez un administrateur.',
+        sso_account_conflict:
+          'Ce compte est déjà lié à une autre identité Microsoft. Contactez un administrateur.',
+        sso_email_unverified:
+          "Votre organisation Microsoft ne certifie pas cette adresse email : impossible de l'associer à un compte. Un administrateur doit créer ou lier votre compte.",
       },
     },
     // Pastilles de configuration (components/ui/ConfigAlertDot.svelte) : une
@@ -201,7 +247,7 @@ export const uiTextData = {
       entraRedirectLocked:
         "Cette URI est DÉJÀ enregistrée dans votre app registration Entra : l'application la reprend telle quelle et ne doit pas en changer. Elle sert aussi au retour de connexion des comptes Microsoft.",
       graphPermissionsHint:
-        "Pour que vos utilisateurs relient leur compte, l'app registration doit porter les permissions déléguées Microsoft Graph « Mail.Send » (envoyer les comptes rendus) et « Files.ReadWrite » (déposer dans le OneDrive), plus « Sites.ReadWrite.All » (bibliothèques SharePoint) tant que « Proposer les bibliothèques SharePoint » reste activé dans Administration → Actions. myBrief les demande ENSEMBLE et Entra ne consent pas à moitié : une seule refusée, et aucun compte ne se relie. Le réglage de consentement par défaut de Microsoft exige de toute façon le consentement administrateur.",
+        "Pour que vos utilisateurs relient leur compte, l'app registration doit porter les permissions déléguées Microsoft Graph « Mail.Send » (envoyer les comptes rendus) et « Files.ReadWrite » (déposer dans le OneDrive), plus « Sites.ReadWrite.All » (bibliothèques SharePoint) tant que « Proposer les bibliothèques SharePoint » reste activé dans Administration → Envoi et dépôt. myBrief les demande ENSEMBLE et Entra ne consent pas à moitié : une seule refusée, et aucun compte ne se relie. Le réglage de consentement par défaut de Microsoft exige de toute façon le consentement administrateur.",
       entraDisabledHint: "Aucun identifiant Entra n'est configuré sur ce serveur.",
       entraLegacyPlugin:
         'Le SSO historique (plugin Traefik) est encore actif en parallèle sur ce serveur.',
@@ -239,7 +285,7 @@ export const uiTextData = {
     },
     adminAi: {
       tabLabel: 'Clés API',
-      // Seconde page de la rubrique « Modèles IA » (AiTab, vue `models`).
+      // Ancien nom de page (AiTab, vue `models`) : reste un mot de la recherche.
       modelsTabLabel: 'Modèles',
       // Carte « Fournisseurs d'IA » : une pastille par fournisseur, sa clé au clic.
       providersTitle: "Fournisseurs d'IA",
@@ -305,6 +351,29 @@ export const uiTextData = {
       modelRetiredKeep: 'Garder {model}',
       modelHelp:
         "Testez avant d'enregistrer : le test ouvre une vraie session de transcription et révèle un modèle indisponible pour votre organisation.",
+      // Essai à la voix (admin/VoiceTest.svelte), sous le choix du modèle.
+      voiceTest: {
+        title: 'Essayer à la voix',
+        hint: 'Parlez quelques secondes et lisez ce que le modèle sélectionné écrit, enregistré ou non. Trente secondes au plus ; rien n’est conservé. Chaque essai ouvre une vraie session, facturée à la durée.',
+        start: 'Parler',
+        again: 'Recommencer',
+        stop: 'Arrêter',
+        starting: 'Connexion…',
+        finishing: 'Dernière phrase…',
+        placeholder: 'Parlez : le texte s’écrit ici.',
+        levelLabel: 'Niveau du micro',
+        done: 'Essai terminé · {seconds} s · {model}',
+        empty:
+          'Rien n’a été transcrit. Vérifiez le micro choisi par le navigateur, ou parlez plus près.',
+        errors: {
+          mic_denied:
+            'Le navigateur a refusé l’accès au micro. Autorisez-le pour ce site, puis recommencez.',
+          mic_unavailable: 'Aucun micro utilisable sur cet appareil.',
+          connection_failed: 'La session ne s’est pas ouverte chez le fournisseur. Réessayez.',
+          connection_lost: 'La session a été coupée. Recommencez.',
+          provider_error: 'Le fournisseur a interrompu l’essai : {detail}',
+        },
+      },
       modelTest: 'Tester ce modèle',
       modelTesting: 'Test en cours…',
       modelTestOk: 'Modèle opérationnel',
@@ -353,11 +422,40 @@ export const uiTextData = {
         "Propose, à la génération d'un résumé, de créer l'infographie de la réunion : l'IA en écrit le contenu à partir de la transcription, des actions et des notes, et choisit l'un des six gabarits — Synthèse, Décision, Feuille de route, Tableau de bord, Atelier, Bilan.",
       infographicToggleLabel: "Proposer l'infographie",
       infographicHelp:
-        'Désactivée, l’option « Infographie » disparaît de la carte de génération pour tous les comptes. Activée, chaque groupe décide qui peut s’en servir, dans Personnes → Groupes. Chaque infographie demandée est un appel au modèle de texte, facturé sur la clé OpenAI (page Clés API).',
+        'Désactivée, l’option « Infographie » disparaît de la carte de génération pour tous les comptes. Activée, chaque groupe décide qui peut s’en servir, sur la page « Groupes et crédit de temps ». Chaque infographie demandée est un appel au modèle de texte, facturé sur la clé OpenAI (page Clés API).',
       infographicOn: 'Proposée',
       infographicTileSub: 'Six gabarits',
+      infographicTileSubBoth: 'Six gabarits et illustrée',
+      // La seconde infographie, dessinée par le modèle d'image.
+      infographicIllustratedLabel: "Proposer aussi l'infographie illustrée",
+      infographicIllustratedHelp:
+        "L'image entière est dessinée par le modèle d'image, comme dans ChatGPT : dessins, mise en page libre. Elle s'ajoute à celle en gabarit, sur un second bouton. Le logo et les couleurs de l'organisation n'y sont pas garantis, et un mot peut y être mal écrit.",
+      infographicIllustratedCost:
+        'Chaque infographie illustrée est une image facturée sur la clé OpenAI (page Clés API), plus chère qu’une infographie en gabarit : elle a sa ligne sur la page « Consommation ». Les groupes qui peuvent générer des infographies peuvent générer les deux.',
+      // Moteur de rendu : le modèle d'image qui dessine l'infographie illustrée.
+      imageModelLabel: 'Moteur de rendu',
+      imageModels: {
+        'gpt-image-2.5-flare':
+          'Le palier rapide d’OpenAI : des images de bonne qualité, vite. Le moteur par défaut.',
+        'gpt-image-2.6-flare':
+          'Le même palier rapide, dans la génération la plus récente d’OpenAI.',
+        'gpt-image-2.5-sunburst':
+          'Le palier haut d’OpenAI, pour un rendu plus détaillé. Plus lent à dessiner.',
+        'gpt-image-2.6-sunburst':
+          'Le palier haut, dans la génération la plus récente. Le plus détaillé, plus lent à dessiner.',
+      },
+      pricePerImage: '/image',
+      imagePriceCaption: 'Coût estimé d’une image portrait',
+      imageModelHelp:
+        'Le moteur choisi dessine les images suivantes ; celles déjà dessinées ne bougent pas. Les quatre sont au même tarif au jeton, et OpenAI ne publie pas le nombre de jetons d’une image : l’estimation est la même pour tous, à recaler sur une facture. Seul OpenAI est proposé — parmi les fournisseurs reliés, aucun autre n’offre d’API d’image stable.',
+      infographicIllustratedNoKey:
+        'Une clé OpenAI est nécessaire pour dessiner : ajoutez-la dans Clés API.',
+      infographicIllustratedNeedsFirst: "Proposez d'abord l'infographie : l'illustrée s'y ajoute.",
+      infographicIllustratedPromptShow: 'Voir la consigne envoyée au modèle',
+      infographicIllustratedPrompt:
+        'Crée une infographie au format portrait à partir du compte rendu de réunion ci-dessous.\nTous les textes de l’image sont rédigés en français.\n\n#COMPTE RENDU\n(le compte rendu de la réunion)\n\n#NOTES\n(les notes prises pendant la réunion)\n\n#CONTEXTE\n(pour comprendre, jamais pour ajouter un fait)\nOrganisation : (Organisation → Entreprise)\nUtilisateur : (Réglages → Mon contexte)\nDossier : (le contexte du tag de la réunion)',
       infographicLookHelp:
-        "Le logo et les couleurs des infographies sont ceux d'Organisation → Marque & apparence : les modifier change aussi l'allure des infographies existantes.",
+        "Le logo et les couleurs des infographies sont ceux de la page « Identité » : les modifier change aussi l'allure des infographies existantes.",
       infographicOff: 'Masquée',
       infographicSaved: 'Réglage infographie enregistré',
       unsavedHint: 'Modifications non enregistrées',
@@ -381,6 +479,10 @@ export const uiTextData = {
       // Nom lisible de chaque modèle, de transcription comme de rédaction ;
       // l'identifiant passe dans l'infobulle de sa ligne.
       modelNames: {
+        'gpt-image-2.5-flare': 'GPT Image 2.5 Flare',
+        'gpt-image-2.6-flare': 'GPT Image 2.6 Flare',
+        'gpt-image-2.5-sunburst': 'GPT Image 2.5 Sunburst',
+        'gpt-image-2.6-sunburst': 'GPT Image 2.6 Sunburst',
         'gpt-6-astra': 'GPT-6 Astra',
         'gpt-6.1-sol': 'GPT-6.1 Sol',
         'gpt-6-luna': 'GPT-6 Luna',
@@ -682,7 +784,7 @@ export const uiTextData = {
       copySuffix: '(copie)',
       copySuffixEn: '(copy)',
     },
-    // Réglages → Pendant la réunion → Mots remplacés (settings/CorrectionsSection) :
+    // Réglages → Mots remplacés (settings/CorrectionsSection) :
     // la liste de corrections du COMPTE. `card` surcharge les textes de la carte
     // partagée avec l'administration (adminTranscriptCorrections) : ce qui n'y
     // est pas redit vaut pour les deux.
@@ -727,6 +829,7 @@ export const uiTextData = {
       },
     },
     configActionDetection: {
+      advancedDetail: 'rythme, banc d’essai, consigne',
       tabLabel: "Détection d'actions",
       intro:
         "Ce que l'assistant repère pendant VOS réunions, et à quel rythme. Ces réglages n'appartiennent qu'à vous ; le banc d'essai en bas de page permet de juger un changement avant de l'adopter.",
@@ -1048,6 +1151,7 @@ export const uiTextData = {
           transcription: 'Transcription',
           summary: 'Comptes rendus',
           infographic: 'Infographies',
+          infographicIllustrated: 'Infographies illustrées',
           assistants: 'Assistants en réunion',
         },
         // Ce que fait chaque poste, sous son nom : la ligne « Assistants » ne
@@ -1056,6 +1160,7 @@ export const uiTextData = {
           transcription: 'Transcription en direct',
           summary: 'Rédaction et régénérations',
           infographic: 'Maquette puis image',
+          infographicIllustrated: 'Image dessinée par le modèle',
           assistants: "Détection d'actions et titres",
         },
         units: {
@@ -1077,7 +1182,7 @@ export const uiTextData = {
         colShare: 'Part',
         compareTitle: 'Comparer les modèles',
         compareIntro:
-          "Ce que la même activité aurait coûté avec chacun des modèles proposés dans l'administration (Modèles IA). Seul le prix change : la qualité, elle, se juge à l'essai.",
+          "Ce que la même activité aurait coûté avec chacun des modèles proposés dans l'administration (pages « Transcription » et « Comptes rendus »). Seul le prix change : la qualité, elle, se juge à l'essai.",
         colModel: 'Modèle',
         colTariff: 'Tarif public',
         colDelta: 'Écart par mois',
@@ -1103,7 +1208,7 @@ export const uiTextData = {
           image:
             "Infographie : un appel au modèle de texte, soit environ {tokens} jetons écrits — sa mise en page ne coûte rien. Seule la dernière infographie d'une réunion est comptée.",
           excluded:
-            "Non comptés : l'import de fichiers audio, la relecture de la transcription par les notes et les essais de Modèles IA.",
+            "Non comptés : l'import de fichiers audio, la relecture de la transcription par les notes et les essais de modèles de l'administration.",
         },
         sources: {
           builtin: 'relevé intégré à myBrief',
@@ -1282,11 +1387,11 @@ export const uiTextData = {
         off: { label: 'Désactivé', hint: 'Aucune réunion n’est envoyée à MyBrain.' },
         optin: {
           label: 'Au choix de chaque utilisateur',
-          hint: 'Chacun active l’envoi dans Réglages → Après la réunion → MyBrain. Rien ne part tant qu’il ne l’a pas activé.',
+          hint: 'Chacun active l’envoi dans Réglages → MyBrain. Rien ne part tant qu’il ne l’a pas activé.',
         },
         forced: {
           label: 'Imposé à tous',
-          hint: 'Les réunions de tous les comptes sont envoyées. Chacun le voit dans Réglages → Après la réunion → MyBrain, sans pouvoir le désactiver.',
+          hint: 'Les réunions de tous les comptes sont envoyées. Chacun le voit dans Réglages → MyBrain, sans pouvoir le désactiver.',
         },
       },
       policyNotConfigured: 'Rien ne part tant que la connexion à MyBrain n’est pas configurée.',
@@ -1326,7 +1431,172 @@ export const uiTextData = {
         mybrain_connection_lost: 'La connexion à MyBrain a été coupée en route. Réessayez.',
       },
     },
-    // Réglages → Après la réunion → MyBrain (components/settings/MyBrainSection.svelte).
+    // Administration → Après la réunion → Serveur MCP (components/admin/McpTab.svelte) :
+    // ouvrir les réunions de chacun aux assistants IA (MIA, Claude, ChatGPT…).
+    adminMcp: {
+      tabLabel: 'Serveur MCP',
+      intro:
+        'Le serveur MCP permet à un assistant IA — MIA, Claude, ChatGPT, Copilot… — de retrouver, lire et rechercher les réunions d’un utilisateur, ses comptes rendus et ses tags, sans rien pouvoir modifier. Chacun y donne accès lui-même : en autorisant l’assistant depuis MyBrief (connexion OAuth), ou avec un jeton personnel créé dans Réglages → Accès MCP. Un accès ne lit que les réunions de la personne qui l’a donné.',
+      serviceTitle: 'Service',
+      serviceHint:
+        'Fermé, le serveur refuse tout appel : personne ne peut créer de jeton ni relier un assistant. Les accès déjà donnés sont gardés : ils reprennent du service à la réouverture.',
+      enabledLabel: 'Ouvrir le serveur MCP',
+      statusOn: 'Ouvert',
+      statusOff: 'Fermé',
+      endpointLabel: 'Adresse du serveur',
+      endpointHelp:
+        'À donner à l’assistant. Il se connecte par OAuth — chaque personne autorise l’accès depuis MyBrief, sans jeton à copier — ou avec un jeton dans l’en-tête « Authorization: Bearer … ». Protocole MCP « Streamable HTTP ».',
+      copy: 'Copier',
+      copied: 'Copié',
+      exposureTitle: 'Ce que les assistants peuvent lire',
+      exposureHint: 'Titres, dates, durées et tags des réunions restent toujours lisibles.',
+      summariesLabel: 'Comptes rendus, notes et actions',
+      summariesHint: 'Ce qui a été écrit pendant et après la réunion.',
+      transcriptsLabel: 'Transcriptions',
+      transcriptsHint:
+        'Le mot à mot de chaque réunion, le contenu le plus sensible. Sans lui, la recherche ne porte plus que sur les titres et les comptes rendus.',
+      toolsLabel: 'Outils proposés aux assistants avec ces réglages :',
+      toolNames: {
+        list_tags: 'lister les tags',
+        list_meetings: 'lister les réunions',
+        search_meetings: 'rechercher dans les réunions',
+        get_meeting: 'lire une réunion',
+        get_transcript: 'lire une transcription',
+      },
+      lifetimeTitle: 'Durée de vie des accès',
+      lifetimeHint:
+        'S’applique aux jetons créés et aux assistants autorisés désormais ; les accès existants gardent leur échéance. Un assistant relié par OAuth demande de nouveau l’autorisation à l’échéance.',
+      lifetimeLabel: 'Durée de vie',
+      lifetimes: { 30: '30 jours', 90: '90 jours', 180: '6 mois', 365: '1 an', 0: 'Sans limite' },
+      tokensTitle: 'Accès par jeton et OAuth',
+      tokensHint:
+        'Tous les jetons et assistants reliés de l’installation. Révoquer coupe l’accès de l’assistant dès son prochain appel.',
+      tokensEmpty: 'Aucun accès pour l’instant.',
+      oauthBadge: 'OAuth',
+      oauthVia: 'Relié par OAuth — retour vers {host}',
+      revokeConfirmOAuth:
+        'Retirer l’accès de « {name} » aux réunions de {email} ? L’assistant devra de nouveau demander l’autorisation.',
+      createdOn: 'Créé le {date}',
+      expiresOn: 'expire le {date}',
+      neverExpires: 'sans échéance',
+      expired: 'Expiré',
+      lastUsed: 'Dernier appel le {date}',
+      lastUsedBy: 'Dernier appel le {date} par {client}',
+      neverUsed: 'Jamais utilisé',
+      revoke: 'Révoquer',
+      revokeConfirm:
+        'Révoquer le jeton « {name} » de {email} ? L’assistant qui s’en sert perdra l’accès à ses réunions.',
+      revoked: 'Accès révoqué',
+      saved: 'Réglages du serveur MCP enregistrés',
+      updatedBy: 'Réglé par',
+      unsavedHint: 'Modifications non enregistrées',
+      discardChanges: 'Annuler',
+      errors: {
+        mcp_token_not_found: 'Ce jeton n’existe plus.',
+      },
+    },
+    // Autoriser un assistant à lire ses réunions (connexion OAuth du serveur
+    // MCP) — components/mcp/McpAuthorizePage.svelte.
+    mcpAuthorize: {
+      pageTitle: 'Autoriser un assistant — MyBrief',
+      loading: 'Vérification de la demande…',
+      title: 'Autoriser {client} à lire vos réunions ?',
+      lead: '{client} demande l’accès à vos réunions MyBrief. Si vous l’autorisez, il pourra :',
+      canAlways: 'retrouver vos réunions et vos tags, et y chercher',
+      canSummaries: 'lire vos comptes rendus, notes et actions',
+      canTranscripts: 'lire vos transcriptions',
+      readOnly:
+        'Lecture seule : il ne pourra rien modifier, envoyer ni supprimer, et ne verra jamais les réunions d’un autre compte.',
+      account: 'Compte MyBrief',
+      returnTo: 'Retour vers',
+      lifetimeDays: 'Accès valable {days} jours.',
+      lifetimeNone: 'Accès sans limite de durée.',
+      revokeHint: 'Vous pourrez le retirer à tout moment dans Réglages → Accès MCP.',
+      warning: 'N’autorisez que si vous venez de demander cette connexion depuis {client}.',
+      allow: 'Autoriser',
+      deny: 'Refuser',
+      sending: 'Un instant…',
+      leaving: 'Retour vers {client}…',
+      back: 'Revenir à l’assistant',
+      retry: 'Réessayer',
+      errorTitle: 'Connexion impossible',
+      errors: {
+        mcp_oauth_client_unknown:
+          'Cette demande ne vient d’aucun assistant connu de MyBrief, ou elle est trop ancienne. Relancez la connexion depuis votre assistant.',
+        mcp_oauth_redirect_mismatch:
+          'L’adresse de retour de cette demande n’est pas celle que l’assistant a déclarée : par prudence, MyBrief ne vous y renvoie pas.',
+        mcp_oauth_invalid_request: 'Cette demande de connexion est incomplète ou mal formée.',
+        mcp_disabled: 'Votre administration a fermé l’accès des assistants (serveur MCP).',
+        framed:
+          'Par sécurité, cette page ne s’ouvre pas à l’intérieur d’une autre. Ouvrez-la directement dans votre navigateur.',
+        network: 'MyBrief ne répond pas. Réessayez dans un instant.',
+        unknown: 'Une erreur est survenue. Réessayez.',
+      },
+    },
+    // Réglages → Accès MCP (components/settings/McpSection.svelte) : les jetons
+    // qu'une personne donne à ses assistants IA.
+    configMcp: {
+      sectionLabel: 'Accès MCP',
+      intro:
+        'Donnez à un assistant IA — MIA, Claude, ChatGPT… — l’accès à vos réunions : il pourra les retrouver, les lire et y chercher ce qui a été dit, sans rien pouvoir modifier. Chaque assistant reçoit son propre accès, révocable à tout moment.',
+      disabled:
+        'Votre administration a fermé le serveur MCP : aucun assistant ne peut lire vos réunions pour l’instant. Vos accès sont gardés.',
+      endpointTitle: 'Adresse du serveur',
+      endpointHint: 'À indiquer à l’assistant.',
+      copy: 'Copier',
+      copied: 'Copié',
+      howToTitle: 'Brancher un assistant',
+      howToOAuth:
+        'Le plus simple : ajoutez un connecteur MCP avec cette adresse dans l’assistant (dans MIA, connexion « Chaque personne se connecte »). Il vous envoie sur MyBrief, vous autorisez l’accès : aucun jeton à copier.',
+      howToGeneric:
+        'Si l’assistant demande un jeton : ajoutez un serveur MCP « HTTP » avec cette adresse, et l’en-tête « Authorization: Bearer » suivi d’un jeton créé ci-dessous.',
+      howToClaude: 'Avec Claude Code, en une commande :',
+      tokenPlaceholder: 'VOTRE_JETON',
+      exposedTitle: 'Ce que l’assistant peut lire',
+      exposedAlways: 'vos réunions : titre, date, durée, tag ; vos tags et leur contexte',
+      exposedSummaries: 'les comptes rendus, notes et actions',
+      exposedTranscripts: 'les transcriptions, et la recherche dans ce qui a été dit',
+      exposedNever:
+        'Jamais les réunions d’un autre compte. Rien n’est modifié, envoyé ni supprimé.',
+      createTitle: 'Nouveau jeton',
+      createHint: 'Nommez-le d’après l’assistant qui s’en servira : vous saurez lequel révoquer.',
+      nameLabel: 'Nom du jeton',
+      namePlaceholder: 'MIA, Claude Desktop…',
+      create: 'Créer le jeton',
+      creating: 'Création…',
+      lifetimeDays: 'Valable {days} jours.',
+      lifetimeNone: 'Sans date d’expiration.',
+      limitReached:
+        'Vous avez atteint le maximum de {max} jetons : révoquez-en un pour en créer un autre.',
+      newTokenTitle: 'Copiez ce jeton maintenant',
+      newTokenHint:
+        'Il ne sera plus jamais affiché. Perdu, révoquez-le et créez-en un autre. Ne le partagez pas : il ouvre vos réunions.',
+      newTokenDone: 'J’ai copié le jeton',
+      tokensTitle: 'Assistants ayant accès',
+      tokensEmpty: 'Aucun assistant n’a accès à vos réunions.',
+      oauthBadge: 'OAuth',
+      oauthVia: 'Relié par OAuth — retour vers {host}',
+      revokeConfirmOAuth:
+        'Retirer l’accès de « {name} » ? Il devra de nouveau vous demander l’autorisation.',
+      createdOn: 'Créé le {date}',
+      expiresOn: 'expire le {date}',
+      neverExpires: 'sans échéance',
+      expired: 'Expiré',
+      lastUsed: 'Dernier appel le {date}',
+      lastUsedBy: 'Dernier appel le {date} par {client}',
+      neverUsed: 'Jamais utilisé',
+      revoke: 'Révoquer',
+      revokeConfirm:
+        'Révoquer le jeton « {name} » ? L’assistant qui s’en sert perdra l’accès à vos réunions.',
+      errors: {
+        mcp_disabled: 'Votre administration a fermé le serveur MCP.',
+        mcp_tokens_limit: 'Nombre maximum de jetons atteint : révoquez-en un d’abord.',
+        mcp_token_not_found: 'Ce jeton n’existe plus.',
+        network: 'Le serveur est injoignable. Réessayez.',
+        unknown: 'Une erreur est survenue. Réessayez.',
+      },
+    },
+    // Réglages → MyBrain (components/settings/MyBrainSection.svelte).
     configMyBrain: {
       sectionLabel: 'MyBrain',
       intro:
@@ -1434,6 +1704,8 @@ export const uiTextData = {
       // Capsule du bas de la colonne de gauche : sous le nom, ce qu'il reste
       // du crédit de temps (sans quota, l'adresse).
       capsuleRemaining: '{remaining} restantes',
+      // La carte du compte (colonne de gauche) mène à « Usage & crédits ».
+      openUsage: 'Ouvrir Usage & crédits',
       // Bloc « Ce mois-ci » de la carte du compte (téléphone) : le crédit et trois chiffres du
       // mois, le détail restant dans « Usage & crédits ».
       thisMonth: 'Ce mois-ci',
@@ -1463,6 +1735,22 @@ export const uiTextData = {
     // Coquille du panneau d'administration (AdminPanel).
     // Tableau de bord de l'administration (admin/DashboardTab.svelte) : les
     // constats du diagnostic en phrases, puis l'activité récente.
+    // Les mots qui nomment une section de la réunion, tels qu'ils s'écrivent
+    // dans une phrase : ui/SectionText leur donne la couleur de la section.
+    sectionWords: { actions: 'actions', notes: 'notes' },
+    adminInfographicRefs: {
+      title: 'Ce qu’elles portent, et qui les génère',
+      intro:
+        'Deux réglages faits sur d’autres pages, rappelés ici parce qu’ils décident aussi des infographies.',
+      logoLabel: 'Logo de l’entreprise',
+      logoSet: 'Renseigné : il figure sur les infographies.',
+      logoMissing: 'Non renseigné : les infographies portent celui de l’application à sa place.',
+      logoFlag: 'À renseigner',
+      logoLink: 'Identité',
+      groupsLabel: 'Qui peut s’en servir',
+      groupsHint: 'Chaque groupe décide si ses membres peuvent générer des infographies.',
+      groupsLink: 'Groupes',
+    },
     adminDashboard: {
       tabLabel: 'Tableau de bord',
       intro: "Ce qui reste à régler dans l'organisation, et la page où le corriger.",
@@ -1480,12 +1768,25 @@ export const uiTextData = {
     },
     adminPanel: {
       sectionsLabel: "Sections d'administration",
-      // Rubriques repliables de la colonne — les noms qu'elles portent dans MIA.
-      groupPeople: 'Personnes',
-      groupModels: 'Modèles IA',
-      groupCapabilities: 'Capacités',
-      groupCosts: 'Coûts',
-      groupOrganization: 'Organisation',
+      // Groupes de la colonne, rangés par MOMENT (les mots de « Réglages ») et
+      // non par technique : « Modèles IA » et « Capacités » obligeaient à
+      // savoir où l'application range un réglage avant de le chercher.
+      groupPeople: 'Les personnes',
+      groupDuring: 'Pendant la réunion',
+      groupAfter: 'Après la réunion',
+      groupOrganization: 'L’organisation',
+      groupProviders: 'Fournisseurs et coûts',
+      // Pages dont le nom de colonne diffère de celui de l'écran qu'elles
+      // rendent. « Envoi et dépôt », pas « Actions » : en réunion, « Actions »
+      // est la liste des tâches détectées.
+      pageGroups: 'Groupes et crédit de temps',
+      pageAuth: 'Connexion',
+      pageTranscription: 'Transcription',
+      pageSummary: 'Comptes rendus',
+      pageInfographic: 'Infographies',
+      pageActions: 'Envoi et dépôt',
+      pageBranding: 'Identité',
+      pageCompany: 'Vocabulaire et corrections',
       restricted: 'Accès réservé aux administrateurs.',
       noAccess: "Le compte {email} n'a pas accès à l'administration.",
       signInRequired: "Connectez-vous pour accéder à l'administration.",
@@ -1530,6 +1831,14 @@ export const uiTextData = {
       passwordAuto: 'Laisser vide pour générer un mot de passe automatiquement.',
       mustChangeLabel: 'Demander le changement de mot de passe à la première connexion',
       disabledLabel: 'Compte désactivé',
+      // Compte de démonstration (cf. services/api/lib/quota.js) : une enveloppe
+      // de minutes, sans renouvellement, à la place du quota du groupe.
+      demoLabel: 'Compte de démonstration',
+      demoMinutesLabel: 'Minutes de réunion de la démo',
+      demoHint:
+        'Une enveloppe unique, jamais renouvelée, qui remplace le quota mensuel du groupe. Épuisée, le compte ne peut plus démarrer de réunion ; ses comptes rendus restent consultables. Décocher convertit en compte ordinaire. Jamais sur un administrateur.',
+      demoSince: 'Démo depuis le {date}.',
+      demoBadge: 'Démo',
       save: 'Enregistrer',
       saving: 'Enregistrement…',
       cancel: 'Annuler',
@@ -1562,7 +1871,11 @@ export const uiTextData = {
         group_not_found: "Le groupe choisi n'existe plus. Rechargez la page.",
         no_login_mode_left:
           "Impossible d'enregistrer : plus aucun mode de connexion ne serait affiché sur la page de connexion.",
+        entra_discovery_invalid:
+          "L'URL de découverte Entra doit être https://login.microsoftonline.com/<GUID du tenant, organizations, common ou consumers>/v2.0/.well-known/openid-configuration.",
         last_admin: "Impossible : c'est le dernier administrateur actif.",
+        demo_admin:
+          "Un compte de démonstration ne peut pas être administrateur : décochez d'abord la démo.",
         self_target: 'Vous ne pouvez pas appliquer cette action à votre propre compte.',
         user_not_found: "Ce compte n'existe plus.",
         invalid_body: 'Vérifiez les champs saisis.',
@@ -1651,7 +1964,7 @@ export const uiTextData = {
         'L’Aide IA de ces membres lit le wiki partagé de myBrain — le même accès pour tout le groupe.',
       aiHelpMyBrainPill: 'Aide IA + myBrain',
       infographicGlobalOff:
-        "Modèles IA ne propose pas l'infographie en ce moment : ce droit s'appliquera quand elle y sera activée.",
+        "La page « Infographies » ne propose pas l'infographie en ce moment : ce droit s'appliquera quand elle y sera activée.",
       // Colonne « Utilisateurs » et ajout par glisser-déposer (GroupPeople,
       // GroupCard). Au clavier et au doigt, le même ajout se fait en deux
       // temps : sélectionner le compte, puis choisir la carte.
@@ -1753,6 +2066,9 @@ export const uiTextData = {
       backToLive: 'Revenir à la transcription en cours',
       empty: 'Aucune transcription pour le moment.',
       editHint: 'Double-cliquer pour éditer',
+      // Deux temps par ligne, deux formes : durée écoulée (pastille), heure (horloge).
+      elapsedTitle: 'Temps écoulé depuis le début',
+      clockTitle: 'Heure',
       // Nommer les participants de la visio (pastille « Visio »).
       speakers: {
         nameBadge: 'Nommer ce participant',
@@ -1790,14 +2106,16 @@ export const uiTextData = {
       transcriptionCreditExhausted: "❌ Crédit d'IA épuisé — transcription suspendue",
       transcriptionLimited: '⚠️ Service de transcription momentanément limité',
       captureResumed: '✅ Enregistrement repris après {duration} d’interruption',
+      // Pause envoyée par le système pendant un appel, reprise seule (lib/recording/systemPause.js).
+      autoResumedAfterPause: '✅ Réunion reprise automatiquement après {duration} d’interruption',
       // Remplacement écrit dans les notes, versé dans les « Mots remplacés » du
       // compte (utils/noteLearning.js). {from} → {to} : la consigne ; {n}, {max}.
       replacementLearned:
-        '✅ « {from} » sera remplacé par « {to} » dans vos prochaines réunions (Réglages → Pendant la réunion → Mots remplacés)',
+        '✅ « {from} » sera remplacé par « {to} » dans vos prochaines réunions (Réglages → Mots remplacés)',
       replacementsLearned:
-        '✅ {n} remplacements de vos notes retenus pour vos prochaines réunions (Réglages → Pendant la réunion → Mots remplacés)',
+        '✅ {n} remplacements de vos notes retenus pour vos prochaines réunions (Réglages → Mots remplacés)',
       replacementsFull:
-        '⚠️ Vos mots remplacés sont au complet ({max}) : retirez-en dans Réglages → Pendant la réunion → Mots remplacés pour que les suivants soient retenus',
+        '⚠️ Vos mots remplacés sont au complet ({max}) : retirez-en dans Réglages → Mots remplacés pour que les suivants soient retenus',
       recordingInterrupted:
         '⚠️ Enregistrement interrompu (appel, autre application) — touchez l’écran pour le reprendre',
       summaryGenerating: 'Génération du résumé...',
@@ -1828,6 +2146,11 @@ export const uiTextData = {
       saving: 'Enregistrement…',
       saved: 'Enregistré',
       saveFailed: 'Non enregistré',
+      // Lecture d'abord, modification ensuite (SummaryDocument).
+      edit: 'Modifier',
+      editTitle: 'Modifier le compte rendu (ou cliquez dans le texte)',
+      cancelEdit: 'Annuler',
+      saveEdit: 'Enregistrer',
     },
     alerts: {
       incompatibleBrowser:
@@ -1852,15 +2175,15 @@ export const uiTextData = {
         "L'enregistrement du résumé a échoué — vos dernières modifications ne sont pas sauvegardées.",
       transcriptionSaveError:
         "L'enregistrement de la transcription a échoué — vos dernières modifications ne sont pas sauvegardées.",
-      historyLoadError: "Impossible de charger l'historique : {error}",
+      historyLoadError: 'Impossible de charger vos réunions : {error}',
       meetingTitleError:
-        'La réunion est enregistrée, mais son titre n’a pas pu être généré — renommez-la depuis l’historique.',
+        'La réunion est enregistrée, mais son titre n’a pas pu être généré — renommez-la depuis « Mes réunions ».',
       // Démarrage refusé (utils/recordingErrors.js) : ce qu'il faut FAIRE,
       // sur ordinateur comme sur téléphone.
       micDenied:
         'Micro refusé : autorisez-le pour MyBrief dans les réglages du navigateur ou du téléphone, puis relancez l’enregistrement.',
       micNotFound:
-        'Aucun micro détecté. Branchez-en un, ou choisissez-en un autre dans Réglages → Pendant la réunion → Micro et son, puis réessayez.',
+        'Aucun micro détecté. Branchez-en un, ou choisissez-en un autre dans Réglages → Micro et son, puis réessayez.',
       micBusy: 'Le micro est déjà utilisé par une autre application. Fermez-la, puis réessayez.',
       recordingStartFailed: 'L’enregistrement n’a pas pu démarrer. Réessayez dans un instant.',
       notesActionsSaveError:
@@ -1879,8 +2202,6 @@ export const uiTextData = {
       detectedTitle: 'Actions détectées',
       listeningMessage: 'À l’écoute des actions…',
       analysisLabel: 'Analyse en cours…',
-      collapsePanel: 'Réduire les actions',
-      expandPanel: 'Afficher les actions',
       hintLabel: 'Comment les actions sont détectées',
       hint: 'Détectées automatiquement à mesure que la réunion avance, puis affinées au fil des phrases. Modifiez-les ou ajoutez-en librement : elles accompagnent le compte rendu. Une action masquée le quitte, et se rétablit depuis « Actions masquées ».',
       // Liste repliée des actions masquées, sous les cartes.
@@ -1893,8 +2214,6 @@ export const uiTextData = {
       title: 'Notes de réunion',
       placeholder:
         'Vos notes : points clés, chiffres, décisions… intégrés au résumé.\nPour corriger un nom : « Remplace Alexe par Alex », ou « SAL : système d’aide pour les lentilles ».',
-      expandPanel: 'Agrandir les notes',
-      shrinkPanel: 'Réduire les notes',
       hintLabel: 'Comment les notes sont utilisées',
       hint: 'Vos notes enrichissent le résumé : points clés, décisions et chiffres y sont intégrés, même s’ils n’ont pas été dits à voix haute. Pour corriger un nom mal transcrit, soyez explicite — « Remplace Alexe par Alex » — ou définissez le sigle (« SAL : système d’aide pour les lentilles »). Un nom simplement mentionné ne remplace jamais les autres noms : seuls les mots manifestement écorchés (« Fabrican » → « Fabrikam ») se corrigent d’eux-mêmes.',
     },
@@ -1914,11 +2233,31 @@ export const uiTextData = {
       closeModal: 'Fermer la modal',
     },
     sidebar: {
+      // Témoins d'envoi d'une ligne de l'historique (DeliveryMarks) : la bulle
+      // au survol, et les mêmes lignes en tête du menu ⋯ (utils/deliveryMarks.js).
+      delivery: {
+        emailSent: 'Résumé envoyé par mail',
+        stored: 'Résumé déposé',
+        emailTitle: 'Envoyé par mail le {date} à {time}',
+        storageTitle: 'Déposé le {date} à {time}',
+        emailToTag: 'À {who}, destinataires du tag {tag}',
+        emailToUsual: 'À vos destinataires habituels : {who}',
+        emailTo: 'À {who}',
+        emailDegraded: 'À vous seul : les adresses extérieures ont été retirées',
+        storageInTag: 'Dans {folder}, le dossier du tag {tag}',
+        storageIn: 'Dans {folder}',
+        defaultFolder: 'le dossier par défaut',
+      },
       historyTitle: 'Historique',
       backHome: "Retour à l'accueil",
       // Lien court au-dessus des sections d'un panneau (« ‹ Accueil ») ; son
       // nom accessible reste `backHome`.
       home: 'Accueil',
+      meetings: 'Mes réunions',
+      navLabel: 'Navigation',
+      // « Ma bibliothèque » de la colonne : deux tuiles, réductibles en carrés.
+      libraryFold: 'Réduire Mes tags et Mes templates',
+      libraryUnfold: 'Agrandir Mes tags et Mes templates',
       newMeeting: 'Nouvelle réunion',
       searchPlaceholder: 'Rechercher…',
       noMeetings: 'Aucune réunion',
@@ -1956,13 +2295,15 @@ export const uiTextData = {
       // sa propre phrase d'accueil (Administration → Configuration).
       tagline: 'Assistant au quotidien',
       // Groupes de l'historique ; au-delà de deux semaines, le mois (Intl).
+      groupToday: 'Aujourd’hui',
+      groupYesterday: 'Hier',
       groupThisWeek: 'Cette semaine',
       groupLastWeek: 'Semaine dernière',
       loading: 'Chargement…',
       profile: 'Profil',
       rename: 'Renommer',
       delete: 'Supprimer',
-      resizeLabel: "Redimensionner l'historique",
+      resizeLabel: 'Redimensionner la colonne',
       resizeHint: 'Glisser pour redimensionner • Double-clic pour réinitialiser',
     },
     dock: {
@@ -1984,6 +2325,16 @@ export const uiTextData = {
       minutesOnly: '{m} min',
       hoursOnly: '{h} h',
       hoursMinutes: '{h} h {m}',
+      // Étiquette posée sur l'avatar (ui/CreditAvatar.svelte) : la plus courte.
+      shortMinutes: '{m} min',
+      shortHours: '{h} h',
+      shortHoursMinutes: '{h} h {m}',
+      // Compte de démonstration : une enveloppe, pas de renouvellement.
+      demoHint: 'Compte de démonstration : {limit} au total, sans renouvellement.',
+      demoEndedToast:
+        'Votre démo de MyBrief est terminée : ses minutes de réunion sont épuisées. Vos comptes rendus restent consultables. Pour aller plus loin, rapprochez-vous de la personne qui vous a ouvert ce compte.',
+      demoEndedLiveToast:
+        "Les minutes de votre démo sont épuisées. L'enregistrement continue jusqu'à ce que vous l'arrêtiez, mais vous ne pourrez pas démarrer d'autre réunion.",
     },
     // « Usage & crédits » (stats/PersonalStats.svelte) : l'usage du compte et son crédit de
     // temps du mois — la jauge réutilise les mots du compteur (`quota`) ; et
@@ -2063,6 +2414,7 @@ export const uiTextData = {
       paceExhausted: 'Épuisé le {date}',
       paceAlertShort: 'Épuisé vers le {date}',
       paceOk: 'Dans le rythme',
+      paceDemo: 'Démo, sans renouvellement',
       paceNone: 'Pas de limite',
       noMeeting: 'Aucune réunion',
       never: 'Jamais',
@@ -2123,19 +2475,10 @@ export const uiTextData = {
         noted: 'J’ai noté l’ordre du jour',
         closing: 'La réunion se termine : des points n’ont pas été abordés',
       },
-      pillOn: 'Aide IA activée — cliquer pour l’éteindre',
-      pillOff: 'Aide IA éteinte — cliquer pour l’activer',
-      turnedOn: 'Aide IA activée',
-      turnedOff: 'Aide IA éteinte',
       // Le mot d'appel, dit à côté de l'orbe : ce qu'on lit (`wakeSay`), et ce
       // que disent l'infobulle et le lecteur d'écran (`wakeHint`).
-      wakeSay: '« {name}, … »',
       wakeLabel: '« {name} »',
       wakeHint: 'Pour lui parler, commencez votre phrase par « {name} »',
-      // Les domaines, rangés derrière un bouton de la pastille du dock.
-      domainsOpen: 'Choisir ce que suit l’Aide IA',
-      domainsSome: 'Choisir ce que suit l’Aide IA — {on} domaines sur {total} activés',
-      ask: 'Demander',
       askTitle: 'Demander à {name}',
       askLabel: 'Votre question à {name}',
       askPlaceholder: 'Votre question…',
@@ -2158,20 +2501,31 @@ export const uiTextData = {
         'Demandez à {name} une synthèse, l’ordre du jour, les actions, des idées — ou de lancer un minuteur, de mettre en pause, de corriger la transcription, de rédiger le compte rendu. Ici, ou à voix haute : « {name}, … ».',
       chatEmptyCommands:
         'Demandez à {name} de poser un tag, de prendre une note, de lancer un minuteur, de mettre en pause, de corriger la transcription ou de rédiger le compte rendu. Ici, ou à voix haute : « {name}, … ».',
-      settings: 'Réglages de l’Aide IA',
+      // Le panneau d'Alfred (AiHelpDesk) : son en-tête, ses trois onglets, ses réglages.
+      tabs: { chat: 'Conversation', agenda: 'Ordre du jour', settings: 'Réglages' },
+      statusListening: 'À l’écoute · dites « {name}, … »',
+      statusCutOne: 'À l’écoute · 1 fonction coupée',
+      statusCutMany: 'À l’écoute · {count} fonctions coupées',
+      offTitle: 'L’Aide IA est éteinte pour cette réunion',
+      offBody: 'Elle n’écoute plus et n’intervient plus. La réunion continue d’être transcrite.',
+      turnOn: 'Rallumer',
+      fold: 'Replier',
+      agendaOff: 'Le suivi de l’ordre du jour est coupé. Rallumez-le dans Réglages.',
+      soundSection: 'Son',
+      soundTitle: 'Sons et voix',
+      soundOnHint: 'Activés pour cette réunion.',
+      soundOffHint: 'Coupés pour cette réunion : les réponses s’écrivent, sans bruit.',
+      sizeLabel: 'Taille du texte',
+      sizes: ['Normal', 'Grand', 'Très grand'],
       // Le bouton du son, pendant la réunion (AiHelpSoundButton).
-      soundMute: 'Couper le son de l’Aide IA pour cette réunion',
-      soundUnmute: 'Rétablir le son de l’Aide IA',
       soundLocked: 'Le navigateur bloque le son — cliquez pour l’activer',
-      soundMuted: 'Son coupé',
-      soundBack: 'Son rétabli',
-      soundUnlocked: 'Son activé',
       openPreferences: 'Démarrage, sons et voix pour toutes vos réunions →',
       // Lu à voix haute après « La réunion se termine… ».
       voicePointsLeft: 'Points restants : {points}',
       // Réglages → Aide IA (settings/AiHelpSection) : ce qui vaut pour TOUTES
       // les réunions. Les mots du bouton de la pastille sont `sound…`.
       prefs: {
+        advancedDetail: 'moteur et voix',
         intro:
           'Ce que fait l’Aide IA de vos réunions, avant même qu’elles commencent. Pendant une réunion, tout se change pour elle seule : la cloche de sa pastille coupe le son.',
         startTitle: 'Au démarrage d’une réunion',
@@ -2256,6 +2610,12 @@ export const uiTextData = {
         answer: 'Réponse',
         project: 'Question',
         reminder: 'Rappel',
+      },
+      // Onglet de relecture d'une réunion terminée (AiHelpHistory).
+      history: {
+        label: 'Ce que {name} a dit pendant la réunion',
+        status: 'Ses interventions pendant la réunion',
+        dismissed: 'écartée',
       },
       // Ce que l'IA a fait à la demande — dit par myBrief, pas par le modèle.
       acts: {
@@ -2494,14 +2854,14 @@ export const uiTextData = {
       pausedShort: 'En pause',
       endTitle: 'Terminer la réunion ?',
       endSubtitle: 'Choisissez ce que vous gardez.',
-      endSummarize: 'Résumer maintenant',
+      endSummarize: 'Enregistrer et rédiger le compte rendu',
       endSummarizeHint: 'L’enregistrement s’arrête et le compte rendu se rédige.',
-      endSave: 'Enregistrer sans résumé',
+      endSave: 'Enregistrer, rédiger plus tard',
       endSaveHint:
-        'La réunion est rangée dans l’historique, avec ses notes et ses actions. Le compte rendu pourra attendre.',
+        'La réunion est rangée dans « Mes réunions », avec ses notes et ses actions. Le compte rendu pourra attendre.',
       endDelete: 'Supprimer la réunion',
       endDeleteHint: 'Rien n’est gardé.',
-      endCancel: 'Annuler',
+      endCancel: 'Continuer la réunion',
     },
     // Reprendre l’enregistrement d’une réunion TERMINÉE (utils/meetingResume.js) :
     // « Reprendre » dans le dock juste après l’arrêt, le bouton en fin de
@@ -2523,11 +2883,23 @@ export const uiTextData = {
       // Options de CETTE génération : deux tuiles à interrupteur, sous le
       // Pagimètre. Le nombre d'actions s'affiche à côté du titre.
       optionsSection: 'Ajouter au compte rendu',
+      // Tag de la réunion, en tête de la carte : il règle destinataires et dossier.
+      tagSection: 'Tag',
+      tagHint: 'Il règle les destinataires et le dossier du compte rendu.',
       actionsOption: 'Actions détectées',
       actionsOptionHint: 'Listées dans leur propre section',
       actionsOptionNone: 'Aucune action détectée',
       infographicOption: 'Infographie',
       infographicOptionHint: 'Image de la réunion, en plus',
+      // Type d'infographie, quand l'administration propose aussi l'illustrée.
+      infographicKindLabel: 'Type d’infographie',
+      infographicKinds: {
+        layout: { label: 'En gabarit', hint: 'Nette et fidèle : logo, chiffres, page A4.' },
+        illustrated: {
+          label: 'Illustrée',
+          hint: 'Dessinée par l’IA : plus libre, avec des dessins.',
+        },
+      },
       cancel: 'Annuler',
       optional: 'facultatif',
     },
@@ -2558,6 +2930,37 @@ export const uiTextData = {
     // Infographie de la réunion : miniature flottante de l'onglet Résumé,
     // animation pendant la génération, visionneuse plein écran (ResumeOverlays).
     infographic: {
+      // La SECONDE infographie d'une réunion, dessinée par le modèle d'image
+      // (proposée si l'administration l'allume). Mêmes clés que la première :
+      // ResumeOverlays lit l'un ou l'autre jeu selon l'emplacement.
+      illustrated: {
+        pendingLabel: 'Illustration en cours…',
+        errorLabel: 'Illustration en échec',
+        errorHint: "Le dessin de l'infographie illustrée n'a pas abouti. Réessayez.",
+        thumbAlt: 'Infographie illustrée de la réunion',
+        openAria: "Voir l'infographie illustrée en grand",
+        title: 'Infographie illustrée',
+        download: "Télécharger l'infographie illustrée",
+        regenerate: "Redessiner l'infographie illustrée",
+        remove: "Supprimer l'infographie illustrée",
+        shortLabel: 'Illustrée',
+        regenerateShort: 'Redessiner',
+        menuLabel: 'Actions de l’infographie illustrée',
+        createInvite: 'Créer une infographie illustrée',
+        createInviteHint:
+          "Faire dessiner par l'IA l'infographie de cette réunion, à partir du compte rendu et des notes. Plus libre que celle en gabarit, et plus longue à venir.",
+        removeConfirm:
+          "Supprimer l'infographie illustrée de cette réunion ? La réunion, son compte rendu et l'infographie en gabarit ne bougent pas.",
+        // Sur-titres du bandeau de logos ajouté sous le dessin, écrits en
+        // capitales ; le nom du tag suit (lib/infographic/logoBand.js).
+        bandCompany: 'Entreprise',
+        bandTag: 'Client ou projet',
+      },
+      // Quand les deux sont proposées, la première dit son type.
+      createInviteLayout: 'Créer une infographie en gabarit',
+      shortLabelLayout: 'En gabarit',
+      illustratedDisabledError: "L'infographie illustrée est désactivée par l'administration.",
+      noSummaryError: "Rédigez d'abord le compte rendu : l'infographie illustrée s'en inspire.",
       pendingLabel: 'Infographie en cours…',
       errorLabel: 'Infographie en échec',
       errorHint:
@@ -2573,6 +2976,10 @@ export const uiTextData = {
       shortLabel: 'Infographie',
       regenerateShort: 'Régénérer',
       removeShort: 'Supprimer',
+      // Le menu « ⋯ » sous la miniature : ses actions, en toutes lettres.
+      menuLabel: 'Actions de l’infographie',
+      view: 'Voir en grand',
+      downloadShort: 'Télécharger',
       createInvite: 'Créer une infographie',
       createInviteHint:
         "Générer l'infographie de cette réunion — pictogrammes, graphiques, logo de l'organisation —, à partir de la transcription, des actions et des notes.",
@@ -2648,6 +3055,23 @@ export const uiTextData = {
         appLogoAlt: "Logo de l'application",
         tagLogoAlt: 'Logo du client ou du projet',
       },
+    },
+    // ── Éditer un tag de n'importe où : sa fiche en panneau latéral, son menu
+    // au clic droit (stores/tagQuickEdit.js, components/TagQuickEdit.svelte) ──
+    tagQuick: {
+      ficheOf: 'Fiche du tag « {tag} »',
+      ficheTitle: 'Fiche du tag',
+      close: 'Fermer la fiche',
+      allTags: 'Tous mes tags',
+      menuLabel: 'Tag « {tag} »',
+      rename: 'Renommer',
+      context: 'Que doit savoir l’IA ?',
+      contextEmpty: 'Vide',
+      contextChars: '{n} car.',
+      seeMeetings: 'Voir ses conversations',
+      openFiche: 'Ouvrir la fiche',
+      untag: 'Retirer de cette réunion',
+      editTag: 'Modifier « {tag} »…',
     },
     tagsPanel: {
       title: 'Mes tags',
@@ -2823,7 +3247,7 @@ export const uiTextData = {
       create: 'Créer le tag',
       moreColors: 'Plus de choix : motifs et couleur libre',
       preview: 'Aperçu',
-      previewHistory: 'Dans l’historique',
+      previewHistory: 'Dans « Mes réunions »',
       previewHeader: 'En tête de conversation',
       previewMeeting: 'Votre réunion',
       editableHint: 'Nom, couleur et forme restent modifiables à tout moment.',
@@ -2916,7 +3340,7 @@ export const uiTextData = {
     },
     modals: {
       deleteMeetingTitle: 'Supprimer la réunion ?',
-      deleteFromHistoryBody: "Cette réunion sera définitivement supprimée de l'historique.",
+      deleteFromHistoryBody: 'Cette réunion sera définitivement supprimée de « Mes réunions ».',
       deleteCurrentBody:
         "L'enregistrement et la transcription en cours seront définitivement supprimés.",
       cancel: 'Annuler',
@@ -2931,10 +3355,14 @@ export const uiTextData = {
         'L’enregistrement s’est arrêté avant la fin de la réunion. La transcription, les notes, les actions et le chronomètre sont conservés. Reprendre là où elle s’est arrêtée ?',
       endInterrupted: 'Terminer la réunion',
       resume: 'Reprendre',
+      // Décompte de la reprise d'office (utils/interruptedResume.js). {seconds}.
+      autoResumeIn: 'Reprise automatique dans {seconds} s.',
+      autoResumeCancel: 'Ne pas reprendre automatiquement',
     },
     // Onglet « Actions » de « Réglages ». Section à part de `config` :
     // le composant est autonome et lit ses libellés directement.
     configActions: {
+      advancedDetail: 'nom des fichiers',
       tabLabel: 'Actions',
       afterSummaryTitle: 'Après le premier résumé',
       afterSummaryHint:
@@ -3215,27 +3643,42 @@ export const uiTextData = {
       // règle sur soi, sous les noms que ces pages portent dans MIA.
       // `audioNav` et non `audioSection` : ce dernier titre la carte du micro.
       groupAccount: 'Mon compte',
+      // Colonne du 2026-12-15 : une entrée par écran, six intertitres. « Pendant
+      // la réunion » et « Après la réunion » (meetingSection, actionsSection)
+      // étaient des pages à onglets ; ce sont des intertitres.
+      groupKnowledge: 'Ce que l’IA sait',
+      groupDevice: 'Cet appareil',
+      // Repli du technique, en bas d'un écran (ui/AdvancedFold).
+      advancedTitle: 'Réglages avancés',
+      // « Mon contexte » : les trois contextes joints à l'IA, sur une page.
+      contextPageIntro:
+        'Ce que l’IA lit avant d’écrire : le contexte de votre organisation, le vôtre, et celui du tag de la réunion.',
+      orgContextTitle: 'Mon organisation',
+      orgContextHint: 'Joint à chaque compte rendu, pour tous les comptes.',
+      orgContextLock: 'Réglé par votre administrateur',
+      orgContextEmpty: 'Votre administrateur n’a pas encore décrit l’organisation.',
+      contextMeTitle: 'Moi',
+      tagContextsTitle: 'Mes tags',
+      tagContextsHint: 'Le contexte d’un tag ne part qu’avec les réunions rangées sous lui.',
+      tagContextSet: 'Contexte rédigé · {n} caractères',
+      tagContextNone: 'Pas encore de contexte',
+      tagContextsEmpty:
+        'Aucun tag pour l’instant : créez-en un pour décrire un client ou un projet.',
+      tagContextsOpen: 'Ouvrir « Mes tags »',
       profileSection: 'Mon profil',
-      aiSection: 'Préférences IA',
       aiHelpSection: 'Aide IA',
       audioNav: 'Micro et son',
       // « Mes réunions » : ce qui joue pendant, puis ce qu'elle devient après.
       // « Après la réunion » s'appelait « Actions », comme la « Détection
       // d'actions » qui n'a rien à voir.
-      groupMeetings: 'Mes réunions',
       meetingSection: 'Pendant la réunion',
       actionsSection: 'Après la réunion',
-      // Sous « Mon contexte » : ce que l'IA fait EN réunion se règle ailleurs.
-      aiElsewhere:
-        'La détection d’actions et les mots remplacés se règlent avec ce qui joue en réunion.',
-      aiElsewhereLink: 'Ouvrir « Pendant la réunion »',
       usageSection: 'Usage & crédits',
       // Onglets de la page « Actions » : une action = un onglet.
       actionMailSection: "Envoi d'email",
       actionStorageSection: 'Entreposer',
       groupLibrary: 'Ma bibliothèque',
       // Pied de colonne : « Importer un audio » et « Extension Chrome », une page.
-      toolsSection: 'Outils',
       importSection: 'Importer un audio',
       importIntro:
         'Transformez un enregistrement existant en compte rendu : choisissez un fichier audio, MyBrief le transcrit puis le résume comme une réunion.',
@@ -3387,58 +3830,57 @@ export const uiTextData = {
         'config.profile.identity': 'nom, prénom, adresse, email, avatar, groupe, équipe',
         'config.profile.language': 'langue, language, anglais, english, français, traduction',
         'config.profile.password': 'mot de passe, password, mdp, sécurité, identifiants',
-        'config.ai': 'intelligence artificielle, ia, assistant, consigne, prompt',
-        'config.ai.context':
+        'config.context':
           'contexte, métier, poste, fonction, entreprise, présentation, consigne, prompt',
-        'config.meeting.detection': 'actions, tâches, todo, à faire, engagements, repérer',
-        'config.meeting.detection.state': 'activer, désactiver, couper, détection en direct',
-        'config.meeting.detection.what': 'sensibilité, mots-clés, déclencheurs, stricte, large',
-        'config.meeting.detection.pace': 'fréquence, rythme, vitesse, intervalle, profondeur, coût',
-        'config.meeting.detection.test': 'essai, tester, banc, extrait, simulation',
-        'config.meeting.corrections':
+        'config.context.org': 'organisation, entreprise, société, sigles, vocabulaire maison',
+        'config.context.me': 'moi, poste, métier, rôle, présentation, prompt, consigne',
+        'config.context.tags': 'contexte du tag, projet, client, dossier, acteurs',
+        'config.detection': 'actions, tâches, todo, à faire, engagements, repérer',
+        'config.detection.state': 'activer, désactiver, couper, détection en direct',
+        'config.detection.what': 'sensibilité, mots-clés, déclencheurs, stricte, large',
+        'config.detection.pace': 'fréquence, rythme, vitesse, intervalle, profondeur, coût',
+        'config.detection.test': 'essai, tester, banc, extrait, simulation',
+        'config.corrections':
           'corrections, remplacer, remplacement, orthographe, mots mal transcrits, noms propres, dictionnaire',
-        'config.meeting.corrections.learn': 'notes, apprendre, retenir, mémoriser, automatique',
-        'config.meeting.corrections.list': 'liste, graphie, écriture, nom écorché, sigle, corriger',
-        'config.ai.aiHelp':
-          'assistant en réunion, orbe, sonnette, sons, voix, démarrage, par défaut',
-        'config.meeting':
-          'en réunion, pendant la réunion, en direct, enregistrement, transcription, live',
-        'config.meeting.aiHelp':
-          'assistant en réunion, orbe, sonnette, sons, voix, démarrage, par défaut',
-        'config.meeting.aiHelp.start': 'allumer, éteindre, démarrage, domaines, par défaut',
-        'config.meeting.aiHelp.sounds':
+        'config.corrections.learn': 'notes, apprendre, retenir, mémoriser, automatique',
+        'config.corrections.list': 'liste, graphie, écriture, nom écorché, sigle, corriger',
+        'config.aiHelp': 'assistant en réunion, orbe, sonnette, sons, voix, démarrage, par défaut',
+        'config.aiHelp.start': 'allumer, éteindre, démarrage, domaines, par défaut',
+        'config.aiHelp.sounds':
           'son, sonnette, cloche, bip, notifications, muet, couper le son, silence, minuteur, décompte, mélodie',
-        'config.meeting.aiHelp.voice':
+        'config.aiHelp.voice':
           'voix, lire à voix haute, synthèse vocale, parler, lecture, tts, openai, mistral',
-        'config.meeting.audio': 'audio, son, micro, microphone, casque, entrée audio, périphérique',
-        'config.meeting.audio.mic': 'micro, microphone, casque, entrée, périphérique, headset',
-        'config.meeting.audio.system':
+        'config.audio': 'audio, son, micro, microphone, casque, entrée audio, périphérique',
+        'config.audio.mic': 'micro, microphone, casque, entrée, périphérique, headset',
+        'config.audio.system':
           'visio, son de l’ordinateur, haut-parleur, blackhole, vb-cable, mixage stéréo, firefox, safari, teams, zoom, meet',
-        'config.actions': 'actions, après réunion, envoi, partage, export, compte rendu',
-        'config.actions.mail': 'mail, email, e-mail, courriel, envoi, destinataires, objet',
-        'config.actions.mail.send': 'mail, email, courriel, destinataires, objet, copie',
-        'config.actions.mail.tagRecipients': 'tags, destinataires par tag, liste de diffusion',
-        'config.actions.mail.filename':
+        'config.action-mail': 'mail, email, e-mail, courriel, envoi, destinataires, objet',
+        'config.action-mail.send': 'mail, email, courriel, destinataires, objet, copie',
+        'config.action-mail.tagRecipients': 'tags, destinataires par tag, liste de diffusion',
+        'config.action-mail.filename':
           'nom de fichier, nommage, renommer, pièce jointe, pdf, docx, téléchargement',
-        'config.actions.mail.afterSummary':
+        'config.action-mail.afterSummary':
           'fenêtre, et maintenant, proposition, popup, après le résumé',
-        'config.actions.storage':
+        'config.action-storage':
           'dépôt, déposer, drive, onedrive, sharepoint, dossier, classer, sauvegarder, archiver',
-        'config.actions.storage.folder':
+        'config.action-storage.folder':
           'dossier, drive, onedrive, sharepoint, bibliothèque, confirmation, sous-dossier',
-        'config.actions.storage.tagFolders': 'dossier par tag, tags, sous-dossier, rangement',
-        'config.actions.mybrain': 'mybrain, cerveau, base de connaissances, équipe',
-        'config.actions.mybrain.send': 'mybrain, cerveau, partager, envoyer mes réunions',
-        'config.actions.mybrain.recent': 'mybrain, historique des envois, échec, réessayer',
+        'config.action-storage.tagFolders': 'dossier par tag, tags, sous-dossier, rangement',
+        'config.action-mybrain': 'mybrain, cerveau, base de connaissances, équipe',
+        'config.action-mybrain.send': 'mybrain, cerveau, partager, envoyer mes réunions',
+        'config.action-mybrain.recent': 'mybrain, historique des envois, échec, réessayer',
+        'config.mcp': 'mcp, mia, claude, chatgpt, assistant, ia, connecteur, api, jeton, token',
+        'config.mcp.create': 'jeton, token, clé, créer, nouveau, brancher un assistant',
+        'config.mcp.tokens':
+          'jetons, tokens, révoquer, supprimer, accès, assistants, oauth, relier',
         'config.mail':
           'google, microsoft, gmail, outlook, office 365, compte relié, connexion, autorisation, oauth',
         'config.usage': 'statistiques, stats, consommation, quota, crédit, minutes, temps restant',
         'config.templates': 'modèles, format, gabarit, compte rendu, résumé, structure',
         'config.tags': 'étiquettes, classeurs, catégories, couleurs, ranger, clients, projets',
-        'config.tools': 'outils, utilitaires, importer, extension',
-        'config.tools.import':
+        'config.import':
           'fichier audio, mp3, m4a, wav, téléverser, upload, enregistrement existant, dictaphone',
-        'config.tools.extension': 'chrome, navigateur, extension, raccourci clavier, edge, brave',
+        'config.extension': 'chrome, navigateur, extension, raccourci clavier, edge, brave',
         'config.help': 'aide, documentation, guide, mode d’emploi, tutoriel, faq',
         'config.feedback': 'bug, problème, idée, suggestion, signaler, retour, support',
         'admin.dashboard': 'accueil, tableau de bord, diagnostic, alertes, activité',
@@ -3448,13 +3890,19 @@ export const uiTextData = {
           'groupes, équipes, membres, quota, minutes par mois, droits, infographies, aide ia',
         'admin.ai': 'clés api, api key, token, fournisseurs, openai, mistral, speechmatics',
         'admin.ai.openai': 'clé api, api key, gpt, chatgpt',
-        'admin.ai-models': 'modèles, llm, gpt, transcription, rédaction, résumé, prix, coût',
-        'admin.ai-models.summary': 'modèle de résumé, compte rendu, rédaction, gpt, llm',
-        'admin.ai-models.transcription':
+        'admin.transcription':
+          'modèle de transcription, modèles, llm, reconnaissance vocale, speech to text, temps réel, prix, coût',
+        'admin.transcription.model':
           'modèle de transcription, reconnaissance vocale, speech to text, temps réel',
-        'admin.ai-models.infographic': 'image, dessin, visuel, illustration, style graphique',
-        'admin.templates':
+        'admin.summary':
+          'modèles, llm, gpt, rédaction, résumé, compte rendu, templates, gabarits, prix, coût',
+        'admin.summary.model': 'modèle de résumé, compte rendu, rédaction, gpt, llm',
+        'admin.summary.templates':
           'modèles, gabarits, formats de compte rendu, templates par défaut, organisation',
+        'admin.infographic': 'infographie, image, dessin, visuel, illustration, gabarits',
+        'admin.infographic.toggle': 'image, dessin, visuel, illustration, style graphique',
+        'admin.infographic.engine': 'moteur de rendu, modèle d’image, gpt image, illustrée, dessin',
+        'admin.groups.credits': 'crédit de temps, quota, minutes restantes, épuisé, suivi',
         'admin.actions': 'boutons, envoi, dépôt, téléchargement, après réunion, smtp, relais',
         'admin.actions.email': 'mail, smtp, relais, destinataires maximum, objet, tiers',
         'admin.actions.storage': 'drive, onedrive, sharepoint, dossier cible, dépôt',
@@ -3469,7 +3917,11 @@ export const uiTextData = {
         'admin.mybrain': 'mybrain, cerveau, base de connaissances, clé, connexion',
         'admin.mybrain.connection': 'adresse, url, clé api, tester la connexion',
         'admin.mybrain.policy': 'envoi des réunions, obligatoire, imposé, facultatif',
-        'admin.credits': 'crédit, quota, minutes, temps, épuisé, par compte',
+        'admin.mcp': 'mcp, mia, claude, chatgpt, assistant, ia, connecteur, api, serveur',
+        'admin.mcp.service': 'ouvrir, fermer, activer, désactiver, adresse, url',
+        'admin.mcp.exposure': 'transcriptions, comptes rendus, résumés, confidentialité, outils',
+        'admin.mcp.lifetime': 'durée, expiration, validité, jetons',
+        'admin.mcp.tokens': 'jeton, jetons, token, tokens, révoquer, accès, assistants, oauth',
         'admin.stats':
           'statistiques, consommation, coûts, dépenses, budget, rapport pdf, export, tarifs, usage',
         'admin.company': 'entreprise, vocabulaire, glossaire, jargon, sigles, corrections',
@@ -3493,22 +3945,91 @@ export const uiTextData = {
     // d'emploi complet est la documentation en ligne, qu'ouvre « Aide ».
     // Écran d'accueil, aucune réunion ouverte (WelcomeScreen).
     home: {
-      greeting: 'Bienvenue',
-      greetingNamed: 'Bienvenue {name}',
-      subtitle: 'Démarrez une nouvelle réunion ou consultez votre historique.',
+      greeting: 'Bonjour',
+      greetingNamed: 'Bonjour {name}',
+      // Le grand bouton de l'accueil (WelcomeScreen) : seul geste de l'écran.
+      start: 'Démarrer',
+      startAria: 'Démarrer une réunion',
+      // Accès au micro en cours, juste après le clic.
+      starting: 'Ouverture du micro…',
+      modeLabel: 'Type de réunion',
+      inPerson: 'Sur place',
+      visio: 'En visio',
+      inPersonHint: 'Le micro de cet appareil écoute la salle.',
+      // Vaut pour le partage d'onglet comme pour le périphérique « son de
+      // l'ordinateur » (Firefox, Safari) : la marche à suivre vient au démarrage.
+      visioHint: 'Le son de la visio est capté : MyBrief entend aussi les participants à distance.',
+      options: 'Options de la réunion',
+      // Sous le bouton : le rappel que portait « Quel type de réunion ? », qui
+      // ne s'affiche plus quand le type est choisi ici.
+      consent: 'Tous les participants doivent accepter l’enregistrement.',
+    },
+    // « Avant de démarrer » (MeetingPrepSheet) : ce qui se règle avant le
+    // départ, sans encombrer l'accueil.
+    prep: {
+      title: 'Avant de démarrer',
+      sub: 'Rien n’est obligatoire : tout se règle aussi pendant la réunion.',
+      tag: 'Tag',
+      tagHint: 'Il règle les destinataires et le dossier du compte rendu.',
+      mic: 'Micro',
+      micDefault: 'Micro par défaut',
+      micAllow: 'Autoriser le micro pour choisir',
+      ai: 'Alfred',
+      aiHint: 'Il signale contradictions, idées et oublis pendant la réunion.',
+      more: 'Autres réglages',
+      close: 'Fermer',
+      start: 'Démarrer',
+    },
+    // « Mes réunions » : la liste de la colonne de gauche, sous « Accueil »
+    // (SidebarMeetings).
+    library: {
+      searchLabel: 'Rechercher une réunion',
+      searchPlaceholder: 'Rechercher',
+      searching: 'Recherche dans les transcriptions…',
+      searchFailed:
+        'La recherche dans les transcriptions n’a pas abouti : seuls les titres et les tags sont cherchés.',
+      // La seule chose qu'une ligne écrit sur l'état d'une réunion : ce qui
+      // reste à faire. Rédigée, elle ne dit rien ; envoyée, ses témoins suffisent.
+      state: {
+        draft: 'À rédiger',
+      },
+      // Le bouton du menu des tags : « Tags », ou le tag choisi.
+      tags: 'Tags',
+      tagsLabel: 'Filtrer par tag : {tag}',
+      allTags: 'Tous les tags',
+      untagged: 'Sans tag',
+      noTitle: 'Réunion sans titre',
+      loading: 'Chargement de vos réunions…',
+      empty: 'Aucune réunion pour l’instant.',
+      noMatch: 'Aucune réunion ne correspond.',
+      showAll: 'Tout afficher',
+      inTranscript: 'Dans la transcription',
+      inSummary: 'Dans le compte rendu',
+      live: 'En cours',
+    },
+    // En-tête d'une réunion (LiveHeader, MeetingHeader) et tiroir des actions
+    // et des notes (MeetingDrawer), à l'ordinateur.
+    meetingHead: {
+      actions: 'Actions',
+      notes: 'Notes',
+      foldDrawer: 'Replier',
+      participants: 'Participants',
+      // Durée de la réunion : « 42 min », « 1 h 05 ».
+      minutes: '{m} min',
+      hours: '{h} h {mm}',
     },
     welcome: {
       title: 'Bienvenue sur MyBrief',
       betaTag: 'Version Beta',
       tagline: 'Parlez. MyBrief écrit le compte rendu.',
-      // {start} : le libellé du bouton du dock (buttons.start).
+      // {start} : le grand bouton de l'accueil (home.start).
       steps: [
-        { title: 'Démarrez', text: '« {start} », en bas de l’écran' },
+        { title: 'Démarrez', text: '« {start} », au centre de l’accueil' },
         { title: 'Parlez', text: 'Le texte s’écrit en direct' },
         { title: 'Résumez', text: 'Un compte rendu prêt à partager' },
       ],
-      // {visio} : le bouton de « Quel type de réunion ? » (meetingType.visio).
-      visio: 'En visio ? Choisissez « {visio} » au démarrage.',
+      // {visio} : le choix de l'accueil, sous « Démarrer » (home.visio).
+      visio: 'En visio ? Choisissez « {visio} » sous « Démarrer ».',
       createdBy: 'Créé par',
       getStarted: 'C’est parti',
     },
@@ -3523,10 +4044,15 @@ export const uiTextData = {
       visioHint:
         'En visio : partagez l’onglet de la réunion — ou « Tout l’écran » pour l’application Teams ou Zoom — en cochant la case de l’audio.',
       // Firefox, Safari : pas de fenêtre de partage, le périphérique choisi
-      // dans Réglages → Pendant la réunion → Micro et son s'ouvre directement.
+      // dans Réglages → Micro et son s'ouvre directement.
       visioHintDevice:
         'En visio : myBrief enregistre aussi le son de l’ordinateur, par « {device} ».',
       cancel: 'Annuler',
+      // « En visio » choisi à l'accueil : il ne reste qu'à ouvrir le partage —
+      // un clic que le navigateur exige avant sa fenêtre.
+      shareTitle: 'Partager la visio',
+      shareButton: 'Choisir l’onglet de la visio',
+      micOnly: 'Micro seul',
     },
     // « Navigateur partiellement compatible » (BrowserAudioNotice) : Firefox et
     // Safari sur ordinateur, tant qu'aucun son de l'ordinateur n'y est réglé.
@@ -3534,7 +4060,7 @@ export const uiTextData = {
       title: 'Navigateur partiellement compatible',
       lead: "Firefox et Safari ne savent pas partager le son d'une visio ou d'une application : ici, myBrief n'enregistre que votre micro.",
       detail:
-        'Pour enregistrer aussi vos interlocuteurs, ouvrez myBrief dans Google Chrome ou Microsoft Edge, ou installez un périphérique audio virtuel et choisissez-le dans Réglages → Pendant la réunion → Micro et son.',
+        'Pour enregistrer aussi vos interlocuteurs, ouvrez myBrief dans Google Chrome ou Microsoft Edge, ou installez un périphérique audio virtuel et choisissez-le dans Réglages → Micro et son.',
       note: 'Le micro fonctionne normalement.',
       configure: "Régler le son de l'ordinateur",
       ack: "J'ai compris",
@@ -3584,7 +4110,7 @@ export const uiTextData = {
       actionTestTooManyMinutes: 'Trop de tests en peu de temps. Réessayez dans {minutes} min.',
       actionTestTooManySeconds: 'Trop de tests en peu de temps. Réessayez dans {seconds} s.',
       actionTestError: 'Le test a échoué : {reason}',
-      meetingSaved: 'Réunion enregistrée dans l’historique.',
+      meetingSaved: 'Réunion enregistrée dans « Mes réunions ».',
     },
     // Actions post-réunion sur téléphone (components/PostActions.svelte) : un
     // bouton nommé et sa feuille, là où l'ordinateur montre trois icônes.
@@ -3682,7 +4208,7 @@ export const uiTextData = {
       running: 'En cours : {steps}…',
       tagApplied: 'Réunion rangée dans « {tag} ».',
       tagFailed: 'Le tag n’a pas pu être posé : rien n’est parti, réessayez depuis « Partager ».',
-      offerOff: 'Cette fenêtre ne s’ouvrira plus. Réactivez-la dans Réglages → Après la réunion.',
+      offerOff: 'Cette fenêtre ne s’ouvrira plus. Réactivez-la dans Réglages → Envoi d’email.',
     },
     aiNotice: {
       creditTitle: "Crédit d'IA épuisé",
@@ -3739,6 +4265,44 @@ export const uiTextData = {
       admins: 'Admin',
       empty: 'Nothing new to show yet.',
       close: 'Close',
+    },
+    featureNews: {
+      titleNamed: 'What’s new, {name}?',
+      title: 'What’s new?',
+      subtitleOne: 'One new feature since your last visit',
+      subtitleMany: '{count} new features since your last visit',
+      go: 'Take a look',
+      ok: 'Got it',
+      close: 'Close',
+      items: {
+        'serveur-mcp-assistants': {
+          title: 'Your meetings, in MIA',
+          texts: {
+            user: 'Connect MyBrief to MIA: ask what was decided, and it finds the meeting and answers you, without being able to change anything.',
+            admin:
+              'Open the MCP server: everyone connects MIA to their meetings in one click and asks what was decided, without MIA being able to change anything.',
+            adminOpen:
+              'The MCP server is open: everyone connects MIA to their meetings in one click and asks what was decided, without MIA being able to change anything.',
+          },
+          schema: {
+            label:
+              'Example: you allow MIA to read your MyBrief meetings. You ask what was decided with the Dupont client; it finds two meetings and answers: budget approved at 40,000 euros, delivery at the end of January.',
+            tag: 'Example: MIA reads your meetings',
+            meetings: [
+              { title: 'Dupont redesign kick-off', date: 'Dec 3' },
+              { title: 'Dupont progress review', date: 'Dec 12' },
+              { title: '2027 budget committee', date: 'Dec 15' },
+            ],
+            consent: 'Allow MIA to read your meetings?',
+            allow: 'Allow',
+            readOnly: 'Read only',
+            you: 'You',
+            question: 'What did we decide with the Dupont client?',
+            answer: 'Budget approved: €40,000. Delivery at the end of January.',
+            source: 'Dupont redesign kick-off',
+          },
+        },
+      },
     },
     nativeLogin: {
       title: 'Welcome to MyBrief',
@@ -3799,6 +4363,10 @@ export const uiTextData = {
         domain_not_allowed:
           'Your email domain is not allowed on this application. Contact an administrator.',
         account_disabled: 'This account is disabled. Contact an administrator.',
+        sso_account_conflict:
+          'This account is already linked to another Microsoft identity. Contact an administrator.',
+        sso_email_unverified:
+          'Your Microsoft organization does not certify this email address, so it cannot be matched to an account. An administrator must create or link your account.',
       },
     },
     configChecks: {
@@ -3891,7 +4459,7 @@ export const uiTextData = {
       entraRedirectLocked:
         'This URI is ALREADY registered in your Entra app registration: the application reuses it as-is and must not change it. It also handles the return of Microsoft account connections.',
       graphPermissionsHint:
-        'For your users to connect their account, the app registration must carry the Microsoft Graph delegated permissions "Mail.Send" (send the minutes) and "Files.ReadWrite" (store into OneDrive), plus "Sites.ReadWrite.All" (SharePoint libraries) as long as "Offer SharePoint libraries" stays on in Administration → Actions. myBrief requests them TOGETHER and Entra does not consent by halves: refuse a single one and no account connects. Microsoft\'s default consent setting requires administrator consent in any case.',
+        'For your users to connect their account, the app registration must carry the Microsoft Graph delegated permissions "Mail.Send" (send the minutes) and "Files.ReadWrite" (store into OneDrive), plus "Sites.ReadWrite.All" (SharePoint libraries) as long as "Offer SharePoint libraries" stays on in Administration → Sending and storage. myBrief requests them TOGETHER and Entra does not consent by halves: refuse a single one and no account connects. Microsoft\'s default consent setting requires administrator consent in any case.',
       entraDisabledHint: 'No Entra credentials are configured on this server.',
       entraLegacyPlugin:
         'The legacy SSO (Traefik plugin) is still active alongside on this server.',
@@ -3986,6 +4554,27 @@ export const uiTextData = {
       modelRetiredKeep: 'Keep {model}',
       modelHelp:
         'Test before saving: the test opens a real transcription session and reveals a model your organization cannot access.',
+      voiceTest: {
+        title: 'Try it with your voice',
+        hint: 'Speak for a few seconds and read what the selected model writes, saved or not. Thirty seconds at most; nothing is kept. Each try opens a real session, billed by duration.',
+        start: 'Speak',
+        again: 'Try again',
+        stop: 'Stop',
+        starting: 'Connecting…',
+        finishing: 'Last sentence…',
+        placeholder: 'Speak: the text is written here.',
+        levelLabel: 'Microphone level',
+        done: 'Try finished · {seconds} s · {model}',
+        empty: 'Nothing was transcribed. Check the microphone your browser uses, or speak closer.',
+        errors: {
+          mic_denied:
+            'The browser refused access to the microphone. Allow it for this site, then try again.',
+          mic_unavailable: 'No usable microphone on this device.',
+          connection_failed: 'The session did not open with the provider. Try again.',
+          connection_lost: 'The session was cut. Try again.',
+          provider_error: 'The provider interrupted the try: {detail}',
+        },
+      },
       modelTest: 'Test this model',
       modelTesting: 'Testing…',
       modelTestOk: 'Model working',
@@ -4026,11 +4615,36 @@ export const uiTextData = {
         'Offers, when generating a summary, to create the meeting infographic: the AI writes its content from the transcript, the actions and the notes, and picks one of six templates — Overview, Decision, Roadmap, Dashboard, Workshop, Review.',
       infographicToggleLabel: 'Offer the infographic',
       infographicHelp:
-        'When disabled, the "Infographic" option disappears from the generation card for every account. When enabled, each group decides who can use it, in People → Groups. Each requested infographic is one call to the text model, billed on the OpenAI key (API keys page).',
+        'When disabled, the "Infographic" option disappears from the generation card for every account. When enabled, each group decides who can use it, on the “Groups and time credit” page. Each requested infographic is one call to the text model, billed on the OpenAI key (API keys page).',
       infographicOn: 'Offered',
       infographicTileSub: 'Six templates',
+      infographicTileSubBoth: 'Six templates and illustrated',
+      infographicIllustratedLabel: 'Also offer the illustrated infographic',
+      infographicIllustratedHelp:
+        'The whole image is drawn by the image model, as in ChatGPT: drawings, free layout. It comes on top of the template one, on a second button. The organization’s logo and colors are not guaranteed, and a word may be misspelled.',
+      infographicIllustratedCost:
+        'Each illustrated infographic is a billed image on the OpenAI key (API keys page), more expensive than a template infographic: it has its own line on the “Usage” page. Groups that can generate infographics can generate both.',
+      imageModelLabel: 'Rendering engine',
+      imageModels: {
+        'gpt-image-2.5-flare':
+          'OpenAI’s fast tier: good-quality images, quickly. The default engine.',
+        'gpt-image-2.6-flare': 'The same fast tier, in OpenAI’s latest generation.',
+        'gpt-image-2.5-sunburst': 'OpenAI’s top tier, for more detailed rendering. Slower to draw.',
+        'gpt-image-2.6-sunburst':
+          'The top tier, in the latest generation. The most detailed, slower to draw.',
+      },
+      pricePerImage: '/image',
+      imagePriceCaption: 'Estimated cost of a portrait image',
+      imageModelHelp:
+        'The chosen engine draws the next images; those already drawn stay as they are. All four share the same per-token rate, and OpenAI does not publish how many tokens an image takes: the estimate is the same for all, to be checked against an invoice. Only OpenAI is offered — among the connected providers, no other has a stable image API.',
+      infographicIllustratedNoKey: 'An OpenAI key is required to draw: add it in API keys.',
+      infographicIllustratedNeedsFirst:
+        'Offer the infographic first: the illustrated one comes on top of it.',
+      infographicIllustratedPromptShow: 'See the prompt sent to the model',
+      infographicIllustratedPrompt:
+        'Crée une infographie au format portrait à partir du compte rendu de réunion ci-dessous.\nTous les textes de l’image sont rédigés in English.\n\n#COMPTE RENDU\n(the meeting report)\n\n#NOTES\n(the notes taken during the meeting)\n\n#CONTEXTE\n(to understand, never to add a fact)\nOrganisation : (Organization → Company)\nUtilisateur : (Settings → My context)\nDossier : (the context of the meeting’s tag)',
       infographicLookHelp:
-        'Infographics use the logo and colours from Organisation → Brand & appearance: changing them also changes how existing infographics look.',
+        'Infographics use the logo and colours from the “Identity” page: changing them also changes how existing infographics look.',
       infographicOff: 'Hidden',
       infographicSaved: 'Infographic setting saved',
       unsavedHint: 'Unsaved changes',
@@ -4051,6 +4665,10 @@ export const uiTextData = {
           'AssemblyAI’s cheapest, 6 languages including French. Billed by meeting duration',
       },
       modelNames: {
+        'gpt-image-2.5-flare': 'GPT Image 2.5 Flare',
+        'gpt-image-2.6-flare': 'GPT Image 2.6 Flare',
+        'gpt-image-2.5-sunburst': 'GPT Image 2.5 Sunburst',
+        'gpt-image-2.6-sunburst': 'GPT Image 2.6 Sunburst',
         'gpt-6-astra': 'GPT-6 Astra',
         'gpt-6.1-sol': 'GPT-6.1 Sol',
         'gpt-6-luna': 'GPT-6 Luna',
@@ -4337,7 +4955,7 @@ export const uiTextData = {
       copySuffix: '(copie)',
       copySuffixEn: '(copy)',
     },
-    // Settings → During the meeting → Replaced words (settings/CorrectionsSection):
+    // Settings → Replaced words (settings/CorrectionsSection):
     // the ACCOUNT's corrections list. `card` overrides the texts of the card
     // shared with the administration (adminTranscriptCorrections).
     configCorrections: {
@@ -4380,6 +4998,7 @@ export const uiTextData = {
       },
     },
     configActionDetection: {
+      advancedDetail: 'pace, test bench, prompt',
       tabLabel: 'Action detection',
       intro:
         'What the assistant picks up during YOUR meetings, and how often. These settings are yours alone; the test bench at the bottom lets you judge a change before adopting it.',
@@ -4685,12 +5304,14 @@ export const uiTextData = {
           transcription: 'Transcription',
           summary: 'Summaries',
           infographic: 'Infographics',
+          infographicIllustrated: 'Illustrated infographics',
           assistants: 'In-meeting assistants',
         },
         linesHint: {
           transcription: 'Live transcription',
           summary: 'Writing and regenerations',
           infographic: 'Layout, then image',
+          infographicIllustrated: 'Image drawn by the model',
           assistants: 'Action detection and titles',
         },
         units: {
@@ -4712,7 +5333,7 @@ export const uiTextData = {
         colShare: 'Share',
         compareTitle: 'Compare models',
         compareIntro:
-          'What the same activity would have cost with each model offered in Administration (AI models). Only the price changes: quality is best judged by trying.',
+          'What the same activity would have cost with each model offered in Administration (“Transcription” and “Summaries” pages). Only the price changes: quality is best judged by trying.',
         colModel: 'Model',
         colTariff: 'Public price',
         colDelta: 'Difference per month',
@@ -4738,7 +5359,7 @@ export const uiTextData = {
           image:
             'Infographic: one call to the text model, about {tokens} written tokens — its layout costs nothing. Only the latest infographic of a meeting is counted.',
           excluded:
-            'Not counted: audio file imports, transcript proofreading from notes, and tests from AI models.',
+            'Not counted: audio file imports, transcript proofreading from notes, and model tests run from Administration.',
         },
         sources: {
           builtin: 'built into myBrief',
@@ -4909,11 +5530,11 @@ export const uiTextData = {
         off: { label: 'Off', hint: 'No meeting is sent to MyBrain.' },
         optin: {
           label: 'Each user decides',
-          hint: 'Everyone turns sending on in Settings → After the meeting → MyBrain. Nothing is sent until they do.',
+          hint: 'Everyone turns sending on in Settings → MyBrain. Nothing is sent until they do.',
         },
         forced: {
           label: 'Required for everyone',
-          hint: 'Meetings from every account are sent. Everyone sees it in Settings → After the meeting → MyBrain, without being able to turn it off.',
+          hint: 'Meetings from every account are sent. Everyone sees it in Settings → MyBrain, without being able to turn it off.',
         },
       },
       policyNotConfigured: 'Nothing is sent until the MyBrain connection is configured.',
@@ -4949,6 +5570,164 @@ export const uiTextData = {
         mybrain_key_required:
           'New address: paste the key again. The saved key is never sent to another address.',
         mybrain_connection_lost: 'The connection to MyBrain was cut on the way. Try again.',
+      },
+    },
+    adminMcp: {
+      tabLabel: 'MCP server',
+      intro:
+        'The MCP server lets an AI assistant — MIA, Claude, ChatGPT, Copilot… — find, read and search a user’s meetings, summaries and tags, without being able to change anything. Each person grants access themselves: by authorising the assistant from MyBrief (OAuth sign-in), or with a personal token created in Settings → MCP access. An access only reads the meetings of the person who granted it.',
+      serviceTitle: 'Service',
+      serviceHint:
+        'When closed, the server refuses every call: nobody can create a token or connect an assistant. Access already granted is kept: it works again once the server reopens.',
+      enabledLabel: 'Open the MCP server',
+      statusOn: 'Open',
+      statusOff: 'Closed',
+      endpointLabel: 'Server address',
+      endpointHelp:
+        'Give it to the assistant. It signs in with OAuth — each person authorises access from MyBrief, no token to copy — or with a token in the “Authorization: Bearer …” header. MCP “Streamable HTTP” protocol.',
+      copy: 'Copy',
+      copied: 'Copied',
+      exposureTitle: 'What assistants can read',
+      exposureHint: 'Meeting titles, dates, durations and tags are always readable.',
+      summariesLabel: 'Summaries, notes and actions',
+      summariesHint: 'What was written during and after the meeting.',
+      transcriptsLabel: 'Transcripts',
+      transcriptsHint:
+        'The word-for-word record of each meeting, the most sensitive content. Without it, search only covers titles and summaries.',
+      toolsLabel: 'Tools offered to assistants with these settings:',
+      toolNames: {
+        list_tags: 'list tags',
+        list_meetings: 'list meetings',
+        search_meetings: 'search meetings',
+        get_meeting: 'read a meeting',
+        get_transcript: 'read a transcript',
+      },
+      lifetimeTitle: 'Access lifetime',
+      lifetimeHint:
+        'Applies to tokens created and assistants authorised from now on; existing access keeps its expiry. An assistant connected with OAuth asks for authorisation again when it expires.',
+      lifetimeLabel: 'Lifetime',
+      lifetimes: { 30: '30 days', 90: '90 days', 180: '6 months', 365: '1 year', 0: 'No limit' },
+      tokensTitle: 'Access by token and OAuth',
+      tokensHint:
+        'Every token and connected assistant on this installation. Revoking cuts the assistant off at its next call.',
+      tokensEmpty: 'No access yet.',
+      oauthBadge: 'OAuth',
+      oauthVia: 'Connected with OAuth — returns to {host}',
+      revokeConfirmOAuth:
+        'Remove the access of “{name}” to the meetings of {email}? The assistant will have to ask for authorisation again.',
+      createdOn: 'Created {date}',
+      expiresOn: 'expires {date}',
+      neverExpires: 'no expiry',
+      expired: 'Expired',
+      lastUsed: 'Last call {date}',
+      lastUsedBy: 'Last call {date} by {client}',
+      neverUsed: 'Never used',
+      revoke: 'Revoke',
+      revokeConfirm:
+        'Revoke the token “{name}” of {email}? The assistant using it will lose access to their meetings.',
+      revoked: 'Access revoked',
+      saved: 'MCP server settings saved',
+      updatedBy: 'Set by',
+      unsavedHint: 'Unsaved changes',
+      discardChanges: 'Discard',
+      errors: {
+        mcp_token_not_found: 'This token no longer exists.',
+      },
+    },
+    mcpAuthorize: {
+      pageTitle: 'Authorise an assistant — MyBrief',
+      loading: 'Checking the request…',
+      title: 'Allow {client} to read your meetings?',
+      lead: '{client} is asking for access to your MyBrief meetings. If you allow it, it will be able to:',
+      canAlways: 'find your meetings and tags, and search them',
+      canSummaries: 'read your summaries, notes and actions',
+      canTranscripts: 'read your transcripts',
+      readOnly:
+        'Read only: it cannot change, send or delete anything, and never sees another account’s meetings.',
+      account: 'MyBrief account',
+      returnTo: 'Returns to',
+      lifetimeDays: 'Access valid for {days} days.',
+      lifetimeNone: 'Access with no time limit.',
+      revokeHint: 'You can remove it at any time in Settings → MCP access.',
+      warning: 'Only allow it if you have just asked for this connection from {client}.',
+      allow: 'Allow',
+      deny: 'Deny',
+      sending: 'One moment…',
+      leaving: 'Back to {client}…',
+      back: 'Back to the assistant',
+      retry: 'Try again',
+      errorTitle: 'Cannot connect',
+      errors: {
+        mcp_oauth_client_unknown:
+          'This request does not come from an assistant MyBrief knows, or it is too old. Start the connection again from your assistant.',
+        mcp_oauth_redirect_mismatch:
+          'The return address of this request is not the one the assistant declared: to be safe, MyBrief does not send you there.',
+        mcp_oauth_invalid_request: 'This connection request is incomplete or malformed.',
+        mcp_disabled: 'Your administrator has closed assistant access (MCP server).',
+        framed:
+          'For your safety, this page does not open inside another page. Open it directly in your browser.',
+        network: 'MyBrief is not responding. Try again in a moment.',
+        unknown: 'Something went wrong. Try again.',
+      },
+    },
+    configMcp: {
+      sectionLabel: 'MCP access',
+      intro:
+        'Give an AI assistant — MIA, Claude, ChatGPT… — access to your meetings: it can find them, read them and search what was said, without being able to change anything. Each assistant gets its own access, which you can revoke at any time.',
+      disabled:
+        'Your administrator has closed the MCP server: no assistant can read your meetings for now. Your access is kept.',
+      endpointTitle: 'Server address',
+      endpointHint: 'Give it to the assistant.',
+      copy: 'Copy',
+      copied: 'Copied',
+      howToTitle: 'Connect an assistant',
+      howToOAuth:
+        'The simplest way: add an MCP connector with this address in the assistant (in MIA, the “Each person signs in” connection). It sends you to MyBrief, you authorise access: no token to copy.',
+      howToGeneric:
+        'If the assistant asks for a token: add an “HTTP” MCP server with this address, and the “Authorization: Bearer” header followed by a token created below.',
+      howToClaude: 'With Claude Code, in one command:',
+      tokenPlaceholder: 'YOUR_TOKEN',
+      exposedTitle: 'What the assistant can read',
+      exposedAlways: 'your meetings: title, date, duration, tag; your tags and their context',
+      exposedSummaries: 'summaries, notes and actions',
+      exposedTranscripts: 'transcripts, and searching what was said',
+      exposedNever: 'Never another account’s meetings. Nothing is changed, sent or deleted.',
+      createTitle: 'New token',
+      createHint:
+        'Name it after the assistant that will use it: you will know which one to revoke.',
+      nameLabel: 'Token name',
+      namePlaceholder: 'MIA, Claude Desktop…',
+      create: 'Create token',
+      creating: 'Creating…',
+      lifetimeDays: 'Valid for {days} days.',
+      lifetimeNone: 'No expiry date.',
+      limitReached: 'You have reached the maximum of {max} tokens: revoke one to create another.',
+      newTokenTitle: 'Copy this token now',
+      newTokenHint:
+        'It will never be shown again. If lost, revoke it and create another. Do not share it: it opens your meetings.',
+      newTokenDone: 'I have copied the token',
+      tokensTitle: 'Assistants with access',
+      tokensEmpty: 'No assistant has access to your meetings.',
+      oauthBadge: 'OAuth',
+      oauthVia: 'Connected with OAuth — returns to {host}',
+      revokeConfirmOAuth:
+        'Remove the access of “{name}”? It will have to ask for your authorisation again.',
+      createdOn: 'Created {date}',
+      expiresOn: 'expires {date}',
+      neverExpires: 'no expiry',
+      expired: 'Expired',
+      lastUsed: 'Last call {date}',
+      lastUsedBy: 'Last call {date} by {client}',
+      neverUsed: 'Never used',
+      revoke: 'Revoke',
+      revokeConfirm:
+        'Revoke the token “{name}”? The assistant using it will lose access to your meetings.',
+      errors: {
+        mcp_disabled: 'Your administrator has closed the MCP server.',
+        mcp_tokens_limit: 'Maximum number of tokens reached: revoke one first.',
+        mcp_token_not_found: 'This token no longer exists.',
+        network: 'The server cannot be reached. Try again.',
+        unknown: 'Something went wrong. Try again.',
       },
     },
     configMyBrain: {
@@ -5046,6 +5825,7 @@ export const uiTextData = {
       groupsLabel: 'Your group',
       groupsHint: 'Assigned by your administrator.',
       capsuleRemaining: '{remaining} left',
+      openUsage: 'Open Usage & credits',
       thisMonth: 'This month',
       monthMeetings: 'Meetings',
       monthRecorded: 'Recorded',
@@ -5070,6 +5850,20 @@ export const uiTextData = {
         unknown: 'Something went wrong. Please try again.',
       },
     },
+    sectionWords: { actions: 'actions', notes: 'notes' },
+    adminInfographicRefs: {
+      title: 'What they carry, and who generates them',
+      intro:
+        'Two settings made on other pages, repeated here because they also shape infographics.',
+      logoLabel: 'Company logo',
+      logoSet: 'Set: it appears on infographics.',
+      logoMissing: 'Not set: infographics carry the application logo instead.',
+      logoFlag: 'To set',
+      logoLink: 'Identity',
+      groupsLabel: 'Who can use them',
+      groupsHint: 'Each group decides whether its members can generate infographics.',
+      groupsLink: 'Groups',
+    },
     adminDashboard: {
       tabLabel: 'Dashboard',
       intro: 'What is left to fix in the organization, and the page where to fix it.',
@@ -5087,10 +5881,18 @@ export const uiTextData = {
     adminPanel: {
       sectionsLabel: 'Administration sections',
       groupPeople: 'People',
-      groupModels: 'AI models',
-      groupCapabilities: 'Capabilities',
-      groupCosts: 'Costs',
-      groupOrganization: 'Organization',
+      groupDuring: 'During the meeting',
+      groupAfter: 'After the meeting',
+      groupOrganization: 'The organization',
+      groupProviders: 'Providers and costs',
+      pageGroups: 'Groups and time credit',
+      pageAuth: 'Sign-in',
+      pageTranscription: 'Transcription',
+      pageSummary: 'Summaries',
+      pageInfographic: 'Infographics',
+      pageActions: 'Sending and storage',
+      pageBranding: 'Identity',
+      pageCompany: 'Vocabulary and corrections',
       restricted: 'Restricted to administrators.',
       noAccess: 'The account {email} has no access to administration.',
       signInRequired: 'Sign in to access administration.',
@@ -5131,6 +5933,12 @@ export const uiTextData = {
       passwordAuto: 'Leave empty to generate a password automatically.',
       mustChangeLabel: 'Require a password change on first sign-in',
       disabledLabel: 'Account disabled',
+      demoLabel: 'Demo account',
+      demoMinutesLabel: 'Demo meeting minutes',
+      demoHint:
+        'A one-off allowance, never renewed, that replaces the group’s monthly quota. Once used up, the account can no longer start a meeting; its summaries stay available. Untick to turn it into a regular account. Never on an administrator.',
+      demoSince: 'Demo since {date}.',
+      demoBadge: 'Demo',
       save: 'Save',
       saving: 'Saving…',
       cancel: 'Cancel',
@@ -5160,7 +5968,10 @@ export const uiTextData = {
         group_not_found: 'The chosen group no longer exists. Reload the page.',
         no_login_mode_left:
           'Cannot save: no sign-in method would remain shown on the sign-in page.',
+        entra_discovery_invalid:
+          'The Entra discovery URL must be https://login.microsoftonline.com/<tenant GUID, organizations, common or consumers>/v2.0/.well-known/openid-configuration.',
         last_admin: 'Not possible: this is the last active administrator.',
+        demo_admin: 'A demo account cannot be an administrator: untick the demo first.',
         self_target: 'You cannot apply this action to your own account.',
         user_not_found: 'This account no longer exists.',
         invalid_body: 'Check the fields you filled in.',
@@ -5237,7 +6048,7 @@ export const uiTextData = {
         'These members’ AI Help reads the shared myBrain wiki — the same access for the whole group.',
       aiHelpMyBrainPill: 'AI Help + myBrain',
       infographicGlobalOff:
-        'The AI models section does not offer infographics at the moment: this right will apply once they are turned on there.',
+        'The “Infographics” page does not offer infographics at the moment: this right will apply once they are turned on there.',
       peopleTitle: 'Users',
       peopleHint: 'Drag an account onto a group, or select it and then choose the group.',
       peopleSearch: 'Search accounts…',
@@ -5327,6 +6138,8 @@ export const uiTextData = {
       backToLive: 'Back to the live transcription',
       empty: 'No transcription yet.',
       editHint: 'Double-click to edit',
+      elapsedTitle: 'Time since the start',
+      clockTitle: 'Time of day',
       // Naming the video-call participants (the “Visio” badge).
       speakers: {
         nameBadge: 'Name this participant',
@@ -5362,14 +6175,15 @@ export const uiTextData = {
       transcriptionCreditExhausted: '❌ AI credit exhausted — transcription paused',
       transcriptionLimited: '⚠️ Transcription service temporarily throttled',
       captureResumed: '✅ Recording resumed after a {duration} interruption',
+      autoResumedAfterPause: '✅ Meeting resumed automatically after a {duration} interruption',
       // Replacement written in the notes, added to the account's "Replaced
       // words" (utils/noteLearning.js). {from} → {to}; {n}, {max}.
       replacementLearned:
-        '✅ “{from}” will be replaced with “{to}” in your next meetings (Settings → During the meeting → Replaced words)',
+        '✅ “{from}” will be replaced with “{to}” in your next meetings (Settings → Replaced words)',
       replacementsLearned:
-        '✅ {n} replacements from your notes kept for your next meetings (Settings → During the meeting → Replaced words)',
+        '✅ {n} replacements from your notes kept for your next meetings (Settings → Replaced words)',
       replacementsFull:
-        '⚠️ Your replaced words are full ({max}): remove some in Settings → During the meeting → Replaced words so the next ones are kept',
+        '⚠️ Your replaced words are full ({max}): remove some in Settings → Replaced words so the next ones are kept',
       recordingInterrupted:
         '⚠️ Recording interrupted (call, other app) — tap the screen to resume it',
       summaryGenerating: 'Generating summary...',
@@ -5400,6 +6214,10 @@ export const uiTextData = {
       saving: 'Saving…',
       saved: 'Saved',
       saveFailed: 'Not saved',
+      edit: 'Edit',
+      editTitle: 'Edit the summary (or click in the text)',
+      cancelEdit: 'Cancel',
+      saveEdit: 'Save',
     },
     alerts: {
       incompatibleBrowser:
@@ -5420,13 +6238,13 @@ export const uiTextData = {
       pdfGenerationError: 'Error generating PDF: {error}',
       summarySaveError: 'Saving the summary failed — your latest edits are not stored.',
       transcriptionSaveError: 'Saving the transcript failed — your latest edits are not stored.',
-      historyLoadError: 'Unable to load history: {error}',
+      historyLoadError: 'Unable to load your meetings: {error}',
       meetingTitleError:
-        'The meeting is saved, but its title could not be generated — rename it from the history.',
+        'The meeting is saved, but its title could not be generated — rename it from “My meetings”.',
       micDenied:
         'Microphone blocked: allow it for MyBrief in your browser or phone settings, then start again.',
       micNotFound:
-        'No microphone found. Plug one in, or pick another one in Settings → During the meeting → Microphone and sound, then try again.',
+        'No microphone found. Plug one in, or pick another one in Settings → Microphone and sound, then try again.',
       micBusy: 'The microphone is already in use by another app. Close it, then try again.',
       recordingStartFailed: 'The recording could not start. Please try again in a moment.',
       notesActionsSaveError: 'Saving notes and actions failed — your latest edits are not stored.',
@@ -5444,8 +6262,6 @@ export const uiTextData = {
       detectedTitle: 'Detected actions',
       listeningMessage: 'Listening for actions…',
       analysisLabel: 'Analyzing…',
-      collapsePanel: 'Collapse actions',
-      expandPanel: 'Show actions',
       hintLabel: 'How actions are detected',
       hint: 'Detected automatically as the meeting goes on, then refined sentence by sentence. Edit them or add your own freely: they travel with the summary. A hidden action leaves it, and comes back from “Hidden actions”.',
       hiddenToggle: 'Hidden actions ({count})',
@@ -5457,8 +6273,6 @@ export const uiTextData = {
       title: 'Meeting notes',
       placeholder:
         'Your notes: key points, figures, decisions… woven into the summary.\nTo fix a name: “Replace Alexe with Alex”, or “SAL: support system for lenses”.',
-      expandPanel: 'Expand notes',
-      shrinkPanel: 'Shrink notes',
       hintLabel: 'How notes are used',
       hint: 'Your notes enrich the summary: key points, decisions and figures are woven in, even when they were never said out loud. To fix a mistranscribed name, be explicit — “Replace Alexe with Alex” — or define the acronym (“SAL: support system for lenses”). A merely mentioned name never replaces other names: only clearly garbled words (“Fabrican” → “Fabrikam”) fix themselves.',
     },
@@ -5477,9 +6291,26 @@ export const uiTextData = {
       closeModal: 'Close modal',
     },
     sidebar: {
+      delivery: {
+        emailSent: 'Summary sent by email',
+        stored: 'Summary stored',
+        emailTitle: 'Sent by email on {date} at {time}',
+        storageTitle: 'Stored on {date} at {time}',
+        emailToTag: 'To {who}, recipients of the {tag} tag',
+        emailToUsual: 'To your usual recipients: {who}',
+        emailTo: 'To {who}',
+        emailDegraded: 'To you only: external addresses were removed',
+        storageInTag: 'In {folder}, the {tag} tag folder',
+        storageIn: 'In {folder}',
+        defaultFolder: 'the default folder',
+      },
       historyTitle: 'History',
       backHome: 'Back to home',
       home: 'Home',
+      meetings: 'My meetings',
+      navLabel: 'Navigation',
+      libraryFold: 'Shrink My tags and My templates',
+      libraryUnfold: 'Enlarge My tags and My templates',
       newMeeting: 'New meeting',
       searchPlaceholder: 'Search…',
       noMeetings: 'No meetings',
@@ -5509,13 +6340,15 @@ export const uiTextData = {
       filterHiddenMany: '{n} meetings hidden by the filter',
       filterReset: 'Show all',
       tagline: 'Everyday assistant',
+      groupToday: 'Today',
+      groupYesterday: 'Yesterday',
       groupThisWeek: 'This week',
       groupLastWeek: 'Last week',
       loading: 'Loading…',
       profile: 'Profile',
       rename: 'Rename',
       delete: 'Delete',
-      resizeLabel: 'Resize the history',
+      resizeLabel: 'Resize the column',
       resizeHint: 'Drag to resize • Double-click to reset',
     },
     dock: {
@@ -5533,6 +6366,14 @@ export const uiTextData = {
       minutesOnly: '{m} min',
       hoursOnly: '{h} h',
       hoursMinutes: '{h} h {m} min',
+      shortMinutes: '{m} min',
+      shortHours: '{h}h',
+      shortHoursMinutes: '{h}h{m}',
+      demoHint: 'Demo account: {limit} in total, never renewed.',
+      demoEndedToast:
+        'Your MyBrief demo is over: its meeting minutes are used up. Your summaries stay available. To go further, get in touch with the person who opened this account for you.',
+      demoEndedLiveToast:
+        'Your demo minutes are used up. Recording continues until you stop it, but you won’t be able to start another meeting.',
     },
     myStats: {
       creditsTabLabel: 'Time credit',
@@ -5608,6 +6449,7 @@ export const uiTextData = {
       paceExhausted: 'Used up on {date}',
       paceAlertShort: 'Runs out around {date}',
       paceOk: 'On pace',
+      paceDemo: 'Demo, never renewed',
       paceNone: 'No limit',
       noMeeting: 'No meeting',
       never: 'Never',
@@ -5663,16 +6505,8 @@ export const uiTextData = {
         noted: 'I have noted the agenda',
         closing: 'The meeting is ending: some items were not covered',
       },
-      pillOn: 'AI Help is on — click to turn it off',
-      pillOff: 'AI Help is off — click to turn it on',
-      turnedOn: 'AI Help on',
-      turnedOff: 'AI Help off',
-      wakeSay: '“{name}, …”',
       wakeLabel: '“{name}”',
       wakeHint: 'To talk to it, start your sentence with “{name}”',
-      domainsOpen: 'Choose what AI Help follows',
-      domainsSome: 'Choose what AI Help follows — {on} of {total} areas on',
-      ask: 'Ask',
       askTitle: 'Ask {name}',
       askLabel: 'Your question to {name}',
       askPlaceholder: 'Your question…',
@@ -5692,16 +6526,26 @@ export const uiTextData = {
         'Ask {name} for a summary, the agenda, the actions, ideas — or to start a timer, pause, fix the transcript, write the minutes. Here, or aloud: “{name}, …”.',
       chatEmptyCommands:
         'Ask {name} to add a tag, take a note, start a timer, pause, fix the transcript or write the minutes. Here, or aloud: “{name}, …”.',
-      settings: 'AI Help settings',
-      soundMute: 'Mute AI Help for this meeting',
-      soundUnmute: 'Unmute AI Help',
+      tabs: { chat: 'Conversation', agenda: 'Agenda', settings: 'Settings' },
+      statusListening: 'Listening · say “{name}, …”',
+      statusCutOne: 'Listening · 1 feature off',
+      statusCutMany: 'Listening · {count} features off',
+      offTitle: 'AI Help is off for this meeting',
+      offBody: 'It no longer listens or steps in. The meeting is still being transcribed.',
+      turnOn: 'Turn back on',
+      fold: 'Collapse',
+      agendaOff: 'Agenda tracking is off. Turn it back on in Settings.',
+      soundSection: 'Sound',
+      soundTitle: 'Sounds and voice',
+      soundOnHint: 'On for this meeting.',
+      soundOffHint: 'Off for this meeting: answers are written, silently.',
+      sizeLabel: 'Text size',
+      sizes: ['Normal', 'Large', 'Extra large'],
       soundLocked: 'The browser is blocking sound — click to enable it',
-      soundMuted: 'Sound off',
-      soundBack: 'Sound on',
-      soundUnlocked: 'Sound enabled',
       openPreferences: 'Startup, sounds and voice for all your meetings →',
       voicePointsLeft: 'Points left: {points}',
       prefs: {
+        advancedDetail: 'engine and voice',
         intro:
           'What AI Help does in your meetings, before they even start. During a meeting, everything changes for that meeting only: the bell on its pill mutes it.',
         startTitle: 'When a meeting starts',
@@ -5778,6 +6622,11 @@ export const uiTextData = {
         answer: 'Answer',
         project: 'Question',
         reminder: 'Reminder',
+      },
+      history: {
+        label: 'What {name} said during the meeting',
+        status: 'What it said during the meeting',
+        dismissed: 'dismissed',
       },
       acts: {
         tag: 'Tag “{label}” set on the meeting.',
@@ -5997,14 +6846,14 @@ export const uiTextData = {
       pausedShort: 'Paused',
       endTitle: 'End the meeting?',
       endSubtitle: 'Choose what to keep.',
-      endSummarize: 'Summarize now',
+      endSummarize: 'Save and write the summary',
       endSummarizeHint: 'Recording stops and the summary is written.',
-      endSave: 'Save without a summary',
+      endSave: 'Save, write later',
       endSaveHint:
-        'The meeting is filed in the history with its notes and actions. The summary can wait.',
+        'The meeting is filed in “My meetings” with its notes and actions. The summary can wait.',
       endDelete: 'Delete the meeting',
       endDeleteHint: 'Nothing is kept.',
-      endCancel: 'Cancel',
+      endCancel: 'Continue the meeting',
     },
     meetingResume: {
       dock: 'Resume',
@@ -6022,11 +6871,21 @@ export const uiTextData = {
       // Options of THIS generation: two switch tiles, under the page meter.
       // The number of actions shows next to the title.
       optionsSection: 'Add to the summary',
+      tagSection: 'Tag',
+      tagHint: 'It sets who receives the summary and where it is filed.',
       actionsOption: 'Detected actions',
       actionsOptionHint: 'Listed in their own section',
       actionsOptionNone: 'No actions detected',
       infographicOption: 'Infographic',
       infographicOptionHint: 'An extra image of the meeting',
+      infographicKindLabel: 'Infographic type',
+      infographicKinds: {
+        layout: { label: 'Template', hint: 'Crisp and faithful: logo, figures, A4 page.' },
+        illustrated: {
+          label: 'Illustrated',
+          hint: 'Drawn by the AI: freer, with drawings.',
+        },
+      },
       cancel: 'Cancel',
       optional: 'optional',
     },
@@ -6057,6 +6916,31 @@ export const uiTextData = {
     // Meeting infographic: floating thumbnail on the Summary tab, generation
     // animation, full-screen viewer (ResumeOverlays).
     infographic: {
+      illustrated: {
+        pendingLabel: 'Illustration in progress…',
+        errorLabel: 'Illustration failed',
+        errorHint: 'The illustrated infographic could not be drawn. Try again.',
+        thumbAlt: 'Illustrated infographic of the meeting',
+        openAria: 'View the illustrated infographic full size',
+        title: 'Illustrated infographic',
+        download: 'Download the illustrated infographic',
+        regenerate: 'Redraw the illustrated infographic',
+        remove: 'Delete the illustrated infographic',
+        shortLabel: 'Illustrated',
+        regenerateShort: 'Redraw',
+        menuLabel: 'Illustrated infographic actions',
+        createInvite: 'Create an illustrated infographic',
+        createInviteHint:
+          'Have the AI draw this meeting’s infographic, from the report and the notes. Freer than the template one, and slower to come.',
+        removeConfirm:
+          'Delete the illustrated infographic of this meeting? The meeting, its report and the template infographic stay as they are.',
+        bandCompany: 'Company',
+        bandTag: 'Client or project',
+      },
+      createInviteLayout: 'Create a template infographic',
+      shortLabelLayout: 'Template',
+      illustratedDisabledError: 'The illustrated infographic is disabled by the administration.',
+      noSummaryError: 'Write the report first: the illustrated infographic draws on it.',
       pendingLabel: 'Infographic in progress…',
       errorLabel: 'Infographic failed',
       errorHint:
@@ -6071,6 +6955,9 @@ export const uiTextData = {
       shortLabel: 'Infographic',
       regenerateShort: 'Regenerate',
       removeShort: 'Delete',
+      menuLabel: 'Infographic actions',
+      view: 'View full size',
+      downloadShort: 'Download',
       createInvite: 'Create an infographic',
       createInviteHint:
         "Generate this meeting's infographic — icons, charts, your organisation's logo — from the transcription, actions and notes.",
@@ -6142,6 +7029,21 @@ export const uiTextData = {
         appLogoAlt: 'Application logo',
         tagLogoAlt: 'Client or project logo',
       },
+    },
+    tagQuick: {
+      ficheOf: 'Tag details: {tag}',
+      ficheTitle: 'Tag details',
+      close: 'Close tag details',
+      allTags: 'All my tags',
+      menuLabel: 'Tag “{tag}”',
+      rename: 'Rename',
+      context: 'What should the AI know?',
+      contextEmpty: 'Empty',
+      contextChars: '{n} chars',
+      seeMeetings: 'Show its conversations',
+      openFiche: 'Open details',
+      untag: 'Remove from this meeting',
+      editTag: 'Edit “{tag}”…',
     },
     tagsPanel: {
       title: 'My tags',
@@ -6305,7 +7207,7 @@ export const uiTextData = {
       create: 'Create the tag',
       moreColors: 'More choices: patterns and custom colour',
       preview: 'Preview',
-      previewHistory: 'In the history',
+      previewHistory: 'In “My meetings”',
       previewHeader: 'At the top of a conversation',
       previewMeeting: 'Your meeting',
       editableHint: 'Name, colour and shape can be changed at any time.',
@@ -6396,7 +7298,7 @@ export const uiTextData = {
     },
     modals: {
       deleteMeetingTitle: 'Delete the meeting?',
-      deleteFromHistoryBody: 'This meeting will be permanently removed from history.',
+      deleteFromHistoryBody: 'This meeting will be permanently removed from “My meetings”.',
       deleteCurrentBody: 'The current recording and transcription will be permanently deleted.',
       cancel: 'Cancel',
       confirmDelete: 'Delete',
@@ -6409,8 +7311,11 @@ export const uiTextData = {
         'Recording stopped before the meeting ended. The transcript, notes, actions and timer are kept. Resume where it stopped?',
       endInterrupted: 'End the meeting',
       resume: 'Resume',
+      autoResumeIn: 'Resuming automatically in {seconds} s.',
+      autoResumeCancel: 'Don’t resume automatically',
     },
     configActions: {
+      advancedDetail: 'file names',
       tabLabel: 'Actions',
       afterSummaryTitle: 'After the first summary',
       afterSummaryHint:
@@ -6669,21 +7574,31 @@ export const uiTextData = {
       contextPlaceholder:
         'E.g. I am Sales Manager at Acme. My meetings are often about B2B opportunities. My manager is…',
       groupAccount: 'My account',
+      groupKnowledge: 'What the AI knows',
+      groupDevice: 'This device',
+      advancedTitle: 'Advanced settings',
+      contextPageIntro:
+        'What the AI reads before it writes: your organization’s context, your own, and that of the meeting’s tag.',
+      orgContextTitle: 'My organization',
+      orgContextHint: 'Attached to every report, for every account.',
+      orgContextLock: 'Set by your administrator',
+      orgContextEmpty: 'Your administrator has not described the organization yet.',
+      contextMeTitle: 'Me',
+      tagContextsTitle: 'My tags',
+      tagContextsHint: 'A tag’s context is only sent with the meetings filed under it.',
+      tagContextSet: 'Context written · {n} characters',
+      tagContextNone: 'No context yet',
+      tagContextsEmpty: 'No tag yet: create one to describe a client or a project.',
+      tagContextsOpen: 'Open “My tags”',
       profileSection: 'My profile',
-      aiSection: 'AI preferences',
       aiHelpSection: 'AI Help',
       audioNav: 'Microphone and sound',
-      groupMeetings: 'My meetings',
       meetingSection: 'During the meeting',
       actionsSection: 'After the meeting',
-      aiElsewhere:
-        'Action detection and replaced words are set with everything that plays out in a meeting.',
-      aiElsewhereLink: 'Open “During the meeting”',
       usageSection: 'Usage & credits',
       actionMailSection: 'Email sending',
       actionStorageSection: 'Storing',
       groupLibrary: 'My library',
-      toolsSection: 'Tools',
       importSection: 'Import audio',
       importIntro:
         'Turn an existing recording into a summary: pick an audio file, MyBrief transcribes then summarises it like a meeting.',
@@ -6824,54 +7739,53 @@ export const uiTextData = {
         'config.profile.identity': 'name, first name, address, email, avatar, group, team',
         'config.profile.language': 'language, langue, french, français, english, translation',
         'config.profile.password': 'password, credentials, security, login',
-        'config.ai': 'artificial intelligence, ai, assistant, instructions, prompt',
-        'config.ai.context':
-          'context, job, role, position, company, about me, instructions, prompt',
-        'config.meeting.detection': 'actions, tasks, todo, to do, commitments, follow-ups, detect',
-        'config.meeting.detection.state': 'enable, disable, turn off, live detection',
-        'config.meeting.detection.what': 'sensitivity, keywords, triggers, strict, broad',
-        'config.meeting.detection.pace': 'frequency, pace, speed, interval, depth, cost',
-        'config.meeting.detection.test': 'try, test, sandbox, sample, simulation',
-        'config.meeting.corrections':
+        'config.context': 'context, job, role, position, company, about me, instructions, prompt',
+        'config.context.org': 'organization, company, acronyms, house vocabulary',
+        'config.context.me': 'me, job, role, about me, prompt, instructions',
+        'config.context.tags': 'tag context, project, client, folder, stakeholders',
+        'config.detection': 'actions, tasks, todo, to do, commitments, follow-ups, detect',
+        'config.detection.state': 'enable, disable, turn off, live detection',
+        'config.detection.what': 'sensitivity, keywords, triggers, strict, broad',
+        'config.detection.pace': 'frequency, pace, speed, interval, depth, cost',
+        'config.detection.test': 'try, test, sandbox, sample, simulation',
+        'config.corrections':
           'corrections, replace, replacement, spelling, mistranscribed words, proper names, dictionary',
-        'config.meeting.corrections.learn': 'notes, learn, remember, keep, automatic',
-        'config.meeting.corrections.list': 'list, spelling, misspelled name, acronym, fix',
-        'config.ai.aiHelp': 'meeting assistant, orb, bell, sounds, voice, startup, default',
-        'config.meeting': 'in a meeting, during the meeting, live, recording, transcription',
-        'config.meeting.aiHelp': 'meeting assistant, orb, bell, sounds, voice, startup, default',
-        'config.meeting.aiHelp.start': 'turn on, turn off, startup, domains, default',
-        'config.meeting.aiHelp.sounds':
+        'config.corrections.learn': 'notes, learn, remember, keep, automatic',
+        'config.corrections.list': 'list, spelling, misspelled name, acronym, fix',
+        'config.aiHelp': 'meeting assistant, orb, bell, sounds, voice, startup, default',
+        'config.aiHelp.start': 'turn on, turn off, startup, domains, default',
+        'config.aiHelp.sounds':
           'sound, bell, chime, beep, notifications, mute, silence, timer, countdown, melody',
-        'config.meeting.aiHelp.voice':
+        'config.aiHelp.voice':
           'voice, read aloud, text to speech, speech synthesis, speak, tts, openai, mistral',
-        'config.meeting.audio': 'audio, sound, mic, microphone, headset, audio input, device',
-        'config.meeting.audio.mic': 'mic, microphone, headset, input, device',
-        'config.meeting.audio.system':
+        'config.audio': 'audio, sound, mic, microphone, headset, audio input, device',
+        'config.audio.mic': 'mic, microphone, headset, input, device',
+        'config.audio.system':
           'video call, computer sound, speaker, blackhole, vb-cable, stereo mix, firefox, safari, teams, zoom, meet',
-        'config.actions': 'actions, after meeting, send, share, export, minutes',
-        'config.actions.mail': 'mail, email, e-mail, send, recipients, subject',
-        'config.actions.mail.send': 'mail, email, recipients, subject, copy, cc',
-        'config.actions.mail.tagRecipients': 'tags, recipients per tag, mailing list',
-        'config.actions.mail.filename':
-          'file name, naming, rename, attachment, pdf, docx, download',
-        'config.actions.mail.afterSummary': 'window, what next, offer, popup, after the summary',
-        'config.actions.storage':
+        'config.action-mail': 'mail, email, e-mail, send, recipients, subject',
+        'config.action-mail.send': 'mail, email, recipients, subject, copy, cc',
+        'config.action-mail.tagRecipients': 'tags, recipients per tag, mailing list',
+        'config.action-mail.filename': 'file name, naming, rename, attachment, pdf, docx, download',
+        'config.action-mail.afterSummary': 'window, what next, offer, popup, after the summary',
+        'config.action-storage':
           'store, upload, drive, onedrive, sharepoint, folder, file, save, archive',
-        'config.actions.storage.folder':
+        'config.action-storage.folder':
           'folder, drive, onedrive, sharepoint, library, confirmation, subfolder',
-        'config.actions.storage.tagFolders': 'folder per tag, tags, subfolder, filing',
-        'config.actions.mybrain': 'mybrain, brain, knowledge base, team',
-        'config.actions.mybrain.send': 'mybrain, brain, share, send my meetings',
-        'config.actions.mybrain.recent': 'mybrain, sent meetings, failure, retry',
+        'config.action-storage.tagFolders': 'folder per tag, tags, subfolder, filing',
+        'config.action-mybrain': 'mybrain, brain, knowledge base, team',
+        'config.action-mybrain.send': 'mybrain, brain, share, send my meetings',
+        'config.action-mybrain.recent': 'mybrain, sent meetings, failure, retry',
+        'config.mcp': 'mcp, mia, claude, chatgpt, assistant, ai, connector, api, token',
+        'config.mcp.create': 'token, key, create, new, connect an assistant',
+        'config.mcp.tokens': 'tokens, revoke, delete, access, assistants, oauth, connect',
         'config.mail':
           'google, microsoft, gmail, outlook, office 365, linked account, connection, authorization, oauth',
         'config.usage': 'statistics, stats, consumption, quota, credit, minutes, time left',
         'config.templates': 'templates, format, layout, minutes, summary, structure',
         'config.tags': 'labels, folders, categories, colors, organize, clients, projects',
-        'config.tools': 'tools, utilities, import, extension',
-        'config.tools.import':
+        'config.import':
           'audio file, mp3, m4a, wav, upload, existing recording, voice recorder, dictaphone',
-        'config.tools.extension': 'chrome, browser, extension, keyboard shortcut, edge, brave',
+        'config.extension': 'chrome, browser, extension, keyboard shortcut, edge, brave',
         'config.help': 'help, documentation, docs, guide, manual, tutorial, faq',
         'config.feedback': 'bug, issue, problem, idea, suggestion, report, feedback, support',
         'admin.dashboard': 'home, dashboard, diagnostics, alerts, activity',
@@ -6881,12 +7795,20 @@ export const uiTextData = {
           'groups, teams, members, quota, minutes per month, rights, infographics, ai help',
         'admin.ai': 'api keys, api key, token, providers, openai, mistral, speechmatics',
         'admin.ai.openai': 'api key, gpt, chatgpt',
-        'admin.ai-models': 'models, llm, gpt, transcription, writing, summary, price, cost',
-        'admin.ai-models.summary': 'summary model, minutes, writing, gpt, llm',
-        'admin.ai-models.transcription':
+        'admin.transcription':
+          'transcription model, models, llm, speech recognition, speech to text, real time, price, cost',
+        'admin.transcription.model':
           'transcription model, speech recognition, speech to text, real time',
-        'admin.ai-models.infographic': 'image, drawing, visual, illustration, graphic style',
-        'admin.templates': 'templates, layouts, minutes formats, default templates, organization',
+        'admin.summary':
+          'models, llm, gpt, writing, summary, minutes, templates, layouts, price, cost',
+        'admin.summary.model': 'summary model, minutes, writing, gpt, llm',
+        'admin.summary.templates':
+          'templates, layouts, minutes formats, default templates, organization',
+        'admin.infographic': 'infographic, image, drawing, visual, illustration, templates',
+        'admin.infographic.toggle': 'image, drawing, visual, illustration, graphic style',
+        'admin.infographic.engine':
+          'rendering engine, image model, gpt image, illustrated, drawing',
+        'admin.groups.credits': 'time credit, quota, remaining minutes, used up, tracking',
         'admin.actions': 'buttons, send, store, download, after meeting, smtp, relay',
         'admin.actions.email': 'mail, smtp, relay, maximum recipients, subject, third parties',
         'admin.actions.storage': 'drive, onedrive, sharepoint, target folder, upload',
@@ -6901,7 +7823,11 @@ export const uiTextData = {
         'admin.mybrain': 'mybrain, brain, knowledge base, key, connection',
         'admin.mybrain.connection': 'address, url, api key, test connection',
         'admin.mybrain.policy': 'sending meetings, mandatory, enforced, optional',
-        'admin.credits': 'credit, quota, minutes, time, exhausted, per account',
+        'admin.mcp': 'mcp, mia, claude, chatgpt, assistant, ai, connector, api, server',
+        'admin.mcp.service': 'open, close, enable, disable, address, url',
+        'admin.mcp.exposure': 'transcripts, summaries, privacy, tools',
+        'admin.mcp.lifetime': 'lifetime, expiry, validity, tokens',
+        'admin.mcp.tokens': 'token, tokens, revoke, access, assistants, oauth',
         'admin.stats':
           'statistics, consumption, costs, spending, budget, pdf report, export, prices, usage',
         'admin.company': 'company, vocabulary, glossary, jargon, acronyms, corrections',
@@ -6920,20 +7846,72 @@ export const uiTextData = {
       },
     },
     home: {
-      greeting: 'Welcome',
-      greetingNamed: 'Welcome {name}',
-      subtitle: 'Start a new meeting or browse your history.',
+      greeting: 'Hello',
+      greetingNamed: 'Hello {name}',
+      start: 'Start',
+      startAria: 'Start a meeting',
+      starting: 'Opening the microphone…',
+      modeLabel: 'Meeting type',
+      inPerson: 'In person',
+      visio: 'Video call',
+      inPersonHint: 'This device’s microphone listens to the room.',
+      visioHint: 'The call’s sound is captured: MyBrief also hears remote participants.',
+      options: 'Meeting options',
+      consent: 'Every participant must agree to the recording.',
+    },
+    prep: {
+      title: 'Before you start',
+      sub: 'Nothing is required: everything can also be set during the meeting.',
+      tag: 'Tag',
+      tagHint: 'It sets the recipients and the folder of the summary.',
+      mic: 'Microphone',
+      micDefault: 'Default microphone',
+      micAllow: 'Allow the microphone to choose',
+      ai: 'Alfred',
+      aiHint: 'It points out contradictions, ideas and oversights during the meeting.',
+      more: 'More settings',
+      close: 'Close',
+      start: 'Start',
+    },
+    library: {
+      searchLabel: 'Search a meeting',
+      searchPlaceholder: 'Search',
+      searching: 'Searching transcripts…',
+      searchFailed: 'Searching transcripts failed: only titles and tags are searched.',
+      state: {
+        draft: 'To write',
+      },
+      tags: 'Tags',
+      tagsLabel: 'Filter by tag: {tag}',
+      allTags: 'All tags',
+      untagged: 'No tag',
+      noTitle: 'Untitled meeting',
+      loading: 'Loading your meetings…',
+      empty: 'No meetings yet.',
+      noMatch: 'No meeting matches.',
+      showAll: 'Show all',
+      inTranscript: 'In the transcript',
+      inSummary: 'In the summary',
+      live: 'Live',
+    },
+    meetingHead: {
+      actions: 'Actions',
+      notes: 'Notes',
+      foldDrawer: 'Collapse',
+      participants: 'Participants',
+      minutes: '{m} min',
+      hours: '{h} h {mm}',
     },
     welcome: {
       title: 'Welcome to MyBrief',
       betaTag: 'Beta version',
       tagline: 'You talk. MyBrief writes the summary.',
       steps: [
-        { title: 'Start', text: '“{start}”, at the bottom of the screen' },
+        { title: 'Start', text: '“{start}”, in the middle of the home screen' },
         { title: 'Talk', text: 'Your words appear live' },
         { title: 'Summarize', text: 'A summary ready to share' },
       ],
-      visio: 'On a video call? Pick “{visio}” when you start.',
+      visio: 'On a video call? Pick “{visio}” under “Start”.',
       createdBy: 'Created by',
       getStarted: 'Get started',
     },
@@ -6947,12 +7925,15 @@ export const uiTextData = {
         'Video call: share the meeting’s tab — or “Entire screen” for the Teams or Zoom app — with the audio box ticked.',
       visioHintDevice: 'Video call: myBrief also records the computer’s sound, through “{device}”.',
       cancel: 'Cancel',
+      shareTitle: 'Share the call',
+      shareButton: 'Choose the call’s tab',
+      micOnly: 'Microphone only',
     },
     browserAudioNotice: {
       title: 'Partially compatible browser',
       lead: 'Firefox and Safari cannot share the sound of a video call or an app: here, myBrief only records your microphone.',
       detail:
-        'To also record the other side, open myBrief in Google Chrome or Microsoft Edge, or install a virtual audio device and choose it in Settings → During the meeting → Microphone and sound.',
+        'To also record the other side, open myBrief in Google Chrome or Microsoft Edge, or install a virtual audio device and choose it in Settings → Microphone and sound.',
       note: 'The microphone works normally.',
       configure: 'Set up computer sound',
       ack: 'Got it',
@@ -7001,7 +7982,7 @@ export const uiTextData = {
       actionTestTooManyMinutes: 'Too many tests in a short time. Try again in {minutes} min.',
       actionTestTooManySeconds: 'Too many tests in a short time. Try again in {seconds} s.',
       actionTestError: 'The test failed: {reason}',
-      meetingSaved: 'Meeting saved to your history.',
+      meetingSaved: 'Meeting saved to “My meetings”.',
     },
     documentBar: {
       tabsLabel: 'Meeting documents',
@@ -7092,7 +8073,7 @@ export const uiTextData = {
       running: 'In progress: {steps}…',
       tagApplied: 'Meeting filed under "{tag}".',
       tagFailed: 'The tag could not be set: nothing was sent, try again from "Share".',
-      offerOff: 'This window will no longer open. Turn it back on in Settings → After the meeting.',
+      offerOff: 'This window will no longer open. Turn it back on in Settings → Email sending.',
     },
     aiNotice: {
       creditTitle: 'AI credit exhausted',

@@ -134,7 +134,7 @@ describe('PostActions — le mini-menu', () => {
     expect(to).toBe('dupont@exemple.fr,chef@exemple.fr');
     const params = new URLSearchParams(query.replace(/\+/g, '%2B'));
     expect(params.get('subject')).toBe('Résumé — Point client Dupont');
-    expect(params.get('body')).toBe('Compte rendu\r\n\r\n• Devis à envoyer');
+    expect(params.get('body')).toBe('COMPTE RENDU\r\n\r\n• Devis à envoyer');
     // Le menu se referme dès le choix.
     expect(screen.queryByRole('menu')).toBeNull();
   });

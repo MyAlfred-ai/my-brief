@@ -158,3 +158,19 @@ describe('TagPicker — créer', () => {
     expect(screen.getByText('Aucun tag ne correspond.')).toBeTruthy();
   });
 });
+
+describe('TagPicker — la fiche d’un tag, depuis la liste', () => {
+  it('l’icône d’une ligne ouvre la fiche de CE tag, sans le poser', async () => {
+    const onPick = vi.fn();
+    const onFiche = vi.fn();
+    render(TagPicker, { onPick, onFiche });
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Fiche du tag « Projet Atlas »' }));
+    expect(onFiche).toHaveBeenCalledWith('t-atlas');
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('sans `onFiche`, pas d’icône', () => {
+    render(TagPicker, { onPick: vi.fn() });
+    expect(screen.queryByRole('menuitem', { name: /^Fiche du tag/ })).toBeNull();
+  });
+});

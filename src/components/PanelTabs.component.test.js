@@ -133,6 +133,26 @@ describe('PanelTabs — pastilles de configuration', () => {
     expect(screen.getAllByRole('menuitemradio')).toHaveLength(3);
   });
 
+  it('rubriques de l’administration : l’icône sur la rubrique, ses pages sous un trait', async () => {
+    const tabs = [
+      { id: 'dashboard', label: 'Tableau de bord', icon: Icon },
+      { id: 'users', label: 'Comptes', icon: Icon, group: 'Les personnes', groupIcon: Icon },
+      { id: 'groups', label: 'Groupes', icon: Icon, group: 'Les personnes', groupIcon: Icon },
+    ];
+    render(PanelTabs, { props: { tabs, active: 'users', ariaLabel: 'Sections' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Sections' }));
+
+    const rubric = document.querySelector('.pt-dd-rubric');
+    expect(rubric.textContent.trim()).toBe('Les personnes');
+    expect(rubric.querySelector('svg')).toBeTruthy();
+    // Une page de rubrique n'a plus d'icône à elle ; le tableau de bord, seul, garde la sienne.
+    const item = (name) => screen.getByRole('menuitemradio', { name: new RegExp(name) });
+    expect(item('Comptes').classList.contains('pt-dd-item-sub')).toBe(true);
+    expect(item('Comptes').querySelector('.pt-dd-icon')).toBeNull();
+    expect(item('Tableau de bord').classList.contains('pt-dd-item-sub')).toBe(false);
+    expect(item('Tableau de bord').querySelector('.pt-dd-icon')).toBeTruthy();
+  });
+
   it('un GESTE (« Se déconnecter ») remonte son identifiant et n’est jamais la section affichée', async () => {
     const onSelect = vi.fn();
     const onAction = vi.fn();

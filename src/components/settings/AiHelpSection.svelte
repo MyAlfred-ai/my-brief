@@ -47,6 +47,7 @@
     stopSpeaking,
   } from '../../lib/aiHelp/voice.js';
   import SettingsCard from '../ui/SettingsCard.svelte';
+  import AdvancedFold from '../ui/AdvancedFold.svelte';
   import ToggleSwitch from '../ui/ToggleSwitch.svelte';
   import AiIcon from '../aiHelp/AiIcon.svelte';
   import IconCheck from '~icons/solar/check-circle-linear';
@@ -286,89 +287,100 @@
           </div>
         </fieldset>
 
-        <fieldset class="ah-field ah-fieldset">
-          <legend class="ah-label">{P.engineLabel}</legend>
-          {#if engineGone}
-            <p class="ah-warn" role="alert">{P.engineGone}</p>
-          {/if}
-          {#each engines as entry (entry.id)}
-            <label class="ah-choice" class:ah-choice-on={draft.voice.provider === entry.id}>
-              <input
-                type="radio"
-                name="ah-engine"
-                value={entry.id}
-                checked={draft.voice.provider === entry.id}
-                on:change={() => chooseEngine(entry.id)}
-              />
-              <span>
-                <strong>{P.engines[entry.id].label}</strong>
-                <em>{P.engines[entry.id].hint}</em>
-              </span>
-            </label>
-          {/each}
-          {#if providers === null}
-            <p class="ah-hint">{P.enginesChecking}</p>
-          {:else}
-            <p class="ah-hint">{P.enginesNote}</p>
-          {/if}
-          {#if !browserSpeechSupported()}
-            <p class="ah-hint">{P.noBrowserVoice}</p>
-          {/if}
-        </fieldset>
+        <!-- Le moteur et la voix : choisis une fois. Repliés, mais montés
+             (ui/AdvancedFold) — « Écouter », lui, reste sous la main. Un
+             moteur disparu ouvre le repli : son alerte ne peut pas rester cachée. -->
+        <AdvancedFold
+          label={$uiText.config.advancedTitle}
+          detail={P.advancedDetail}
+          open={!!engineGone}
+        >
+          <fieldset class="ah-field ah-fieldset">
+            <legend class="ah-label">{P.engineLabel}</legend>
+            {#if engineGone}
+              <p class="ah-warn" role="alert">{P.engineGone}</p>
+            {/if}
+            {#each engines as entry (entry.id)}
+              <label class="ah-choice" class:ah-choice-on={draft.voice.provider === entry.id}>
+                <input
+                  type="radio"
+                  name="ah-engine"
+                  value={entry.id}
+                  checked={draft.voice.provider === entry.id}
+                  on:change={() => chooseEngine(entry.id)}
+                />
+                <span>
+                  <strong>{P.engines[entry.id].label}</strong>
+                  <em>{P.engines[entry.id].hint}</em>
+                </span>
+              </label>
+            {/each}
+            {#if providers === null}
+              <p class="ah-hint">{P.enginesChecking}</p>
+            {:else}
+              <p class="ah-hint">{P.enginesNote}</p>
+            {/if}
+            {#if !browserSpeechSupported()}
+              <p class="ah-hint">{P.noBrowserVoice}</p>
+            {/if}
+          </fieldset>
 
-        {#if engine}
-          <div class="ah-selects">
-            {#if models.length > 1}
+          {#if engine}
+            <div class="ah-selects">
+              {#if models.length > 1}
+                <div class="ah-field">
+                  <label class="ah-label" for="ah-model">{P.modelLabel}</label>
+                  <select
+                    id="ah-model"
+                    class="ah-input"
+                    value={draft.voice.model}
+                    on:change={(event) => chooseModel(event.currentTarget.value)}
+                  >
+                    {#each models as entry (entry.id)}
+                      <option value={entry.id}>{entry.id}</option>
+                    {/each}
+                  </select>
+                </div>
+              {/if}
               <div class="ah-field">
-                <label class="ah-label" for="ah-model">{P.modelLabel}</label>
+                <label class="ah-label" for="ah-voice-name">{P.voiceLabel}</label>
                 <select
-                  id="ah-model"
+                  id="ah-voice-name"
                   class="ah-input"
-                  value={draft.voice.model}
-                  on:change={(event) => chooseModel(event.currentTarget.value)}
+                  bind:value={draft.voice.voice}
+                  on:change={() => (sampleState = '')}
                 >
-                  {#each models as entry (entry.id)}
-                    <option value={entry.id}>{entry.id}</option>
-                  {/each}
+                  {#if draft.voice.provider === 'browser'}
+                    <option value="">{P.voiceDefault}</option>
+                    {#each sameLanguage as voice (voice.id)}
+                      <option value={voice.id}>{voice.label}</option>
+                    {/each}
+                    {#if otherLanguages.length}
+                      <optgroup label={P.otherLanguages}>
+                        {#each otherLanguages as voice (voice.id)}
+                          <option value={voice.id}>{voice.label} — {voice.lang}</option>
+                        {/each}
+                      </optgroup>
+                    {/if}
+                  {:else}
+                    {#each providerVoices as voice (voice.id)}
+                      <option value={voice.id}
+                        >{voice.label}{voice.languages?.length
+                          ? ` — ${voice.languages.join(', ')}`
+                          : ''}</option
+                      >
+                    {/each}
+                  {/if}
                 </select>
               </div>
-            {/if}
-            <div class="ah-field">
-              <label class="ah-label" for="ah-voice-name">{P.voiceLabel}</label>
-              <select
-                id="ah-voice-name"
-                class="ah-input"
-                bind:value={draft.voice.voice}
-                on:change={() => (sampleState = '')}
-              >
-                {#if draft.voice.provider === 'browser'}
-                  <option value="">{P.voiceDefault}</option>
-                  {#each sameLanguage as voice (voice.id)}
-                    <option value={voice.id}>{voice.label}</option>
-                  {/each}
-                  {#if otherLanguages.length}
-                    <optgroup label={P.otherLanguages}>
-                      {#each otherLanguages as voice (voice.id)}
-                        <option value={voice.id}>{voice.label} — {voice.lang}</option>
-                      {/each}
-                    </optgroup>
-                  {/if}
-                {:else}
-                  {#each providerVoices as voice (voice.id)}
-                    <option value={voice.id}
-                      >{voice.label}{voice.languages?.length
-                        ? ` — ${voice.languages.join(', ')}`
-                        : ''}</option
-                    >
-                  {/each}
-                {/if}
-              </select>
             </div>
-          </div>
-          {#if retiresAt}
-            <p class="ah-hint">{fill(P.engineRetires, { date: retiresAt })}</p>
+            {#if retiresAt}
+              <p class="ah-hint">{fill(P.engineRetires, { date: retiresAt })}</p>
+            {/if}
           {/if}
+        </AdvancedFold>
 
+        {#if engine}
           <div class="ah-test">
             <button
               type="button"

@@ -96,7 +96,8 @@ function applySmtpPolicy(ctx, user) {
  *   log?: {warn: Function, info: Function}}} params
  * @returns {Promise<{ok: true, via: 'gmail'|'microsoft'|'smtp', from: string,
  *   recipients: {to: string[], cc: string[]}, recipientsSource: string,
- *   subject: string, subjectSource: string, degraded: string|null}
+ *   tagId: string|null, subject: string, subjectSource: string,
+ *   degraded: string|null}
  *   | {error: string, status: number, extra?: object}>}
  */
 export async function executeEmail(
@@ -163,6 +164,7 @@ export async function executeEmail(
         from: connection.account,
         recipients: { to, cc },
         recipientsSource: ctx.recipients.source,
+        tagId: ctx.tag?.id || null,
         subject: message.subject,
         subjectSource: ctx.subject.source,
         degraded: null,
@@ -209,6 +211,7 @@ export async function executeEmail(
     from: '',
     recipients: { to: smtp.to, cc: smtp.cc },
     recipientsSource: ctx.recipients.source,
+    tagId: ctx.tag?.id || null,
     subject: message.subject,
     subjectSource: ctx.subject.source,
     degraded: smtp.degraded,
@@ -228,7 +231,8 @@ export async function executeEmail(
  *   file: {filename: string, content: Buffer, contentType: string},
  *   log?: {warn: Function, info: Function}}} params
  * @returns {Promise<{ok: true, provider: string, folderPath: string,
- *   folderSource: string, filename: string, cacheUsed: boolean}
+ *   folderSource: string, driveName: string, tagId: string|null,
+ *   filename: string, cacheUsed: boolean}
  *   | {error: string, status: number, extra?: object}>}
  */
 export async function executeStore(
@@ -291,6 +295,9 @@ export async function executeStore(
     return {
       ok: true,
       ...plan,
+      // Hors du plan : l'écran d'approbation n'en a pas l'usage, le témoin
+      // d'envoi si (lib/actions/delivery.js).
+      tagId: ctx.tag?.id || null,
       // Ce qui a RÉELLEMENT été écrit, pas ce qui était demandé : les deux
       // diffèrent quand la destination est la racine d'un Drive partagé et que
       // le dossier intégré s'applique. `folder` (issu du plan) suit, sinon la

@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-**Administration → Organisation → Authentification**, carte **Domaines autorisés**, sous la page de
+**Administration → Les personnes → Connexion**, carte **Domaines autorisés**, sous la page de
 connexion. Son en-tête compte les domaines de la liste ; l'ⓘ rappelle la règle.
 
 ## Comment ça marche

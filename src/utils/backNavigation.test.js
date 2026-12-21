@@ -55,6 +55,16 @@ describe('resolveBackAction — quoi fermer', () => {
     expect(decide().action).toBe('click');
   });
 
+  it('le tiroir des actions et des notes : son « Fermer », après les fenêtres et menus', () => {
+    document.body.innerHTML =
+      '<aside class="mdw"><button class="mdw-close" id="close"></button></aside>';
+    expect(decide().target.id).toBe('close');
+    // Une fenêtre ouverte depuis la réunion passe avant le tiroir.
+    document.body.innerHTML =
+      '<aside class="mdw"><button class="mdw-close"></button></aside><div class="delete-modal-backdrop"></div>';
+    expect(decide().target.className).toBe('delete-modal-backdrop');
+  });
+
   it('un menu du tiroir passe avant le tiroir, malgré l’ordre du DOM', () => {
     document.body.innerHTML = '<div class="ctx-menu"></div><div class="sidebar-backdrop"></div>';
     expect(decide()).toEqual({ action: 'outside' });

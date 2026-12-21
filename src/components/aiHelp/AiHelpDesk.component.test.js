@@ -4,7 +4,9 @@
  * Ce qui compte ici : on y trouve le fil, quelques exemples et un champ, rien
  * d'autre ; les échanges s'empilent vers le bas, la question au-dessus de sa
  * réponse ; une question posée ici y reçoit sa réponse sans refermer le
- * pupitre ; et les réglages restent à un geste, derrière l'icône.
+ * pupitre. Autour du fil, ce qui se touchait mal dans la pastille du dock est
+ * ici en toutes lettres : un interrupteur dans l'en-tête, trois onglets nommés
+ * (Conversation, Ordre du jour, Réglages), des réglages en lignes entières.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
@@ -13,7 +15,8 @@ import { get } from 'svelte/store';
 
 vi.mock('../../services/aiHelpApi.js', () => ({
   fetchAiHelp: vi.fn(),
-  saveAiHelpSession: vi.fn(async () => ({ ok: true, status: 200, data: {} })),
+  // Le serveur ne répond pas : l'écran garde ce que le geste vient de poser.
+  saveAiHelpSession: vi.fn(async () => ({ ok: false, status: 503, data: { error: 'down' } })),
   watchAiHelp: vi.fn(),
   askAiHelp: vi.fn(),
   saveAiHelpItemState: vi.fn(async () => ({ ok: true, status: 200, data: {} })),
@@ -43,7 +46,7 @@ const ALL = { project: true, qa: true, agenda: true, ideas: true };
 const id = (char) => char.repeat(32);
 
 /** Une réunion en cours, Aide IA allumée, avec ce qu'elle a déjà dit. */
-function meeting(items = [], over = {}) {
+function meeting(items = [], over = {}, props = {}) {
   store.aiHelp.update((s) => ({
     ...s,
     loaded: true,
@@ -60,12 +63,14 @@ function meeting(items = [], over = {}) {
     ...over,
   }));
   store.aiHelpDeskOpen.set(true);
-  return render(AiHelpDesk);
+  return render(AiHelpDesk, props);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   store.aiHelpDeskOpen.set(false);
+  store.aiHelpDeskView.set('chat');
+  store.aiHelpSize.set(0);
 });
 
 describe('AiHelpDesk — une conversation', () => {
@@ -76,9 +81,9 @@ describe('AiHelpDesk — une conversation', () => {
       expect(screen.getByRole('button', { name: example })).toBeTruthy();
     }
     expect(screen.getByRole('textbox')).toBeTruthy();
-    // Ni interrupteur, ni domaines, ni ordre du jour : ils sont derrière l'icône.
-    expect(screen.queryByRole('switch')).toBeNull();
+    // Ni domaines, ni ordre du jour dans la conversation : ils ont leur onglet.
     expect(screen.queryByText(t.domains.project.title)).toBeNull();
+    expect(screen.queryByRole('textbox', { name: t.agendaAddLabel })).toBeNull();
   });
 
   it('questions-réponses coupées : plus d’exemples, mais le champ reste — pour un geste', async () => {
@@ -196,20 +201,132 @@ describe('AiHelpDesk — une conversation', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
   });
 
-  it('les réglages sont derrière l’icône, à un geste', async () => {
+  it('éteinte : le panneau le dit, sans onglets ni champ, et un geste la rallume', async () => {
+    meeting([], { enabled: false });
+    expect(screen.getByText(t.offTitle)).toBeTruthy();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: t.turnOn }));
+    expect(get(store.aiHelp).enabled).toBe(true);
+  });
+});
+
+describe('AiHelpDesk — l’en-tête', () => {
+  it('son prénom, ce qu’elle fait, et UN interrupteur pour l’éteindre', async () => {
     meeting();
-    await userEvent.click(screen.getByRole('button', { name: t.settings }));
-    expect(screen.getByRole('switch')).toBeTruthy();
-    expect(screen.getByText(t.domains.project.title)).toBeTruthy();
+    expect(screen.getByText(t.statusListening.replace('{name}', 'Alfred'))).toBeTruthy();
+    const power = screen.getByRole('switch', { name: t.setupSwitch });
+    expect(power.getAttribute('aria-checked')).toBe('true');
+    await userEvent.click(power);
+    expect(get(store.aiHelp).enabled).toBe(false);
+    expect(screen.getByText(t.setupOff)).toBeTruthy();
+  });
+
+  it('une fonction coupée se lit dans l’en-tête, sans ouvrir les réglages', () => {
+    meeting([], { domains: { ...ALL, ideas: false } });
+    expect(screen.getByText(t.statusCutOne)).toBeTruthy();
+  });
+
+  it('plusieurs fonctions coupées : leur nombre ; une fonction sans droit ne compte pas', () => {
+    meeting([], {
+      allowed: { ...ALL, project: false },
+      domains: { project: false, qa: true, agenda: false, ideas: false },
+    });
+    expect(screen.getByText(t.statusCutMany.replace('{count}', '2'))).toBeTruthy();
+  });
+
+  it('en fenêtre : « Fermer » ferme tout', async () => {
+    meeting();
+    await userEvent.click(screen.getByRole('button', { name: t.close }));
+    expect(get(store.aiHelpDeskOpen)).toBe(false);
+  });
+
+  it('dans la zone de la réunion : « Replier » rend la main à qui l’a montée', async () => {
+    const onFold = vi.fn();
+    meeting([], {}, { embedded: true, onFold });
+    expect(screen.queryByRole('button', { name: t.close })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: t.fold }));
+    expect(onFold).toHaveBeenCalledTimes(1);
+    // Replier n'est pas ranger : la conversation n'a rien écarté.
+    expect(get(store.aiHelpDeskOpen)).toBe(true);
+  });
+});
+
+describe('AiHelpDesk — trois onglets nommés', () => {
+  it('Conversation, Ordre du jour, Réglages — la conversation d’abord', () => {
+    meeting();
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent.trim());
+    expect(tabs).toEqual([t.tabs.chat, t.tabs.agenda, t.tabs.settings]);
+    expect(screen.getByRole('tab', { name: t.tabs.chat }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+  });
+
+  it('sans droit à l’ordre du jour : pas d’onglet pour lui', () => {
+    meeting([], { allowed: { ...ALL, agenda: false } });
+    expect(screen.queryByRole('tab', { name: t.tabs.agenda })).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+  });
+
+  it('« Ordre du jour » : les points, et un champ pour en ajouter', async () => {
+    meeting([], {
+      agendaState: [
+        { label: 'Budget', state: 'done' },
+        { label: 'Planning', state: 'todo' },
+      ],
+    });
+    await userEvent.click(screen.getByRole('tab', { name: t.tabs.agenda }));
+    expect(screen.getByText('Budget')).toBeTruthy();
+    expect(screen.getByText('Planning')).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: t.agendaAddLabel })).toBeTruthy();
     expect(
       screen.queryByRole('textbox', { name: t.askLabel.replace('{name}', 'Alfred') }),
     ).toBeNull();
   });
 
-  it('éteinte : le fil le dit, et un geste la rallume', () => {
-    meeting([], { enabled: false });
-    expect(screen.getByText(t.setupOff)).toBeTruthy();
-    expect(screen.getByRole('switch')).toBeTruthy();
-    expect(screen.queryByRole('textbox')).toBeNull();
+  it('« Ordre du jour », suivi coupé : il le dit, et où le rallumer', async () => {
+    meeting([], { domains: { ...ALL, agenda: false } });
+    await userEvent.click(screen.getByRole('tab', { name: t.tabs.agenda }));
+    expect(screen.getByText(t.agendaOff)).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: t.agendaAddLabel })).toBeNull();
+  });
+
+  it('« Réglages » : chaque fonction est une ligne qu’on bascule, avec ce qu’elle fait', async () => {
+    meeting();
+    await userEvent.click(screen.getByRole('tab', { name: t.tabs.settings }));
+    const ideas = screen.getByRole('button', { name: new RegExp(t.domains.ideas.title) });
+    expect(ideas.getAttribute('aria-pressed')).toBe('true');
+    expect(ideas.textContent).toContain(t.domains.ideas.hint.replaceAll('{name}', 'Alfred'));
+    await userEvent.click(ideas);
+    expect(get(store.aiHelp).domains.ideas).toBe(false);
+    // L'interrupteur général n'y est pas répété : il est dans l'en-tête.
+    expect(screen.getAllByRole('switch', { name: t.setupSwitch })).toHaveLength(1);
+  });
+
+  it('« Réglages » : le son se coupe d’une ligne, pour cette réunion', async () => {
+    meeting([], { sound: true });
+    await userEvent.click(screen.getByRole('tab', { name: t.tabs.settings }));
+    const sound = screen.getByRole('switch', { name: new RegExp(t.soundTitle) });
+    expect(sound.getAttribute('aria-checked')).toBe('true');
+    await userEvent.click(sound);
+    expect(get(store.aiHelp).sound).toBe(false);
+    expect(sound.getAttribute('aria-checked')).toBe('false');
+    expect(sound.textContent).toContain(t.soundOffHint);
+  });
+
+  it('« Réglages » : la taille du texte se choisit par son nom', async () => {
+    meeting();
+    await userEvent.click(screen.getByRole('tab', { name: t.tabs.settings }));
+    const sizes = screen.getAllByRole('radio');
+    expect(sizes.map((size) => size.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(t.sizes[2]) }));
+    expect(get(store.aiHelpSize)).toBe(2);
+    expect(
+      screen.getByRole('radio', { name: new RegExp(t.sizes[2]) }).getAttribute('aria-checked'),
+    ).toBe('true');
   });
 });

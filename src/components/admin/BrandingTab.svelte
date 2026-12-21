@@ -1,8 +1,9 @@
 <script>
   /**
-   * Rubrique « Organisation » de l'administration, en DEUX PAGES pour UN
-   * composant (`view`) : « Entreprise » (les mots de l'organisation) et
-   * « Marque & apparence » (logo, phrase, couleurs). Elles se sont séparées
+   * Groupe « L'organisation » de l'administration, en DEUX PAGES pour UN
+   * composant (`view`) : « Vocabulaire et corrections » (`company`, les mots
+   * de l'organisation) et « Identité » (`look` : logos, phrase, couleurs).
+   * Elles se sont séparées
    * parce qu'on ne vient pas chercher la même chose : l'une change les comptes
    * rendus de tout le monde, l'autre le cadre. Le composant reste un seul :
    * même chargement, même barre d'enregistrement, même règle « on n'envoie que
@@ -38,12 +39,11 @@
    * porter ce qu'il vient d'écrire. Même chose pour les corrections : sa
    * prochaine phrase transcrite les applique déjà.
    *
-   * TABLEAU DE BORD REPLIÉ (2026-10-28), comme l'onglet IA : deux groupes de
-   * tuiles — les mots de l'organisation (vocabulaire, corrections), l'
-   * apparence (logo, phrase d'accueil, couleurs) — disent ce qui est en place,
-   * et un clic déplie le réglage d'une tuile sous son groupe, un seul à la
-   * fois. Les saisies vivent ici, pas dans les panneaux : replier une tuile ne
-   * perd rien, et sa tuile dit « Modifié » jusqu'à l'enregistrement.
+   * TOUT SOUS LES YEUX (2026-12-18) : chaque réglage a sa carte, affichée
+   * d'emblée — plus de tuiles à déplier (tableau de bord replié du
+   * 2026-10-28), où aucun champ ne se voyait avant le deuxième clic.
+   * L'en-tête de la carte dit ce que disait la tuile : « Modifié » jusqu'à
+   * l'enregistrement, « Manquant », l'état en un mot (`heads`).
    */
   import { onMount } from 'svelte';
   import IconBook from '~icons/solar/book-2-linear';
@@ -54,7 +54,6 @@
   import IconPalette from '~icons/solar/palette-linear';
   import IconCheck from '~icons/solar/check-circle-linear';
   import DashCard from '../ui/DashCard.svelte';
-  import DashTile from '../ui/DashTile.svelte';
   import BrandColorField from './BrandColorField.svelte';
   import TranscriptCorrectionsCard from './TranscriptCorrectionsCard.svelte';
   import {
@@ -122,7 +121,6 @@
   let errorMessage = '';
   let fileInput;
   // Le réglage déplié sous les tuiles : un seul à la fois.
-  let openSection = ''; // '' | 'context' | 'corrections' | 'companyLogo' | 'logo' | 'tagline' | 'colors'
 
   /**
    * Ce que l'écran montre : 'company' (vocabulaire et corrections), 'look'
@@ -228,6 +226,23 @@
       warn: !colorsValid,
     },
   ];
+  // Plus de tuiles à déplier : chaque réglage a sa carte, affichée d'emblée.
+  // Ces listes restent la source de ce que la carte dit dans son en-tête
+  // (son icône, « Modifié », « Manquant »).
+  $: tiles = Object.fromEntries([...wordTiles, ...lookTiles].map((tile) => [tile.id, tile]));
+  // En-tête d'une carte : ce qui attend (« Modifié », « Manquant »), puis
+  // l'état en un mot quand la carte ne le dit pas d'elle-même.
+  const head = (...parts) => parts.filter(Boolean).join(' · ');
+  $: heads = {
+    context: head(tiles.context.flag, context.trim() ? ctxTexts.badgeSet : ctxTexts.badgeEmpty),
+    companyLogo: head(
+      tiles.companyLogo.flag,
+      companyLogo ? texts.companyLogoSetBadge : texts.companyLogoMissingBadge,
+    ),
+    logo: head(tiles.logo.flag, logo ? texts.logoCustomBadge : texts.logoDefaultBadge),
+    tagline: tiles.tagline.flag,
+    colors: head(tiles.colors.flag, tiles.colors.sub),
+  };
 
   onMount(load);
 
@@ -268,10 +283,6 @@
     correctionRows = rulesToRows(savedCorrections.rules);
     savedCorrectionsKey = rowsKey(correctionRows);
     setTranscriptCorrections(savedCorrections.rules);
-  }
-
-  function toggleSection(id) {
-    openSection = openSection === id ? '' : id;
   }
 
   function messageFor(data) {
@@ -403,53 +414,38 @@
          l'apparence n'en change que le cadre. Le vocabulaire guide le compte
          rendu, les corrections réécrivent la transcription elle-même. -->
       <h3 class="bt-group">{texts.groupWords}</h3>
-      <div class="bt-tiles bt-tiles-2">
-        {#each wordTiles as tile (tile.id)}
-          <DashTile
-            icon={tile.icon}
-            label={tile.label}
-            open={openSection === tile.id}
-            flag={tile.flag}
-            warn={!!tile.warn}
-            sub={tile.sub}
-            on:click={() => toggleSection(tile.id)}
-          >
-            {#if tile.id === 'context'}
-              {context.trim() ? ctxTexts.badgeSet : ctxTexts.badgeEmpty}
-            {:else}
-              {correctionsCount}
-            {/if}
-          </DashTile>
-        {/each}
-      </div>
-
-      {#if openSection === 'context'}
-        <DashCard id="bt-context-panel" level={5} title={ctxTexts.title} info={ctxTexts.intro}>
-          <div class="bt-field">
-            <label class="bt-label" for="bt-context">{ctxTexts.label}</label>
-            <textarea
-              id="bt-context"
-              class="bt-input bt-textarea"
-              rows="5"
-              maxlength={CONTEXT_MAX}
-              placeholder={ctxTexts.placeholder}
-              bind:value={context}
-            ></textarea>
-            <div class="bt-field-foot">
-              <p class="bt-hint">{ctxTexts.help}</p>
-              <span class="bt-counter" class:bt-counter-max={!contextValid}>{counter}</span>
-            </div>
-            {#if savedContext.updatedBy}
-              <p class="bt-meta">{ctxTexts.updatedBy} {savedContext.updatedBy}</p>
-            {/if}
+      <DashCard
+        id="bt-context-panel"
+        icon={tiles.context.icon}
+        level={5}
+        title={ctxTexts.title}
+        info={ctxTexts.intro}
+        meta={heads.context}
+      >
+        <div class="bt-field">
+          <label class="bt-label" for="bt-context">{ctxTexts.label}</label>
+          <textarea
+            id="bt-context"
+            class="bt-input bt-textarea"
+            rows="5"
+            maxlength={CONTEXT_MAX}
+            placeholder={ctxTexts.placeholder}
+            bind:value={context}
+          ></textarea>
+          <div class="bt-field-foot">
+            <p class="bt-hint">{ctxTexts.help}</p>
+            <span class="bt-counter" class:bt-counter-max={!contextValid}>{counter}</span>
           </div>
-        </DashCard>
-      {:else if openSection === 'corrections'}
-        <TranscriptCorrectionsCard
-          bind:rows={correctionRows}
-          updatedBy={savedCorrections.updatedBy}
-        />
-      {/if}
+          {#if savedContext.updatedBy}
+            <p class="bt-meta">{ctxTexts.updatedBy} {savedContext.updatedBy}</p>
+          {/if}
+        </div>
+      </DashCard>
+      <TranscriptCorrectionsCard
+        bind:rows={correctionRows}
+        updatedBy={savedCorrections.updatedBy}
+        meta={head(tiles.corrections.flag, correctionsCount)}
+      />
     {/if}
 
     {#if showLook}
@@ -460,38 +456,6 @@
           <span class="bt-meta">{texts.updatedBy} {saved.updatedBy}</span>
         {/if}
       </div>
-      <div class="bt-tiles bt-tiles-2">
-        {#each lookTiles as tile (tile.id)}
-          <DashTile
-            icon={tile.icon}
-            label={tile.label}
-            open={openSection === tile.id}
-            flag={tile.flag}
-            warn={!!tile.warn}
-            sub={tile.sub}
-            on:click={() => toggleSection(tile.id)}
-          >
-            {#if tile.id === 'companyLogo'}
-              {#if companyLogo}
-                <img class="bt-tile-logo bt-tile-logo-wide" src={companyLogo} alt="" />
-              {/if}
-              {companyLogo ? texts.companyLogoSetBadge : texts.companyLogoMissingBadge}
-            {:else if tile.id === 'logo'}
-              <img class="bt-tile-logo" src={logo || defaultLogoUrl} alt="" />
-              {logo ? texts.logoCustomBadge : texts.logoDefaultBadge}
-            {:else if tile.id === 'tagline'}
-              {tagline.trim() || texts.tileTaglineDefault}
-            {:else}
-              <span class="bt-swatch" style:background={primarySwatch}></span><span
-                class="bt-swatch"
-                style:background={secondarySwatch}
-              ></span>
-              {primarySwatch.toLowerCase()}
-            {/if}
-          </DashTile>
-        {/each}
-      </div>
-
       <!-- Un seul champ de fichier pour les deux logos (cf. pickTarget). -->
       <input
         type="file"
@@ -503,123 +467,136 @@
         tabindex="-1"
       />
 
-      {#if openSection === 'companyLogo'}
-        <DashCard
-          id="bt-company-logo-panel"
-          level={5}
-          title={texts.companyLogoTitle}
-          info={texts.companyLogoIntro}
-        >
-          <div class="bt-logo-row">
-            <span class="bt-logo-preview bt-logo-preview-wide" class:bt-logo-empty={!companyLogo}>
+      <DashCard
+        id="bt-company-logo-panel"
+        icon={tiles.companyLogo.icon}
+        meta={heads.companyLogo}
+        level={5}
+        title={texts.companyLogoTitle}
+        info={texts.companyLogoIntro}
+      >
+        <div class="bt-logo-row">
+          <span class="bt-logo-preview bt-logo-preview-wide" class:bt-logo-empty={!companyLogo}>
+            {#if companyLogo}
+              <img src={companyLogo} alt={texts.companyLogoPreviewAlt} />
+            {:else}
+              <IconBuildings width="28" height="28" aria-hidden="true" />
+            {/if}
+          </span>
+          <div class="bt-logo-actions">
+            <div class="bt-logo-buttons">
+              <button type="button" class="bt-ghost" on:click={() => pickLogo('companyLogo')}
+                >{texts.logoChoose}</button
+              >
               {#if companyLogo}
-                <img src={companyLogo} alt={texts.companyLogoPreviewAlt} />
-              {:else}
-                <IconBuildings width="28" height="28" aria-hidden="true" />
-              {/if}
-            </span>
-            <div class="bt-logo-actions">
-              <div class="bt-logo-buttons">
-                <button type="button" class="bt-ghost" on:click={() => pickLogo('companyLogo')}
-                  >{texts.logoChoose}</button
-                >
-                {#if companyLogo}
-                  <button type="button" class="bt-ghost" on:click={() => (companyLogo = '')}>
-                    {texts.companyLogoReset}
-                  </button>
-                {/if}
-              </div>
-              <p class="bt-hint">
-                {texts.companyLogoHint.replace('{max}', String(LOGO_MAX_KB))}
-              </p>
-              {#if !companyLogo}
-                <p class="bt-hint bt-hint-warn">{texts.companyLogoFallback}</p>
+                <button type="button" class="bt-ghost" on:click={() => (companyLogo = '')}>
+                  {texts.companyLogoReset}
+                </button>
               {/if}
             </div>
+            <p class="bt-hint">
+              {texts.companyLogoHint.replace('{max}', String(LOGO_MAX_KB))}
+            </p>
+            {#if !companyLogo}
+              <p class="bt-hint bt-hint-warn">{texts.companyLogoFallback}</p>
+            {/if}
           </div>
-        </DashCard>
-      {:else if openSection === 'logo'}
-        <DashCard id="bt-logo-panel" level={5} title={texts.logoTitle} info={texts.logoIntro}>
-          <div class="bt-logo-row">
-            <span class="bt-logo-preview">
-              <img src={logo || defaultLogoUrl} alt={texts.logoPreviewAlt} />
-            </span>
-            <div class="bt-logo-actions">
-              <div class="bt-logo-buttons">
-                <button type="button" class="bt-ghost" on:click={() => pickLogo('logo')}
-                  >{texts.logoChoose}</button
-                >
-                {#if logo}
-                  <button type="button" class="bt-ghost" on:click={() => (logo = '')}>
-                    {texts.logoReset}
-                  </button>
-                {/if}
-              </div>
-              <p class="bt-hint">{texts.logoHint.replace('{max}', String(LOGO_MAX_KB))}</p>
+        </div>
+      </DashCard>
+      <DashCard
+        id="bt-logo-panel"
+        icon={tiles.logo.icon}
+        meta={heads.logo}
+        level={5}
+        title={texts.logoTitle}
+        info={texts.logoIntro}
+      >
+        <div class="bt-logo-row">
+          <span class="bt-logo-preview">
+            <img src={logo || defaultLogoUrl} alt={texts.logoPreviewAlt} />
+          </span>
+          <div class="bt-logo-actions">
+            <div class="bt-logo-buttons">
+              <button type="button" class="bt-ghost" on:click={() => pickLogo('logo')}
+                >{texts.logoChoose}</button
+              >
+              {#if logo}
+                <button type="button" class="bt-ghost" on:click={() => (logo = '')}>
+                  {texts.logoReset}
+                </button>
+              {/if}
             </div>
+            <p class="bt-hint">{texts.logoHint.replace('{max}', String(LOGO_MAX_KB))}</p>
           </div>
-        </DashCard>
-      {:else if openSection === 'tagline'}
-        <DashCard
-          id="bt-tagline-panel"
-          level={5}
-          title={texts.taglineTitle}
-          info={texts.taglineIntro}
-        >
-          <div class="bt-grid">
-            <div class="bt-field">
-              <label class="bt-label" for="bt-tagline">{texts.taglineLabel}</label>
-              <input
-                id="bt-tagline"
-                class="bt-input"
-                type="text"
-                maxlength="120"
-                lang="fr"
-                placeholder={texts.taglinePlaceholder}
-                bind:value={tagline}
-              />
-              <p class="bt-hint">{texts.taglineHint}</p>
-            </div>
-            <div class="bt-field">
-              <label class="bt-label" for="bt-tagline-en">{texts.taglineEnLabel}</label>
-              <input
-                id="bt-tagline-en"
-                class="bt-input"
-                type="text"
-                maxlength="120"
-                lang="en"
-                placeholder={texts.taglineEnPlaceholder}
-                bind:value={taglineEn}
-              />
-              <p class="bt-hint">{texts.taglineEnHint}</p>
-            </div>
-          </div>
-        </DashCard>
-      {:else if openSection === 'colors'}
-        <DashCard id="bt-colors-panel" level={5} title={texts.colorTitle} info={texts.colorIntro}>
-          <div class="bt-colors">
-            <BrandColorField
-              id="bt-color"
-              label={texts.colorLabel}
-              hexLabel={texts.colorHexLabel}
-              defaultColor={DEFAULT_PRIMARY_COLOR}
-              invalidText={texts.colorInvalid}
-              resetText={texts.colorReset}
-              bind:value={color}
+        </div>
+      </DashCard>
+      <DashCard
+        id="bt-tagline-panel"
+        icon={tiles.tagline.icon}
+        meta={heads.tagline}
+        level={5}
+        title={texts.taglineTitle}
+        info={texts.taglineIntro}
+      >
+        <div class="bt-grid">
+          <div class="bt-field">
+            <label class="bt-label" for="bt-tagline">{texts.taglineLabel}</label>
+            <input
+              id="bt-tagline"
+              class="bt-input"
+              type="text"
+              maxlength="120"
+              lang="fr"
+              placeholder={texts.taglinePlaceholder}
+              bind:value={tagline}
             />
-            <p class="bt-hint">{texts.colorSecondaryHint}</p>
-            <BrandColorField
-              id="bt-secondary"
-              label={texts.colorSecondaryLabel}
-              hexLabel={texts.colorHexLabel}
-              defaultColor={DEFAULT_SECONDARY_COLOR}
-              invalidText={texts.colorInvalid}
-              resetText={texts.colorSecondaryReset}
-              bind:value={secondary}
-            />
+            <p class="bt-hint">{texts.taglineHint}</p>
           </div>
-        </DashCard>
-      {/if}
+          <div class="bt-field">
+            <label class="bt-label" for="bt-tagline-en">{texts.taglineEnLabel}</label>
+            <input
+              id="bt-tagline-en"
+              class="bt-input"
+              type="text"
+              maxlength="120"
+              lang="en"
+              placeholder={texts.taglineEnPlaceholder}
+              bind:value={taglineEn}
+            />
+            <p class="bt-hint">{texts.taglineEnHint}</p>
+          </div>
+        </div>
+      </DashCard>
+      <DashCard
+        id="bt-colors-panel"
+        icon={tiles.colors.icon}
+        meta={heads.colors}
+        level={5}
+        title={texts.colorTitle}
+        info={texts.colorIntro}
+      >
+        <div class="bt-colors">
+          <BrandColorField
+            id="bt-color"
+            label={texts.colorLabel}
+            hexLabel={texts.colorHexLabel}
+            defaultColor={DEFAULT_PRIMARY_COLOR}
+            invalidText={texts.colorInvalid}
+            resetText={texts.colorReset}
+            bind:value={color}
+          />
+          <p class="bt-hint">{texts.colorSecondaryHint}</p>
+          <BrandColorField
+            id="bt-secondary"
+            label={texts.colorSecondaryLabel}
+            hexLabel={texts.colorHexLabel}
+            defaultColor={DEFAULT_SECONDARY_COLOR}
+            invalidText={texts.colorInvalid}
+            resetText={texts.colorSecondaryReset}
+            bind:value={secondary}
+          />
+        </div>
+      </DashCard>
     {/if}
 
     <!-- Barre collante : même anatomie que Modèles IA, Authentification et Actions. -->
@@ -669,40 +646,6 @@
   .bt-group-head .bt-meta {
     margin-bottom: -0.35rem;
   }
-  .bt-tiles {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.6rem;
-  }
-  .bt-tiles-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* Valeurs illustrées : la vignette du logo, les pastilles des couleurs —
-     dans la ligne de texte de la tuile. */
-  .bt-tile-logo {
-    width: 22px;
-    height: 22px;
-    margin-right: 0.35rem;
-    border-radius: 5px;
-    object-fit: contain;
-    vertical-align: middle;
-  }
-  .bt-swatch {
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    margin-right: 0.25rem;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
-    vertical-align: -2px;
-  }
-  .bt-swatch + .bt-swatch {
-    margin-left: -0.55rem;
-    margin-right: 0.45rem;
-    box-shadow:
-      inset 0 0 0 1px rgb(0 0 0 / 0.12),
-      0 0 0 2px #fff;
-  }
   .bt-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -743,10 +686,6 @@
     color: var(--warn-text);
     border-color: var(--warn-line);
     background: var(--warn-bg);
-  }
-  .bt-tile-logo-wide {
-    width: auto;
-    max-width: 64px;
   }
   .bt-hint-warn {
     color: var(--warn-text);
@@ -960,13 +899,8 @@
   }
 
   @media (max-width: 640px) {
-    .bt-tiles,
-    .bt-tiles-2,
     .bt-grid {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .bt-tiles {
-      gap: 0.45rem;
     }
     .bt-actions {
       justify-content: stretch;

@@ -18,8 +18,8 @@ tous vos appareils.
 
 ## Étapes
 
-1. Ouvrez **Réglages → Comptes connectés**. Le même bouton existe dans **Réglages → Après la réunion**, en haut
-   des onglets **Envoi d'email** et **Entreposer** : **Relier mon compte**.
+1. Ouvrez **Réglages → Comptes connectés**. Le même bouton existe en haut de **Réglages → Envoi
+   d'email** et de **Réglages → Entreposer** : **Relier mon compte**.
 2. Cliquez **Connecter mon compte Google** — ou **Microsoft**.
 3. Choisissez votre compte sur l'écran du fournisseur et **acceptez toutes les autorisations**
    demandées : chacune refusée retire une capacité.

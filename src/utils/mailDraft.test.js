@@ -10,14 +10,19 @@ import {
   draftSubject,
   storageFollowsTag,
   buildMailto,
-  MAILTO_BODY_MAX,
+  MAILTO_URL_MAX,
 } from './mailDraft.js';
 
 describe('htmlToText — le résumé de l’éditeur, lisible dans un mail', () => {
-  it('titres et paragraphes séparés d’une ligne vide', () => {
+  it('titres et paragraphes séparés d’une ligne vide ; titres en capitales', () => {
     const html =
       '<h1>Compte rendu</h1><p>Point <strong>hebdo</strong>.</p><h2>Décisions</h2><p>Aucune.</p>';
-    expect(htmlToText(html)).toBe('Compte rendu\n\nPoint hebdo.\n\nDécisions\n\nAucune.');
+    expect(htmlToText(html)).toBe('COMPTE RENDU\n\nPoint hebdo.\n\nDÉCISIONS\n\nAucune.');
+  });
+
+  it('un intertitre (h3 et au-delà) se distingue d’un paragraphe d’une ligne', () => {
+    const html = '<h2>1. Budget</h2><h3>Points <em>clés</em></h3><p>Validé.</p><h4>Suite</h4>';
+    expect(htmlToText(html)).toBe('1. BUDGET\n\n▸ Points clés\n\nValidé.\n\n▸ Suite');
   });
 
   it('listes TipTap (un paragraphe par puce) : puces, numéros, sous-niveaux indentés', () => {
@@ -132,12 +137,47 @@ describe('buildMailto', () => {
     expect(buildMailto({ to: [], subject: 'S', body: 'B' }).url).toBe('mailto:?subject=S&body=B');
   });
 
-  it('corps trop long : coupé, suivi de la note, et signalé', () => {
-    const body = 'x'.repeat(MAILTO_BODY_MAX + 500);
+  // Un compte rendu de deux heures : 11 pages de PDF, ~32 000 caractères une
+  // fois en texte. Le plafond de 20 000 caractères le coupait vers la 6e page.
+  const LONG_SUMMARY = Array.from(
+    { length: 27 * 9 },
+    (_, i) =>
+      `Paragraphe ${i} : les participants ont rappelé que l’école souhaite renforcer ` +
+      'les échanges avec les entreprises du territoire, à la rentrée.',
+  ).join('\n\n');
+
+  it('un long compte rendu (11 pages) part en entier', () => {
+    expect(LONG_SUMMARY.length).toBeGreaterThan(30000);
+    const { url, truncated } = buildMailto({
+      to: ['a@exemple.fr'],
+      subject: 'S',
+      body: LONG_SUMMARY,
+    });
+    expect(truncated).toBe(false);
+    expect(url.length).toBeLessThanOrEqual(MAILTO_URL_MAX);
+    expect(decodeURIComponent(url.split('&body=')[1])).toBe(LONG_SUMMARY.replace(/\n/g, '\r\n'));
+  });
+
+  it('corps trop long : coupé à une fin de ligne, suivi de la note, signalé — URL sous le plafond', () => {
+    const body = `${LONG_SUMMARY}\n\n${LONG_SUMMARY}`;
     const { url, truncated } = buildMailto({ subject: 'S', body, truncatedNote: '[suite coupée]' });
     expect(truncated).toBe(true);
+    expect(url.length).toBeLessThanOrEqual(MAILTO_URL_MAX);
+    // Le plafond est approché : la coupure ne gaspille pas la place.
+    expect(url.length).toBeGreaterThan(MAILTO_URL_MAX - 500);
     const decoded = decodeURIComponent(url.split('&body=')[1]);
     expect(decoded.endsWith('\r\n\r\n[suite coupée]')).toBe(true);
-    expect(decoded.length).toBe(MAILTO_BODY_MAX + 4 + '[suite coupée]'.length);
+    const kept = decoded.slice(0, -'\r\n\r\n[suite coupée]'.length);
+    // Pas de phrase coupée en deux : la dernière ligne gardée est entière.
+    expect(kept.endsWith('à la rentrée.')).toBe(true);
+    expect(body.replace(/\n/g, '\r\n').startsWith(kept)).toBe(true);
+  });
+
+  it('une coupure au milieu d’un emoji ne casse pas l’encodage', () => {
+    const body = '😀'.repeat(MAILTO_URL_MAX);
+    const { url, truncated } = buildMailto({ subject: 'S', body, truncatedNote: '[…]' });
+    expect(truncated).toBe(true);
+    expect(url.length).toBeLessThanOrEqual(MAILTO_URL_MAX);
+    expect(() => decodeURIComponent(url.split('&body=')[1])).not.toThrow();
   });
 });

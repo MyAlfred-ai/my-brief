@@ -11,7 +11,7 @@ export default {
 
   async preparer(page) {
     await ouvrirAdministration(page, 'Groupes');
-    await page.getByText('Commerciaux', { exact: true }).first().waitFor();
+    await page.getByText('Commerciaux', { exact: true }).filter({ visible: true }).first().waitFor();
     await page.getByText('Thomas Petit', { exact: true }).waitFor();
   },
 };

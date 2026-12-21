@@ -28,6 +28,11 @@
    * question n'est posée que si un périphérique « son de l'ordinateur » est
    * choisi (lib/audio/systemAudio.js), et le rappel nomme ce périphérique au
    * lieu de décrire une fenêtre de partage qui ne s'ouvrira pas.
+   *
+   * « En visio » déjà choisi à l'accueil (`share`, stores/meetingType.js) : la
+   * question n'a plus lieu d'être, mais le clic reste nécessaire — c'est lui
+   * qui autorise la fenêtre de partage. Version courte : « Partager la
+   * visio », un seul grand bouton, et « Micro seul » pour se raviser.
    */
   import { onMount } from 'svelte';
   import { uiText } from '../store.js';
@@ -63,7 +68,9 @@
 <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
 <div class="mtm-backdrop" on:click|self={onCancel}>
   <div class="mtm" role="dialog" aria-modal="true" aria-labelledby="mtm-title">
-    <h2 class="mtm-title" id="mtm-title">{$uiText.meetingType.title}</h2>
+    <h2 class="mtm-title" id="mtm-title">
+      {$meetingTypeContext.share ? $uiText.meetingType.shareTitle : $uiText.meetingType.title}
+    </h2>
 
     <p class="mtm-consent">
       <span class="mtm-consent-dot" aria-hidden="true"></span><strong
@@ -72,30 +79,51 @@
       {$uiText.meetingType.consent}
     </p>
 
-    <div class="mtm-options">
-      <button
-        type="button"
-        class="mtm-option"
-        bind:this={firstOption}
-        on:click={() => onChoose(false)}
-      >
-        <InPersonMeetingIcon width="76" height="76" aria-hidden="true" />
-        <span class="mtm-label">{$uiText.meetingType.inPerson}</span>
-      </button>
-      <button type="button" class="mtm-option" on:click={() => onChoose(true)}>
-        <VisioMeetingIcon width="76" height="76" aria-hidden="true" />
-        <span class="mtm-label">{$uiText.meetingType.visio}</span>
-      </button>
-    </div>
+    {#if $meetingTypeContext.share}
+      <div class="mtm-options mtm-options-one">
+        <button
+          type="button"
+          class="mtm-option"
+          bind:this={firstOption}
+          on:click={() => onChoose(true)}
+        >
+          <VisioMeetingIcon width="76" height="76" aria-hidden="true" />
+          <span class="mtm-label">{$uiText.meetingType.shareButton}</span>
+        </button>
+      </div>
+    {:else}
+      <div class="mtm-options">
+        <button
+          type="button"
+          class="mtm-option"
+          bind:this={firstOption}
+          on:click={() => onChoose(false)}
+        >
+          <InPersonMeetingIcon width="76" height="76" aria-hidden="true" />
+          <span class="mtm-label">{$uiText.meetingType.inPerson}</span>
+        </button>
+        <button type="button" class="mtm-option" on:click={() => onChoose(true)}>
+          <VisioMeetingIcon width="76" height="76" aria-hidden="true" />
+          <span class="mtm-label">{$uiText.meetingType.visio}</span>
+        </button>
+      </div>
+    {/if}
 
     <p class="mtm-hint">
       <IconInfo width="16" height="16" aria-hidden="true" />
       <span>{hint}</span>
     </p>
 
-    <button type="button" class="mtm-cancel" on:click={onCancel}>
-      {$uiText.meetingType.cancel}
-    </button>
+    <div class="mtm-foot">
+      {#if $meetingTypeContext.share}
+        <button type="button" class="mtm-cancel" on:click={() => onChoose(false)}>
+          {$uiText.meetingType.micOnly}
+        </button>
+      {/if}
+      <button type="button" class="mtm-cancel" on:click={onCancel}>
+        {$uiText.meetingType.cancel}
+      </button>
+    </div>
   </div>
 </div>
 
@@ -167,6 +195,16 @@
     grid-template-columns: 1fr 1fr;
     gap: 12px;
   }
+  /* « Partager la visio » : le seul bouton, centré, à la largeur d'une option. */
+  .mtm-options-one {
+    grid-template-columns: minmax(0, 260px);
+    justify-content: center;
+  }
+  .mtm-foot {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
 
   .mtm-option {
     display: flex;
@@ -230,9 +268,10 @@
   }
 
   /* Discret exprès : on vient de cliquer « Démarrer », annuler est l'exception. */
-  .mtm-cancel {
-    align-self: center;
+  .mtm-foot {
     margin-top: -8px;
+  }
+  .mtm-cancel {
     padding: 6px 14px;
     background: none;
     border: none;

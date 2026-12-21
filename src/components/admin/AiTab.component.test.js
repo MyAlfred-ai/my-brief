@@ -35,6 +35,8 @@ vi.mock('../../services/adminUsersApi.js', () => ({
   testAiKey: (...args) => testAiKey(...args),
   testTranscriptionModel: (...args) => testTranscriptionModel(...args),
   testSummaryModel: (...args) => testSummaryModel(...args),
+  // L'essai à la voix (VoiceTest) n'ouvre une session qu'au clic : jamais ici.
+  openTranscriptionVoiceTest: vi.fn(),
 }));
 
 const { default: AiTab } = await import('./AiTab.svelte');
@@ -55,7 +57,12 @@ const settings = (over = {}) => ({
   infographicEnabled: true,
   infographicImageModel: 'gpt-image-2.5-flare',
   infographicImageModelSource: 'default',
-  infographicImageModels: ['gpt-image-2.5-flare'],
+  infographicImageModels: [
+    'gpt-image-2.5-flare',
+    'gpt-image-2.6-flare',
+    'gpt-image-2.5-sunburst',
+    'gpt-image-2.6-sunburst',
+  ],
   infographicImageModelOffList: false,
   infographicStyle: '',
   updatedAt: null,
@@ -72,6 +79,12 @@ const PRICES = {
     { model: 'gpt-realtime-whisper', current: true, unitEur: 0.8971 },
     { model: 'gpt-4o-transcribe', current: false, unitEur: 0.3166 },
     { model: 'whisper-1', current: false, unitEur: 0.3166 },
+  ],
+  infographicImage: [
+    { model: 'gpt-image-2.5-flare', current: true, unitEur: 0.1517 },
+    { model: 'gpt-image-2.6-flare', current: false, unitEur: 0.1517 },
+    { model: 'gpt-image-2.5-sunburst', current: false, unitEur: 0.1517 },
+    { model: 'gpt-image-2.6-sunburst', current: false, unitEur: 0.1517 },
   ],
   checkedAt: '2026-09-25',
   source: 'builtin',
@@ -611,6 +624,97 @@ describe('AiTab — infographie de compte rendu', () => {
   });
 });
 
+describe('AiTab — infographie illustrée', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  const save = () => screen.getByRole('button', { name: uiTextData.fr.adminUsers.save });
+
+  it('éteinte par défaut ; l’allumer n’envoie QUE ce réglage, et la tuile le dit', async () => {
+    await renderSection('infographic');
+    const toggle = screen.getByLabelText(a.infographicIllustratedLabel);
+    expect(toggle.checked).toBe(false);
+    // Le coût et la consigne ne s'affichent qu'une fois allumée.
+    expect(screen.queryByText(a.infographicIllustratedPromptShow)).toBeNull();
+
+    saveAiSettings.mockResolvedValue({
+      ok: true,
+      data: { settings: settings({ infographicIllustratedEnabled: true }) },
+    });
+    await userEvent.click(toggle);
+    expect(screen.getByText(a.infographicIllustratedPromptShow)).toBeTruthy();
+    expect(screen.getByText(a.infographicTileSubBoth)).toBeTruthy();
+    await userEvent.click(save());
+    expect(saveAiSettings).toHaveBeenCalledWith({ infographicIllustratedEnabled: true });
+  });
+
+  it('éteinte : aucun moteur à choisir', async () => {
+    await renderSection('infographic');
+    expect(screen.queryByRole('group', { name: a.imageModelLabel })).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('allumée : le moteur de rendu se choisit parmi les quatre modèles d’image, prix compris', async () => {
+    await renderSection('infographic', { infographicIllustratedEnabled: true });
+    const engines = within(screen.getByRole('group', { name: a.imageModelLabel }));
+    expect(engines.getAllByRole('radio').map((input) => input.value)).toEqual([
+      'gpt-image-2.5-flare',
+      'gpt-image-2.6-flare',
+      'gpt-image-2.5-sunburst',
+      'gpt-image-2.6-sunburst',
+    ]);
+    // Le moteur en service est coché, et marqué comme tel.
+    expect(engines.getByRole('radio', { name: 'GPT Image 2.5 Flare' }).checked).toBe(true);
+    expect(engines.getByText(a.modelInService)).toBeTruthy();
+    expect(engines.getAllByText(/0,15\s?€/).length).toBe(4);
+    expect(save().disabled).toBe(true);
+  });
+
+  it('choisir Flare 2.6 n’envoie QUE le moteur', async () => {
+    await renderSection('infographic', { infographicIllustratedEnabled: true });
+    saveAiSettings.mockResolvedValue({
+      ok: true,
+      data: {
+        settings: settings({
+          infographicIllustratedEnabled: true,
+          infographicImageModel: 'gpt-image-2.6-flare',
+        }),
+      },
+    });
+    await userEvent.click(screen.getByRole('radio', { name: 'GPT Image 2.6 Flare' }));
+    expect(screen.getByText(a.imageModels['gpt-image-2.6-flare'])).toBeTruthy();
+    await userEvent.click(save());
+    expect(saveAiSettings).toHaveBeenCalledWith({ infographicImageModel: 'gpt-image-2.6-flare' });
+    expect(await screen.findByText(a.infographicSaved)).toBeTruthy();
+  });
+
+  it('un modèle imposé par le déploiement, hors liste, reste affiché et coché', async () => {
+    await renderSection('infographic', {
+      infographicIllustratedEnabled: true,
+      infographicImageModel: 'deploiement-azure-image',
+      infographicImageModelOffList: true,
+    });
+    const offList = screen.getByRole('radio', { name: 'deploiement-azure-image' });
+    expect(offList.checked).toBe(true);
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    expect(screen.getByText(a.summaryOffList)).toBeTruthy();
+  });
+
+  it('sans clé OpenAI : interrupteur grisé, et la raison', async () => {
+    await renderSection('infographic', { hasKey: false });
+    expect(screen.getByLabelText(a.infographicIllustratedLabel).disabled).toBe(true);
+    expect(screen.getByText(a.infographicIllustratedNoKey)).toBeTruthy();
+  });
+
+  it('infographie masquée : l’illustrée ne peut pas être proposée seule', async () => {
+    await renderSection('infographic', { infographicIllustratedEnabled: true });
+    expect(screen.getByLabelText(a.infographicIllustratedLabel).disabled).toBe(false);
+    await userEvent.click(screen.getByLabelText(a.infographicToggleLabel));
+    expect(screen.getByLabelText(a.infographicIllustratedLabel).disabled).toBe(true);
+    expect(screen.getByText(a.infographicIllustratedNeedsFirst)).toBeTruthy();
+  });
+});
+
 describe('AiTab — modèle de rédaction du compte rendu', () => {
   const MISTRAL = 'mistral-large-2512';
   const KEY = 'AbCdEf0000000000000000000000002345';
@@ -920,5 +1024,93 @@ describe('AiTab — deux pages, un composant', () => {
     const field = await openaiKeyField();
     await userEvent.type(field, 'sk-proj-nouvelle-cle-000000000000');
     expect(saveButton().disabled).toBe(false);
+  });
+});
+
+/**
+ * Une page par SUJET : « Transcription », « Comptes rendus » et
+ * « Infographies » montrent leur réglage d'emblée, sans tuile à déplier — la
+ * page « Modèles » ne montrait que trois tuiles fermées.
+ */
+describe('AiTab — une page par sujet (prop view)', () => {
+  const mount = async (view, over = {}) => {
+    fetchAiSettings.mockResolvedValue({
+      ok: true,
+      data: { settings: settings(over), prices: PRICES },
+    });
+    render(AiTab, { props: { view } });
+    await screen.findByRole('button', { name: uiTextData.fr.adminUsers.save });
+  };
+  const tiles = () => document.querySelectorAll('.ai-tiles button');
+
+  it('« transcription » : les modèles sous les yeux, ni tuile ni clés', async () => {
+    await mount('transcription');
+    expect(screen.getByRole('group', { name: a.modelLabel })).toBeTruthy();
+    expect(tiles().length).toBe(0);
+    expect(screen.queryByRole('region', { name: a.providersTitle })).toBeNull();
+    expect(screen.queryByText(a.infographicToggleLabel)).toBeNull();
+  });
+
+  it('« transcription » propose d’essayer le modèle à la voix, pas les autres pages', async () => {
+    await mount('transcription');
+    expect(screen.getByRole('button', { name: a.voiceTest.start })).toBeTruthy();
+  });
+
+  it('« summary » : le modèle de rédaction seul', async () => {
+    await mount('summary');
+    expect(screen.getByRole('group', { name: a.summaryLabel })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: a.modelLabel })).toBeNull();
+    expect(tiles().length).toBe(0);
+    expect(screen.queryByRole('button', { name: a.voiceTest.start })).toBeNull();
+  });
+
+  it('« infographic » : l’activation et le moteur, sans les modèles de texte', async () => {
+    await mount('infographic', { infographicIllustratedEnabled: true });
+    expect(screen.getByRole('checkbox', { name: a.infographicToggleLabel })).toBeTruthy();
+    expect(screen.getByRole('group', { name: a.imageModelLabel })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: a.modelLabel })).toBeNull();
+    expect(tiles().length).toBe(0);
+  });
+
+  it('chaque modèle porte la marque de son fournisseur, en tête de ligne', async () => {
+    // Un nom de modèle ne dit pas d'où il vient ; un logo, si. Speechmatics
+    // ne livre qu'un logo complet, qui ne se recadre pas : il tient lieu de nom.
+    await mount('transcription', {
+      transcriptionModels: [
+        'gpt-realtime-whisper',
+        'voxtral-mini-transcribe-realtime-2602',
+        'enhanced',
+      ],
+      transcriptionProviders: {
+        'voxtral-mini-transcribe-realtime-2602': 'mistral',
+        enhanced: 'speechmatics',
+      },
+      providerKeys: {
+        mistral: { hasKey: true, source: 'db', hint: '' },
+        speechmatics: { hasKey: true, source: 'db', hint: '' },
+      },
+    });
+    const brand = (id) => row(id).querySelector('.mp-brand');
+    expect(brand('gpt-realtime-whisper').querySelector('svg.provider-logo')).toBeTruthy();
+    expect(brand('voxtral-mini-transcribe-realtime-2602').querySelectorAll('rect').length).toBe(16);
+    expect(brand('enhanced').querySelector('img.provider-wordmark')).toBeTruthy();
+    // La marque est décorative : le nom du fournisseur reste dit en toutes lettres.
+    expect(brand('enhanced').getAttribute('aria-hidden')).toBe('true');
+    expect(row('enhanced').textContent).toContain(a.providers.speechmatics);
+  });
+
+  it('une clé manquante pour la transcription ne bloque pas la page « Infographies »', async () => {
+    // Le modèle de transcription en service est d'un fournisseur sans clé :
+    // sur sa page, on ne peut pas enregistrer ; sur celle de l'infographie,
+    // où on ne peut rien y changer, ce serait une impasse.
+    await mount('infographic', {
+      transcriptionModel: 'voxtral-mini-transcribe-realtime-2602',
+      transcriptionProviders: { 'voxtral-mini-transcribe-realtime-2602': 'mistral' },
+      providerKeys: { mistral: { hasKey: false, source: 'none', hint: '' } },
+    });
+    await userEvent.click(screen.getByRole('checkbox', { name: a.infographicToggleLabel }));
+    expect(screen.getByRole('button', { name: uiTextData.fr.adminUsers.save }).disabled).toBe(
+      false,
+    );
   });
 });

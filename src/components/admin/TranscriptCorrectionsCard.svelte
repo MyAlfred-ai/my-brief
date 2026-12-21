@@ -49,6 +49,8 @@
   /** Lignes éditées : `[{ id, from: 'Klobex, Clobex', to: 'Globex' }]`. */
   export let rows = [];
   export let updatedBy = null;
+  /** En-tête de la carte : ce qui attend, et le nombre de corrections. */
+  export let meta = '';
   /** Textes de la carte ; à défaut, ceux de l'administration. */
   export let texts = null;
   /** Plafond de lignes : celui de l'organisation, ou celui d'un compte. */
@@ -90,7 +92,7 @@
   }
 </script>
 
-<DashCard id="tc" level={5} title={T.title} info={T.intro}>
+<DashCard id="tc" level={5} title={T.title} info={T.intro} {meta}>
   <!-- La portée d'abord : c'est elle qui demande la modération. -->
   <div class="tc-scope" class:tc-scope-calm={personal} role="note">
     <span class="tc-scope-icon" aria-hidden="true">

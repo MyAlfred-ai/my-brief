@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-**Administration → Coûts → Consommation.** Choisissez d'abord la période, puis, si besoin, un périmètre.
+**Administration → Fournisseurs et coûts → Consommation.** Choisissez d'abord la période, puis, si besoin, un périmètre.
 
 ## Les filtres
 

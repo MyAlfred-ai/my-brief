@@ -341,6 +341,15 @@
     flex-direction: column;
     gap: 0.9rem;
   }
+  /* Les cartes de la page portent la couleur d'Alfred en réunion (`--ai`),
+     pas celle de la marque : interrupteurs, icônes, liens. Le bouton
+     « Enregistrer », hors des cartes, reste celui de l'application. */
+  .aht :global(.sc) {
+    --brand: var(--ai);
+    --brand-rgb: var(--ai-rgb);
+    --brand-text: var(--ai-ink);
+    --brand-strong: var(--ai-ink);
+  }
   .aht-skeleton {
     height: 220px;
     border-radius: 12px;

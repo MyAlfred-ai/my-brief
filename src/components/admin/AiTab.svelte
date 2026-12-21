@@ -80,6 +80,8 @@
   import DashCard from '../ui/DashCard.svelte';
   import DashPill from '../ui/DashPill.svelte';
   import DashTile from '../ui/DashTile.svelte';
+  import SectionText from '../ui/SectionText.svelte';
+  import VoiceTest from './VoiceTest.svelte';
   import ToggleSwitch from '../ui/ToggleSwitch.svelte';
   import ModelPicker from './ModelPicker.svelte';
   import PriceDelta from './PriceDelta.svelte';
@@ -106,10 +108,15 @@
   /**
    * Ce que l'écran montre : 'keys' (les fournisseurs et leurs clés), 'models'
    * (rédaction, transcription, infographie) ou 'all'.
-   * @type {'all'|'keys'|'models'}
+   * Ou UN seul réglage, affiché d'emblée et sans tuile : 'transcription',
+   * 'summary' (la rédaction), 'infographic' — une page de l'administration
+   * par sujet.
+   * @type {'all'|'keys'|'models'|'transcription'|'summary'|'infographic'}
    */
   export let view = 'all';
-  $: showKeys = view !== 'models';
+  const SINGLE_VIEWS = ['summary', 'transcription', 'infographic'];
+  $: single = SINGLE_VIEWS.includes(view) ? view : '';
+  $: showKeys = view === 'all' || view === 'keys';
   $: showModels = view !== 'keys';
 
   const keyField = (provider) => `${provider}ApiKey`;
@@ -130,6 +137,10 @@
     summaryProviders: {},
     summaryModelOffList: false,
     infographicEnabled: true,
+    infographicIllustratedEnabled: false,
+    infographicImageModel: '',
+    infographicImageModels: [],
+    infographicImageModelOffList: false,
     updatedAt: null,
     updatedBy: null,
   };
@@ -142,6 +153,11 @@
   let model = '';
   let summaryModel = '';
   let infographicEnabled = true;
+  // Infographie ILLUSTRÉE (dessinée par le modèle d'image) : éteinte par
+  // défaut — chaque image est facturée.
+  let infographicIllustratedEnabled = false;
+  // Moteur de rendu de l'infographie illustrée : le modèle d'image qui dessine.
+  let infographicImageModel = '';
   let loading = true;
   let saveState = 'idle'; // 'idle' | 'saving' | 'saved'
   // Ce que le dernier enregistrement a écrit — pour dire « Clé enregistrée »
@@ -163,6 +179,8 @@
   const providerRows = {};
   // Ce qui est déplié : un réglage (tuile) et un fournisseur (pastille) au plus.
   let openSection = ''; // '' | 'summary' | 'transcription' | 'infographic'
+  // Page d'un seul réglage : il reste déplié, quoi qu'ait décidé le chargement.
+  $: if (single && openSection !== single) openSection = single;
   let openProvider = ''; // '' | 'openai' | un fournisseur tiers
   // Filtre de chaque liste de modèles : 'all' ou un fournisseur.
   let modelFilter = 'all';
@@ -310,8 +328,12 @@
       icon: IconGallery,
       label: texts.tileInfographic,
       value: infographicEnabled ? texts.infographicOn : texts.infographicOff,
-      sub: infographicEnabled ? texts.infographicTileSub : '',
-      changed: infographicChanged,
+      sub: !infographicEnabled
+        ? ''
+        : illustratedOn
+          ? texts.infographicTileSubBoth
+          : texts.infographicTileSub,
+      changed: infographicChanged || illustratedChanged || imageModelChanged,
     },
   ];
   // Badge de chaque ligne tierce : facultative tant qu'aucun modèle choisi ne l'exige.
@@ -393,18 +415,54 @@
   // Normalisé des deux côtés (`!== false`) : une projection d'avant ce réglage
   // ne porte pas le champ, et son absence vaut « activée » — pas « modifiée ».
   $: infographicChanged = infographicEnabled !== (settings.infographicEnabled !== false);
+  // L'illustrée, elle, est éteinte quand le champ est absent (`=== true`).
+  $: illustratedChanged =
+    infographicIllustratedEnabled !== (settings.infographicIllustratedEnabled === true);
+  // Ce que les comptes voient : l'interrupteur principal ferme les deux.
+  $: illustratedOn = infographicEnabled && infographicIllustratedEnabled;
+  // ── Moteur de rendu : mêmes ressorts que le modèle de rédaction ──
+  // La liste doit pouvoir AFFICHER un modèle imposé par le déploiement et
+  // absent de la liste : sans lui, aucune ligne ne serait cochée, et l'écran
+  // mentirait sur le modèle qui dessine réellement.
+  $: imageIds = settings.infographicImageModels.includes(settings.infographicImageModel)
+    ? settings.infographicImageModels
+    : [settings.infographicImageModel, ...settings.infographicImageModels].filter(Boolean);
+  $: imageChoices = pricedChoices(imageIds, prices?.infographicImage);
+  $: imageOptions = imageChoices.map((choice) => ({
+    id: choice.id,
+    // Seul OpenAI dessine : sa marque sur chaque ligne, comme pour le texte.
+    group: 'openai',
+    name: texts.modelNames[choice.id] || '',
+    description: texts.imageModels[choice.id] || '',
+    tier: choice.tier,
+    price: choice.unitEur === null ? '' : formatEuros(choice.unitEur, lang),
+  }));
+  $: imageModelName = texts.modelNames[infographicImageModel] || infographicImageModel;
+  $: imageModelDescription = texts.imageModels[infographicImageModel] || '';
+  $: imageModelChanged =
+    !!infographicImageModel && infographicImageModel !== settings.infographicImageModel;
   $: dirty =
     keyChanged ||
     providerKeysChanged.length > 0 ||
     modelChanged ||
     summaryChanged ||
-    infographicChanged;
+    infographicChanged ||
+    illustratedChanged ||
+    imageModelChanged;
   // Un modèle sans la clé de son fournisseur bloque l'enregistrement — là où
   // on choisit les modèles. Sur « Clés API », seul ce qu'on y saisit compte :
   // y bloquer une clé au nom d'un modèle qu'on ne peut pas y changer serait
   // une impasse.
-  $: canSave =
-    dirty && (!showModels || (!providerKeyNeeded && !summaryKeyNeeded)) && saveState !== 'saving';
+  // Même règle page par page : seule la clé du modèle qu'on y choisit bloque.
+  $: keyBlocks =
+    single === 'transcription'
+      ? providerKeyNeeded
+      : single === 'summary'
+        ? summaryKeyNeeded
+        : single === 'infographic' || !showModels
+          ? false
+          : providerKeyNeeded || summaryKeyNeeded;
+  $: canSave = dirty && !keyBlocks && saveState !== 'saving';
 
   onMount(load);
 
@@ -422,6 +480,8 @@
     model = settings.transcriptionModel;
     summaryModel = settings.summaryModel;
     infographicEnabled = settings.infographicEnabled !== false;
+    infographicIllustratedEnabled = settings.infographicIllustratedEnabled === true;
+    infographicImageModel = settings.infographicImageModel || '';
     // Ce qui demande un geste ne reste pas replié : sans clé OpenAI rien ne
     // tourne ; un modèle en service sans la clé de son fournisseur non plus.
     if (!settings.hasKey) openProvider = 'openai';
@@ -432,7 +492,7 @@
     } else if (lacksKey((settings.summaryProviders || {})[settings.summaryModel])) {
       openSection = 'summary';
     }
-    // « Clé requise », cliqué sur la page « Modèles », a mené ici en nommant
+    // « Clé requise », cliqué sur la page d'un modèle, a mené ici en nommant
     // un fournisseur (cf. showProviderKey) : sa ligne s'ouvre d'elle-même.
     const wanted = get(panelNav).sub;
     if (showKeys && wanted && (wanted === 'openai' || settings.providerKeys?.[wanted])) {
@@ -446,6 +506,7 @@
   }
 
   function toggleSection(id) {
+    if (single) return;
     openSection = openSection === id ? '' : id;
   }
 
@@ -490,12 +551,14 @@
     if (modelChanged) patch.transcriptionModel = model;
     if (summaryChanged) patch.summaryModel = summaryModel;
     if (infographicChanged) patch.infographicEnabled = infographicEnabled;
+    if (illustratedChanged) patch.infographicIllustratedEnabled = infographicIllustratedEnabled;
+    if (imageModelChanged) patch.infographicImageModel = infographicImageModel;
     const fields = {
       key: keyChanged,
       providerKeys: providerKeysChanged,
       model: modelChanged,
       summary: summaryChanged,
-      infographic: infographicChanged,
+      infographic: infographicChanged || illustratedChanged || imageModelChanged,
     };
     saveState = 'saving';
     errorMessage = '';
@@ -517,6 +580,8 @@
     model = settings.transcriptionModel;
     summaryModel = settings.summaryModel;
     infographicEnabled = settings.infographicEnabled !== false;
+    infographicIllustratedEnabled = settings.infographicIllustratedEnabled === true;
+    infographicImageModel = settings.infographicImageModel || '';
     savedFields = fields;
     // L'interrupteur de l'infographie est une capacité de l'installation : la
     // case « Générer une infographie » et l'onglet Groupes la relisent sans
@@ -538,6 +603,8 @@
     model = settings.transcriptionModel;
     summaryModel = settings.summaryModel;
     infographicEnabled = settings.infographicEnabled !== false;
+    infographicIllustratedEnabled = settings.infographicIllustratedEnabled === true;
+    infographicImageModel = settings.infographicImageModel || '';
     errorMessage = '';
   }
 
@@ -825,22 +892,25 @@
     {/if}
 
     {#if showModels}
-      <!-- ── Ce qui tourne : trois tuiles, un réglage déplié au clic ── -->
-      <div class="ai-tiles">
-        {#each tiles as tile (tile.id)}
-          <DashTile
-            icon={tile.icon}
-            label={tile.label}
-            open={openSection === tile.id}
-            flag={tile.warn || (tile.changed ? texts.tileChanged : '')}
-            warn={!!tile.warn}
-            sub={tile.sub}
-            subLogo={tile.logo}
-            subWordmark={tile.wordmark}
-            on:click={() => toggleSection(tile.id)}>{tile.value}</DashTile
-          >
-        {/each}
-      </div>
+      <!-- ── Ce qui tourne : trois tuiles, un réglage déplié au clic. Une
+           page d'un seul réglage n'en a pas : il est déjà sous les yeux. ── -->
+      {#if !single}
+        <div class="ai-tiles">
+          {#each tiles as tile (tile.id)}
+            <DashTile
+              icon={tile.icon}
+              label={tile.label}
+              open={openSection === tile.id}
+              flag={tile.warn || (tile.changed ? texts.tileChanged : '')}
+              warn={!!tile.warn}
+              sub={tile.sub}
+              subLogo={tile.logo}
+              subWordmark={tile.wordmark}
+              on:click={() => toggleSection(tile.id)}>{tile.value}</DashTile
+            >
+          {/each}
+        </div>
+      {/if}
 
       {#if openSection === 'summary'}
         <!-- ── Modèle de rédaction du compte rendu : même anatomie que la
@@ -1041,11 +1111,22 @@
               {modelTestState === 'testing' ? texts.modelTesting : texts.modelTest}
             </button>
           </div>
+          <!-- Le test dit que le modèle répond ; l'essai à la voix, ce qu'il
+               entend. Même modèle (celui qui est coché) et même clé collée. -->
+          <VoiceTest
+            {model}
+            modelName={selectedName}
+            providerKey={selectedKeyed ? providerState[selectedProvider].draft : ''}
+            disabled={!modelTestable || saveState === 'saving'}
+            {messageFor}
+          />
         </DashCard>
       {:else if openSection === 'infographic'}
         <!-- ── Infographie de compte rendu ── -->
         <DashCard id="ai-infographic" level={5} title={texts.infographicTitle}>
-          <p class="ai-hint ai-panel-intro">{texts.infographicIntro}</p>
+          <p class="ai-hint ai-panel-intro">
+            <SectionText text={texts.infographicIntro} words={$uiText.sectionWords} />
+          </p>
           <div class="ai-toggle-row">
             <span class="ai-toggle-label">{texts.infographicToggleLabel}</span>
             <ToggleSwitch
@@ -1062,6 +1143,60 @@
              chercher où se règle l'allure des infographies. -->
           {#if infographicEnabled}
             <p class="ai-hint">{texts.infographicLookHelp}</p>
+          {/if}
+
+          <!-- ── La SECONDE infographie : dessinée par le modèle d'image ──
+               Proposée EN PLUS de celle en gabarit, sur un second bouton côté
+               utilisateur. Éteinte par défaut : chaque image est facturée, et
+               son rendu n'est pas tenu (logo, orthographe) — on le dit ici,
+               avant que l'administrateur ne l'allume. Sans clé OpenAI, ou
+               infographie masquée, l'interrupteur est grisé et dit pourquoi. -->
+          <div class="ai-toggle-row ai-illus-row">
+            <span class="ai-toggle-label">{texts.infographicIllustratedLabel}</span>
+            <ToggleSwitch
+              bind:checked={infographicIllustratedEnabled}
+              label={texts.infographicIllustratedLabel}
+              disabled={saveState === 'saving' || !infographicEnabled || !settings.hasKey}
+            />
+          </div>
+          <p class="ai-hint">{texts.infographicIllustratedHelp}</p>
+          {#if !settings.hasKey}
+            <p class="ai-hint ai-illus-warn" role="note">{texts.infographicIllustratedNoKey}</p>
+          {:else if !infographicEnabled}
+            <p class="ai-hint ai-illus-warn" role="note">
+              {texts.infographicIllustratedNeedsFirst}
+            </p>
+          {:else if infographicIllustratedEnabled}
+            <p class="ai-hint">{texts.infographicIllustratedCost}</p>
+
+            <!-- Le moteur de rendu : le modèle d'image qui dessine. Une liste
+                 fermée, prix sous les yeux — les quatre modèles d'image
+                 d'OpenAI. Aucun autre fournisseur relié n'a d'API d'image
+                 stable (lib/infographicModels.js) : on le dit, plutôt que de
+                 laisser chercher Mistral dans la liste. -->
+            <ModelPicker
+              name="ai-image-model"
+              legend={texts.imageModelLabel}
+              bind:value={infographicImageModel}
+              options={imageOptions}
+              current={settings.infographicImageModel}
+              currentLabel={texts.modelInService}
+              unit={texts.pricePerImage}
+              levelLabel={texts.priceLevel}
+              unknownLabel={prices ? texts.priceUnknown : ''}
+              caption={prices ? texts.imagePriceCaption : ''}
+            />
+            {#if imageModelDescription}
+              <p class="ai-choice"><strong>{imageModelName}</strong> — {imageModelDescription}</p>
+            {/if}
+            {#if settings.infographicImageModelOffList}
+              <p class="ai-warn">{texts.summaryOffList}</p>
+            {/if}
+            <p class="ai-hint">{texts.imageModelHelp}</p>
+            <details class="ai-illus-prompt">
+              <summary>{texts.infographicIllustratedPromptShow}</summary>
+              <pre>{texts.infographicIllustratedPrompt}</pre>
+            </details>
           {/if}
         </DashCard>
       {/if}
@@ -1334,5 +1469,40 @@
     .ai-actions button {
       flex: 1 1 auto;
     }
+  }
+  /* Seconde infographie : un filet la sépare de la première. */
+  .ai-illus-row {
+    margin-top: 0.4rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+  .ai-illus-warn {
+    color: var(--warn-text);
+  }
+  .ai-illus-prompt summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--brand-text);
+  }
+  .ai-illus-prompt summary:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .ai-illus-prompt pre {
+    margin: 0.4rem 0 0;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 </style>

@@ -6,8 +6,9 @@ sidebar:
 ---
 
 Pendant la réunion, myBrief repère les **actions** — les tâches que quelqu'un annonce, prend en charge ou
-se voit confier — et les affiche dans le panneau **Actions détectées**, en haut de la colonne de droite.
-Chacune porte un titre, un porteur, une échéance et une description, que vous pouvez corriger.
+se voit confier — et les range dans le panneau **Actions détectées**. Sur ordinateur, le bouton
+**Actions**, en haut de la réunion, en donne le nombre et ouvre ce panneau à droite. Chacune
+porte un titre, un porteur, une échéance et une description, que vous pouvez corriger.
 
 Ne pas confondre avec les [actions après réunion](../actions/index.md) — envoyer, entreposer,
 télécharger le compte rendu.
@@ -39,7 +40,7 @@ fournis la contiennent —, et dans l'infographie. Jamais dans les mails à part
 résumé.
 
 **Quand elles sont gardées.** À chaque modification, avec la réunion : pendant l'enregistrement, à la
-fin — par **Résumer** comme par **Enregistrer** — et sur une réunion rouverte depuis l'historique. Une
+fin — par **Résumer** comme par **Enregistrer** — et sur une réunion rouverte depuis **Mes réunions**. Une
 action modifiée après coup n'entre dans le compte rendu qu'au résumé suivant.
 
 **Le contexte.** L'IA s'appuie sur le vocabulaire de votre organisation — noms de clients, sigles —
@@ -55,7 +56,7 @@ déclaré par votre administrateur, et sur les noms donnés aux participants de 
 
 ## Ce que vous pouvez régler
 
-Tout, et pour vous seul, dans **Réglages → Pendant la réunion → Détection d'actions** : la détection
+Tout, et pour vous seul, dans **Réglages → Détection d'actions** : la détection
 elle-même, sa **sensibilité**, les **mots déclencheurs**, la correction des actions au fil de la
 réunion, et le **rythme** des analyses. Un **banc d'essai** juge un réglage sur un extrait avant de
 l'adopter.
@@ -82,6 +83,6 @@ porteur. Mieux vaut masquer une carte en trop qu'en oublier une.
 
 ## Voir aussi
 
-- [La prise de notes](../notes/index.md) — l'autre panneau de la colonne de droite
+- [La prise de notes](../notes/index.md) — le bouton voisin, **Notes**, ouvre son panneau au même endroit
 - [Les templates](../templates/index.md) — ceux qui joignent la liste des actions
 - [Nommer les participants](../transcription/nommer-les-participants.md) — pour des porteurs justes en visio

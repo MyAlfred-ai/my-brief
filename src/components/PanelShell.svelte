@@ -16,6 +16,15 @@
    * sur n'importe quel Échap ; l'administration ne se refermait pas, et une
    * fenêtre ouverte dans les réglages emportait le panneau avec elle.
    *
+   * `bare` : la page est ouverte SEULE (stores/panels.js `soloPage`), depuis
+   * la colonne de gauche — qui reste en place et la nomme déjà. Le bandeau
+   * (« Réglages », l'adresse, « Fermer ») s'efface alors sur ordinateur : la
+   * page porte son propre titre, « Accueil » ou une réunion en font sortir.
+   * Effacé pour l'œil seulement : « Fermer » reste dans l'ordre de tabulation
+   * (le bandeau revient quand le focus y entre) et Échap ferme toujours, la
+   * règle du calque du dessus ne voyant que des boîtes. Sur téléphone, où la
+   * colonne est un tiroir fermé, le bandeau reste — c'est la seule sortie.
+   *
    * Slots :
    *   - title-extra : à droite du titre (compteur, email du compte…)
    *   - tabs        : barre d'onglets sous le header (optionnelle)
@@ -29,6 +38,7 @@
   export let icon = null;
   export let onClose = () => {};
   export let closeLabel = 'Fermer';
+  export let bare = false;
 
   let closeButton;
 
@@ -46,7 +56,13 @@
 
 <svelte:window on:keydown={onKeydown} />
 
-<div class="shell-overlay" role="dialog" aria-modal="true" aria-label={title}>
+<div
+  class="shell-overlay"
+  class:shell-bare={bare}
+  role="dialog"
+  aria-modal="true"
+  aria-label={title}
+>
   <div class="shell-panel">
     <div class="shell-header">
       <div class="shell-title">
@@ -160,6 +176,20 @@
     background: var(--brand);
     color: #fff;
     box-shadow: 0 3px 10px rgb(var(--brand-rgb) / 0.35);
+  }
+
+  /* Page ouverte seule : le bandeau s'efface, sauf quand le clavier y entre. */
+  @media (min-width: 769px) {
+    .shell-bare .shell-header:not(:focus-within) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 
   @media (max-width: 768px) {

@@ -19,6 +19,8 @@ vi.mock('../services/actionsApi.js', () => ({
 
 const { runActionTestAction, runStoreAction, runEmailAction, buildActionDocument, sentTo } =
   await import('./postActions.js');
+const { historyItems } = await import('../stores/history.js');
+const { get } = await import('svelte/store');
 
 const TEXTS = { errors: { storage_not_connected: 'Compte non relié.' } };
 
@@ -355,5 +357,46 @@ describe('runEmailAction — à qui c’est parti', () => {
     expect(sentTo(['a@x.fr', 'b@x.fr'], 'moi')).toBe('a@x.fr, b@x.fr');
     expect(sentTo([], 'moi')).toBe('moi');
     expect(sentTo(undefined, 'moi')).toBe('moi');
+  });
+});
+
+describe('témoin d’envoi — la ligne de l’historique s’allume au succès', () => {
+  const FILE = { blob: new Blob(['x']), filename: 'cr.pdf' };
+  const DELIVERY = { at: '2026-11-27T13:32:00.000Z', to: ['dg@acme.com'], tagId: 't-1' };
+  const payload = { kind: 'summary', meetingId: 'm-1' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    historyItems.set([{ meetingId: 'm-1', title: 'Point client' }, { meetingId: 'm-2' }]);
+  });
+
+  it('mail réussi : le témoin rendu par le serveur se pose sur la réunion', async () => {
+    sendDocumentByEmail.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { via: 'smtp', to: DELIVERY.to, delivery: DELIVERY },
+    });
+    await runEmailAction({ payload, attachment: FILE, showToast: vi.fn(), email: 'moi@x.fr' });
+    expect(get(historyItems)[0].delivery).toEqual({ email: DELIVERY });
+    expect(get(historyItems)[1].delivery).toBeUndefined();
+  });
+
+  it('dépôt réussi : idem pour le dossier', async () => {
+    const stored = { at: DELIVERY.at, folder: 'CR', tagId: null };
+    storeDocument.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { folder: 'CR', delivery: stored },
+    });
+    await runStoreAction({ payload, attachment: FILE, showToast: vi.fn(), providerLabel: 'Drive' });
+    expect(get(historyItems)[0].delivery).toEqual({ storage: stored });
+  });
+
+  it('un échec, ou un serveur qui ne rend pas de témoin, n’allume rien', async () => {
+    sendDocumentByEmail.mockResolvedValue({ ok: false, status: 502, data: { error: 'x' } });
+    await runEmailAction({ payload, attachment: FILE, showToast: vi.fn(), email: 'moi@x.fr' });
+    sendDocumentByEmail.mockResolvedValue({ ok: true, status: 200, data: { via: 'smtp' } });
+    await runEmailAction({ payload, attachment: FILE, showToast: vi.fn(), email: 'moi@x.fr' });
+    expect(get(historyItems)[0].delivery).toBeUndefined();
   });
 });

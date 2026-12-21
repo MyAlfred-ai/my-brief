@@ -4,17 +4,27 @@
  * (sidebar sur ordinateur, déroulant PanelTabs sur mobile).
  *
  * « Réglages » est l'espace du COMPTE, comme dans MIA : ce qui regarde la
- * personne connectée, jamais l'organisation (qui a l'Administration). La
- * colonne se lit dans l'ordre où l'on s'en sert :
- *   - « Mon compte » — ce qu'on règle sur SOI, les quatre pages qu'il porte
- *     dans MIA, sous les mêmes noms ;
- *   - « Mes réunions » — ce qui joue PENDANT la réunion, puis ce qu'elle
- *     devient APRÈS. Ces écrans étaient rangés sous « Mon compte », où sept
- *     entrées mêlaient l'identité et le déroulé d'une réunion ; l'IA y était à
- *     trois endroits, et « actions » y avait deux sens (ce que l'IA repère en
- *     réunion, ce que devient la réunion ensuite) ;
+ * personne connectée, jamais l'organisation (qui a l'Administration).
+ *
+ * UNE ENTRÉE PAR ÉCRAN, et plus aucun onglet. Chaque groupe répond à une
+ * question, dans l'ordre où l'on se la pose :
+ *   - « Mon compte » — qui je suis, mon compte relié, ma consommation ;
+ *   - « Ce que l'IA sait » — mon contexte et mes mots : le vocabulaire qu'elle
+ *     lit avant d'écrire ;
+ *   - « Pendant la réunion » — ce que l'IA repère et dit tant qu'elle dure ;
+ *   - « Après la réunion » — ce qu'elle devient : envoyée, entreposée ;
  *   - « Ma bibliothèque » — ce qu'on tient ;
- *   - « Outils », en pied de colonne — deux gestes qui ne règlent rien.
+ *   - « Cet appareil » — ce qui ne suit PAS le compte : le micro, l'extension ;
+ *   - en pied de colonne, « Importer un audio », les liens et la sortie.
+ *
+ * La version précédente tenait en neuf entrées, dont trois pages à onglets
+ * (« Préférences IA », « Pendant la réunion », « Après la réunion »). Elle a
+ * été abandonnée le 2026-12-15 : le micro (technique, propre à l'appareil)
+ * partageait une rangée d'onglets avec les mots remplacés et la détection
+ * d'actions, « Préférences IA » ne contenait presque que le contexte, et
+ * « Aide IA » existait à deux endroits. Une colonne plus longue (quatorze
+ * entrées) où chaque nom dit ce que l'écran contient se lit plus vite qu'une
+ * colonne courte où il faut ouvrir une page pour découvrir ses onglets.
  *
  * Trois sortes d'entrées :
  *   - les SECTIONS, qui ouvrent un écran du panneau ;
@@ -25,27 +35,14 @@
  *     désormais le seul mode d'emploi, et une seconde copie divergerait encore ;
  *   - les GESTES (`action`), qui remontent leur identifiant : « Se
  *     déconnecter » ferme le menu, à la place qu'il a dans MIA.
- * Une section SANS groupe (« Outils ») se range en pied de colonne, sous le
- * filet, avec les liens et les gestes.
+ * Une section SANS groupe (« Importer un audio ») se range en pied de colonne,
+ * sous le filet, avec les liens et les gestes.
  *
- * Trois pages regroupent plusieurs écrans en ONGLETS : « Préférences IA »
- * (AI_TABS), « Pendant la réunion » (MEETING_TABS) et « Après la réunion »
- * (ACTION_TABS). Chaque écran garde sa page à lui et son bouton Enregistrer,
- * sans que la colonne ne compte une entrée par écran. Empiler deux écrans sur
- * une page a été essayé pour « Préférences IA » : deux « Enregistrer » se
- * retrouvaient à l'écran, dont un en pied de page qui semblait valoir pour
- * les deux.
- *
- * « Aide IA » est le seul écran présent DEUX fois : sous « Pendant la
- * réunion », où il joue, et sous « Préférences IA », où on le cherche. C'est
- * le même écran (settings/AiHelpSection), le même libellé, la même icône —
- * l'orbe à la sonnette, dans la teinte de l'Aide IA, comme en réunion.
- *
- * Les IDENTIFIANTS `ai`, `actions`, `mail` n'ont pas bougé quand leurs pages
- * ont changé de nom ou de place : le diagnostic du compte range ses constats
- * sous eux (services/api/lib/configChecks.js). Les écrans qui ont changé
- * d'adresse gardent l'ancienne (movedConfigTarget) : un raccourci écrit avant
- * le déménagement aboutit au bon endroit.
+ * Les IDENTIFIANTS `mail`, `tags` et `action-storage` sont ceux sous lesquels
+ * le diagnostic du compte range ses constats (services/api/lib/configChecks.js) :
+ * la pastille d'une entrée se lit directement sous son identifiant. Les écrans
+ * qui ont changé d'adresse gardent l'ancienne (movedConfigTarget) : un
+ * raccourci écrit avant le déménagement aboutit au bon endroit.
  *
  * AJOUTER UNE SECTION : une ligne ici, son icône dans SettingsPanel, son écran
  * dans SettingsPanel, son entrée au catalogue de recherche
@@ -58,7 +55,8 @@ import { DOCS_URL } from './constants.js';
  * @property {string} id            - identifiant de section (hash, `panelNav.active`)
  * @property {string} [group]       - clé d'intertitre dans `uiText.config` ; absente : pied de colonne
  * @property {(t: object) => string} label - libellé, résolu depuis uiText
- * @property {'connectable'|'feedback'|'session'} [requires] - condition d'affichage, cf. visibleConfigSections()
+ * @property {'connectable'|'feedback'|'session'|'aiHelp'|'myBrain'|'mcp'|'browser'} [requires] -
+ *   condition d'affichage, cf. visibleConfigSections()
  * @property {string} [href]        - entrée LIEN : s'ouvre dans un nouvel onglet, jamais sélectionnée
  * @property {string} [action]      - entrée GESTE : identifiant remonté au clic, jamais sélectionnée
  * @property {boolean} [danger]     - geste qui met fin à quelque chose (rouge)
@@ -66,13 +64,10 @@ import { DOCS_URL } from './constants.js';
 
 /** @type {ConfigSection[]} — dans l'ordre de la colonne. */
 export const CONFIG_SECTIONS = [
-  // ── Mon compte : les pages de MIA, dans l'ordre de MIA ──
+  // ── Mon compte ──
   // Qui je suis : identité, groupe, langue, mot de passe. C'était le menu
   // déroulant du nom ; c'est la page d'accueil des réglages.
   { id: 'profile', group: 'groupAccount', label: (t) => t.config.profileSection },
-  // Ce que l'IA sait de moi (« Mon contexte ») et, pour un compte qui y a
-  // droit, comment elle se tient à mes côtés (« Aide IA ») — AI_TABS.
-  { id: 'ai', group: 'groupAccount', label: (t) => t.config.aiSection },
   // Le compte relié sert aux actions, mais c'est d'abord une affaire de
   // compte : il a sa page, avec le nom qu'elle porte dans MIA.
   {
@@ -84,24 +79,62 @@ export const CONFIG_SECTIONS = [
   // « Mes statistiques », qui était un panneau à part : sa consommation est
   // une affaire de compte comme les autres.
   { id: 'usage', group: 'groupAccount', label: (t) => t.config.usageSection },
+  // Les jetons que je donne à mes assistants IA (MIA, Claude…) pour lire mes
+  // réunions : seulement là où l'administration a ouvert le serveur MCP — ou
+  // si j'en garde un, pour pouvoir le révoquer service fermé.
+  { id: 'mcp', group: 'groupAccount', label: (t) => t.configMcp.sectionLabel, requires: 'mcp' },
 
-  // ── Mes réunions : pendant, puis après ──
-  // Ce que myBrief entend, ce qu'il écrit, ce que l'IA repère et dit tant que
-  // la réunion est en cours — MEETING_TABS.
-  { id: 'meeting', group: 'groupMeetings', label: (t) => t.config.meetingSection },
-  // Ce que deviennent mes réunions une fois terminées — un onglet par action
-  // (ACTION_TABS). La page s'appelait « Actions », comme la « Détection
-  // d'actions » qui n'a rien à voir ; son identifiant, lui, n'a pas bougé.
-  { id: 'actions', group: 'groupMeetings', label: (t) => t.config.actionsSection },
+  // ── Ce que l'IA sait : le vocabulaire qu'elle lit avant d'écrire ──
+  // Les trois contextes sur une page : celui de l'organisation (lu, pas
+  // modifiable d'ici), le mien, ceux de mes tags.
+  { id: 'context', group: 'groupKnowledge', label: (t) => t.config.contextSection },
+  // Les « Mots remplacés » s'ajoutent à ceux de l'organisation (Administration
+  // → Entreprise), sans les rouvrir.
+  { id: 'corrections', group: 'groupKnowledge', label: (t) => t.config.correctionsSection },
+
+  // ── Pendant la réunion : ce que l'IA y repère, ce que l'IA y dit ──
+  { id: 'detection', group: 'meetingSection', label: (t) => t.config.detectionSection },
+  // Seulement pour un compte dont le groupe y a droit.
+  {
+    id: 'aiHelp',
+    group: 'meetingSection',
+    label: (t) => t.config.aiHelpSection,
+    requires: 'aiHelp',
+  },
+
+  // ── Après la réunion : une action = une entrée ──
+  { id: 'action-mail', group: 'actionsSection', label: (t) => t.config.actionMailSection },
+  { id: 'action-storage', group: 'actionsSection', label: (t) => t.config.actionStorageSection },
+  // Le cerveau partagé de l'équipe reçoit les réunions : seulement là où
+  // l'administration a branché myBrain — ailleurs, l'écran n'aurait rien à
+  // régler.
+  {
+    id: 'action-mybrain',
+    group: 'actionsSection',
+    label: (t) => t.configMyBrain.sectionLabel,
+    requires: 'myBrain',
+  },
 
   // ── Ma bibliothèque ──
   { id: 'templates', group: 'groupLibrary', label: (t) => t.buttons.myTemplates },
   { id: 'tags', group: 'groupLibrary', label: (t) => t.buttons.myTags },
 
+  // ── Cet appareil : ce qui ne suit pas le compte ──
+  // Un identifiant de micro n'a aucun sens d'une machine à l'autre
+  // (stores/audioDevices.js) : rangé à part de ce qui se règle une fois pour
+  // toutes.
+  { id: 'audio', group: 'groupDevice', label: (t) => t.config.audioNav },
+  // L'extension se lie au navigateur ouvert : jamais dans l'app mobile.
+  {
+    id: 'extension',
+    group: 'groupDevice',
+    label: (t) => t.config.extensionSection,
+    requires: 'browser',
+  },
+
   // ── Pied de colonne ──
-  // « Importer un audio » et « Extension Chrome » ne règlent rien : un geste
-  // et une installation. Ils partagent une page, hors des groupes de réglages.
-  { id: 'tools', label: (t) => t.config.toolsSection },
+  // « Importer un audio » ne règle rien : c'est un geste, hors des groupes.
+  { id: 'import', label: (t) => t.config.importSection },
   // Liens. Le formulaire de remontées vivait en bas de l'aide intégrée : sans
   // cette entrée, il n'aurait plus eu aucun accès. Son adresse est propre à
   // l'installation (FEEDBACK_URL côté API) : elle est posée par
@@ -120,16 +153,22 @@ export const CONFIG_SECTIONS = [
 ];
 
 /**
- * Les entrées réellement affichables sur cette installation.
+ * Les entrées réellement affichables sur cette installation, pour ce compte et
+ * sur cet appareil.
  *
  * @param {{connectable?: boolean, feedbackUrl?: string, docsUrl?: string,
- *   signedIn?: boolean}} [ctx] -
+ *   signedIn?: boolean, aiHelp?: boolean, myBrain?: boolean, mcp?: boolean,
+ *   browser?: boolean}} [ctx] -
  *   `connectable` : un fournisseur est proposé à la liaison (Google ou
  *   Microsoft). Sans lui, la page « Comptes connectés » n'aurait aucun bouton.
  *   `feedbackUrl` : formulaire de remontées de l'installation ; vide,
  *   « Déclarer un bug » est retiré. `docsUrl` : documentation de
  *   l'installation ; vide, celle de DOCS_URL. `signedIn` : une session nommée
- *   est ouverte ; sans elle, rien dont se déconnecter.
+ *   est ouverte ; sans elle, rien dont se déconnecter. `aiHelp` : le groupe du
+ *   compte a droit à l'Aide IA. `myBrain` : l'administration a branché myBrain
+ *   et ne l'a pas fermé (stores/myBrain.js). `mcp` : le serveur MCP est
+ *   ouvert, ou le compte garde un jeton à révoquer (stores/mcp.js). `browser` : navigateur
+ *   d'ordinateur, où l'extension peut s'installer.
  * @returns {ConfigSection[]}
  */
 export function visibleConfigSections({
@@ -137,109 +176,44 @@ export function visibleConfigSections({
   feedbackUrl = '',
   docsUrl = '',
   signedIn = false,
+  aiHelp = false,
+  myBrain = false,
+  mcp = false,
+  browser = false,
 } = {}) {
   const hrefs = { help: docsUrl || DOCS_URL, feedback: feedbackUrl };
-  return CONFIG_SECTIONS.filter((s) => {
-    if (s.requires === 'connectable') return connectable;
-    if (s.requires === 'feedback') return !!feedbackUrl;
-    if (s.requires === 'session') return signedIn;
-    return true;
-  }).map((s) => (s.id in hrefs ? { ...s, href: hrefs[s.id] } : s));
+  const met = {
+    connectable,
+    feedback: !!feedbackUrl,
+    session: signedIn,
+    aiHelp,
+    myBrain,
+    mcp,
+    browser,
+  };
+  return CONFIG_SECTIONS.filter((s) => !s.requires || met[s.requires]).map((s) =>
+    s.id in hrefs ? { ...s, href: hrefs[s.id] } : s,
+  );
 }
 
 /**
- * @typedef {object} ConfigTab
- * @property {string} id
- * @property {(t: object) => string} label
- * @property {'aiHelp'|'mybrain'} [requires] - l'onglet n'existe que pour qui y a droit
- * @property {string} [alertSection] - section sous laquelle le diagnostic du
- *   compte range ses constats (services/api/lib/configChecks.js)
- */
-
-/** L'onglet « Aide IA », le même sous ses deux pages. */
-const AI_HELP_TAB = {
-  id: 'aiHelp',
-  label: (t) => t.config.aiHelpSection,
-  requires: /** @type {'aiHelp'} */ ('aiHelp'),
-};
-
-/**
- * Onglets de « Préférences IA » : ce que l'IA sait de moi, et comment elle se
- * tient à mes côtés. Sans droit à l'Aide IA, la page n'a qu'un écran — et pas
- * de rangée d'onglets.
- *
- * @type {ConfigTab[]}
- */
-export const AI_TABS = [{ id: 'context', label: (t) => t.config.contextSection }, AI_HELP_TAB];
-
-/**
- * Onglets de « Pendant la réunion », dans l'ordre où la réunion s'en sert : ce
- * qu'elle entend, ce qu'elle écrit, ce que l'IA y repère, ce que l'IA y dit.
- * Les « Mots remplacés » s'ajoutent à ceux de l'organisation (Administration →
- * Entreprise), sans les rouvrir.
- *
- * @type {ConfigTab[]}
- */
-export const MEETING_TABS = [
-  { id: 'audio', label: (t) => t.config.audioNav },
-  { id: 'corrections', label: (t) => t.config.correctionsSection },
-  { id: 'detection', label: (t) => t.config.detectionSection },
-  AI_HELP_TAB,
-];
-
-/**
- * Onglets de « Après la réunion » : une action = un onglet. `alertSection`
- * donne la pastille de l'onglet, et, réunies, celle de l'entrée de la colonne.
- *
- * @type {ConfigTab[]}
- */
-export const ACTION_TABS = [
-  { id: 'mail', label: (t) => t.config.actionMailSection },
-  {
-    id: 'storage',
-    label: (t) => t.config.actionStorageSection,
-    alertSection: 'action-storage',
-  },
-  // Le cerveau partagé de l'équipe reçoit les réunions : seulement là où
-  // l'administration a branché myBrain — ailleurs, l'onglet n'aurait rien à
-  // régler.
-  { id: 'mybrain', label: (t) => t.configMyBrain.sectionLabel, requires: 'mybrain' },
-];
-
-/** Les onglets d'une page que CE compte peut ouvrir. */
-const allowed = (tabs, rights) => tabs.filter((tab) => !tab.requires || rights[tab.requires]);
-
-/** @param {{aiHelp?: boolean}} [ctx] - `aiHelp` : le groupe du compte a droit à l'Aide IA. */
-export function visibleAiTabs({ aiHelp = false } = {}) {
-  return allowed(AI_TABS, { aiHelp });
-}
-
-/** @param {{aiHelp?: boolean}} [ctx] - `aiHelp` : le groupe du compte a droit à l'Aide IA. */
-export function visibleMeetingTabs({ aiHelp = false } = {}) {
-  return allowed(MEETING_TABS, { aiHelp });
-}
-
-/**
- * @param {{myBrain?: boolean}} [ctx] - `myBrain` : l'administration a branché
- *   myBrain et ne l'a pas fermé (cf. stores/myBrain.js).
- */
-export function visibleActionTabs({ myBrain = false } = {}) {
-  return allowed(ACTION_TABS, { mybrain: myBrain });
-}
-
-/**
- * Écrans qui ont changé d'adresse : « Audio » et « Aide IA » étaient des pages,
- * « Détection d'actions » et « Mots remplacés » des onglets de « Préférences
- * IA », « Importer un audio » et « Extension Chrome » deux pages. Clé :
- * `section`, ou `section/onglet`.
+ * Écrans qui ont changé d'adresse. Les pages à onglets ont disparu le
+ * 2026-12-15 : chacun de leurs onglets est une entrée de la colonne. Clé :
+ * `section`, ou `section/onglet` (l'onglet l'emporte).
  */
 const MOVED = {
-  audio: ['meeting', 'audio'],
-  aiHelp: ['meeting', 'aiHelp'],
-  'ai/detection': ['meeting', 'detection'],
-  'ai/corrections': ['meeting', 'corrections'],
-  import: ['tools', ''],
-  extension: ['tools', ''],
+  ai: ['context', ''],
+  'ai/aiHelp': ['aiHelp', ''],
+  'ai/detection': ['detection', ''],
+  'ai/corrections': ['corrections', ''],
+  meeting: ['audio', ''],
+  'meeting/corrections': ['corrections', ''],
+  'meeting/detection': ['detection', ''],
+  'meeting/aiHelp': ['aiHelp', ''],
+  actions: ['action-mail', ''],
+  'actions/storage': ['action-storage', ''],
+  'actions/mybrain': ['action-mybrain', ''],
+  tools: ['import', ''],
 };
 
 /**

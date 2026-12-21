@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 
 const api = vi.hoisted(() => ({
@@ -135,6 +135,260 @@ describe('store d authentification', () => {
     setUserFromInit(USER);
     signedOut();
     expect(get(auth)).toMatchObject({ status: 'signed_out', user: null });
+  });
+});
+
+/**
+ * Le câblage du départ sans clic. La décision elle-même est testée en table
+ * dans utils/silentSso.test.js ; ici, ce qu'elle déclenche — et surtout ce
+ * qu'elle ne déclenche PAS.
+ */
+describe('arrivée depuis un portail (?sso=google)', () => {
+  const SILENT_START = '/api/auth/google/start?silent=1';
+  let replace;
+  let replaceState;
+  let stored;
+  /** Adresse de la page, telle que `replaceState` la laisse. */
+  let address;
+
+  /** Ouvre la page à cette adresse et rend le gestionnaire de perte de session. */
+  function arrive(search, { googleEnabled = true, hash = '' } = {}) {
+    address = `/${search}${hash}`;
+    vi.stubGlobal('window', {
+      location: { pathname: '/', search, hash, replace },
+      history: { replaceState },
+    });
+    auth.set({ status: 'unknown', user: null, capabilities: { googleEnabled } });
+    initAuth();
+    return registerAuthFailureHandler.mock.calls.at(-1)[0];
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    replace = vi.fn();
+    replaceState = vi.fn((_state, _title, url) => {
+      address = url;
+    });
+    stored = new Map();
+    vi.stubGlobal('localStorage', {
+      getItem: (key) => (stored.has(key) ? stored.get(key) : null),
+      setItem: (key, value) => stored.set(key, String(value)),
+      removeItem: (key) => stored.delete(key),
+    });
+  });
+
+  afterEach(() => {
+    // Le filet de `startSilentSso` rend la main : l'état du module repart net.
+    vi.runAllTimers();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('part chez Google par UNE navigation, sans afficher l écran de connexion', () => {
+    const sessionLost = arrive('?sso=google');
+
+    sessionLost('http-401');
+    expect(replace).toHaveBeenCalledExactlyOnceWith(SILENT_START);
+    expect(get(auth).status).toBe('unknown');
+
+    // Les autres requêtes du démarrage échouent elles aussi : ni second
+    // départ, ni écran de connexion qui clignote avant la navigation.
+    sessionLost('http-401');
+    sessionLost('forceReauth');
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(get(auth).status).toBe('unknown');
+  });
+
+  it('retire le signal de l adresse : un rechargement ne le rejoue pas', () => {
+    arrive('?sso=google', { hash: '#config' });
+    expect(replaceState).toHaveBeenCalledExactlyOnceWith(null, '', '/#config');
+  });
+
+  it('sans signal, rien ne change : écran de connexion, adresse intacte', () => {
+    const sessionLost = arrive('');
+    sessionLost('http-401');
+    expect(replace).not.toHaveBeenCalled();
+    expect(replaceState).not.toHaveBeenCalled();
+    expect(get(auth).status).toBe('signed_out');
+  });
+
+  it('ne part pas si l installation ne propose pas Google', () => {
+    const sessionLost = arrive('?sso=google', { googleEnabled: false });
+    sessionLost('http-401');
+    expect(replace).not.toHaveBeenCalled();
+    expect(get(auth).status).toBe('signed_out');
+  });
+
+  it('un échec revenu de Google affiche l écran, sans repartir', () => {
+    const sessionLost = arrive('?sso=google&error=google_cancelled');
+    sessionLost('forceReauth');
+    expect(replace).not.toHaveBeenCalled();
+    expect(get(auth).status).toBe('signed_out');
+  });
+
+  it('« Se déconnecter » affiche l écran de connexion, et y reste', async () => {
+    // Arrivée du portail avec une session déjà ouverte, puis déconnexion.
+    api.logout.mockResolvedValue({ ok: true, data: {} });
+    const sessionLost = arrive('?sso=google');
+    setUserFromInit(USER);
+    await signOut();
+    expect(get(auth).status).toBe('signed_out');
+
+    // La session Google est toujours ouverte, et les requêtes encore en vol
+    // reviennent en 401 : rien ne doit repartir chez Google.
+    sessionLost('http-401');
+    sessionLost('forceReauth');
+    expect(replace).not.toHaveBeenCalled();
+    expect(get(auth).status).toBe('signed_out');
+    // Un rechargement non plus : l'adresse ne porte plus le signal.
+    expect(address).toBe('/');
+  });
+
+  it('se déconnecter avant toute session constatée ne repart pas non plus', () => {
+    // /api/init en panne (ni session, ni 401) : le signal n'a pas encore servi
+    // quand l'écran de connexion s'affiche. Il ne doit pas servir après.
+    const sessionLost = arrive('?sso=google');
+    signedOut();
+    sessionLost('http-401');
+    expect(replace).not.toHaveBeenCalled();
+    expect(get(auth).status).toBe('signed_out');
+  });
+
+  it('après une déconnexion, un nouveau clic sur le portail repart chez Google', async () => {
+    // Cliquer l'icône du portail, c'est demander à entrer : une déconnexion
+    // passée ne doit JAMAIS ramener à l'écran de connexion (règle essayée,
+    // puis retirée — cf. utils/silentSso.js).
+    api.logout.mockResolvedValue({ ok: true, data: {} });
+    arrive('?sso=google');
+    setUserFromInit(USER);
+    await signOut();
+
+    // Nouvelle arrivée : nouveau chargement de la page, même navigateur.
+    arrive('?sso=google')('http-401');
+    expect(replace).toHaveBeenCalledExactlyOnceWith(SILENT_START);
+    expect(get(auth).status).toBe('unknown');
+  });
+
+  it('ne garde rien dans le navigateur', async () => {
+    api.logout.mockResolvedValue({ ok: true, data: {} });
+    arrive('?sso=google')('http-401');
+    setUserFromInit(USER);
+    await signOut();
+    expect([...stored.keys()]).toEqual([]);
+  });
+
+  it('une adresse qui garderait le signal ne le fait pas servir', () => {
+    // Sinon le premier rechargement — après une déconnexion, par exemple —
+    // repartirait chez Google sans que personne ne revienne du portail.
+    replaceState.mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    arrive('?sso=google')('http-401');
+    expect(replace).not.toHaveBeenCalled();
+    expect(get(auth).status).toBe('signed_out');
+  });
+
+  it('session déjà ouverte : le signal est oublié, une expiration affiche l écran', async () => {
+    // Session native vue par la sonde de démarrage…
+    let sessionLost = arrive('?sso=google');
+    api.fetchAuthConfig.mockResolvedValue({ ok: true, data: { googleEnabled: true } });
+    api.fetchSession.mockResolvedValue({ ok: true, data: { authenticated: true, user: USER } });
+    await bootstrapAuth();
+    sessionLost('http-401');
+    expect(replace).not.toHaveBeenCalled();
+    expect(get(auth).status).toBe('signed_out');
+
+    // … ou session du plugin, que seul /api/init constate.
+    sessionLost = arrive('?sso=google');
+    setUserFromInit({ ...USER, authMode: 'oidc' });
+    sessionLost('http-401');
+    expect(replace).not.toHaveBeenCalled();
+    expect(get(auth).status).toBe('signed_out');
+  });
+
+  it('le signal ne sert qu une fois par chargement', () => {
+    const sessionLost = arrive('?sso=google', { googleEnabled: false });
+    sessionLost('http-401');
+    // Google activé entre-temps depuis l'administration : trop tard pour CE
+    // chargement, l'écran de connexion est déjà affiché.
+    auth.update((state) => ({ ...state, capabilities: { googleEnabled: true } }));
+    sessionLost('http-401');
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('pendant le départ, rien n affiche l écran de connexion', async () => {
+    // LE clignotement : le gestionnaire de perte de session se tait, mais
+    // App.init() appelle `signedOut()` lui-même dès que /api/init est refusé —
+    // l'écran apparaissait le temps que la page de Google se charge.
+    api.logout.mockResolvedValue({ ok: true, data: {} });
+    arrive('?sso=google')('http-401');
+    expect(replace).toHaveBeenCalledExactlyOnceWith(SILENT_START);
+
+    signedOut();
+    signedOut();
+    await signOut();
+    vi.advanceTimersByTime(9_999);
+    signedOut();
+    expect(get(auth)).toMatchObject({ status: 'unknown', user: null });
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('filet : si la navigation n aboutit pas, l écran de connexion revient', () => {
+    const sessionLost = arrive('?sso=google');
+    sessionLost('http-401');
+    signedOut(); // avalé : le départ est en vol
+    expect(get(auth).status).toBe('unknown');
+
+    // Dix secondes sans que la page soit partie : le filet, lui, n'est pas avalé.
+    vi.advanceTimersByTime(10_000);
+    expect(get(auth).status).toBe('signed_out');
+
+    // Et tout redevient ordinaire : une connexion, puis une déconnexion ou une
+    // session expirée, affichent l'écran aussitôt — sans repartir chez Google.
+    setUserFromInit(USER);
+    expect(get(auth).status).toBe('authenticated');
+    signedOut();
+    expect(get(auth)).toMatchObject({ status: 'signed_out', user: null });
+    setUserFromInit(USER);
+    sessionLost('http-401');
+    expect(get(auth).status).toBe('signed_out');
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('hors départ sans clic, `signedOut()` affiche l écran aussitôt, comme avant', async () => {
+    api.logout.mockResolvedValue({ ok: true, data: {} });
+    const immediately = () => {
+      expect(get(auth)).toMatchObject({ status: 'signed_out', user: null });
+      expect(replace).not.toHaveBeenCalled();
+    };
+
+    // Sans signal — toutes les installations qui ne reçoivent personne d'un portail.
+    arrive('');
+    setUserFromInit(USER);
+    signedOut();
+    immediately();
+
+    // Déconnexion volontaire, arrivée du portail avec une session déjà ouverte.
+    arrive('?sso=google');
+    setUserFromInit(USER);
+    await signOut();
+    immediately();
+
+    // Signal sans départ : Google n'est pas proposé, puis un échec revenu de l'IdP.
+    arrive('?sso=google', { googleEnabled: false })('http-401');
+    immediately();
+    arrive('?sso=google&error=google_cancelled');
+    signedOut();
+    immediately();
+
+    // Session expirée bien après l'arrivée : le signal a déjà servi à constater
+    // la session, il ne retient plus rien.
+    const sessionLost = arrive('?sso=google');
+    setUserFromInit(USER);
+    vi.advanceTimersByTime(60 * 60 * 1000);
+    sessionLost('http-401');
+    immediately();
   });
 });
 

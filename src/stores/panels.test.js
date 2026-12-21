@@ -15,6 +15,7 @@ import {
   registerPanelNav,
   selectPanelSection,
   clearPanelNav,
+  soloPage,
 } from './panels.js';
 
 beforeEach(() => {
@@ -120,6 +121,89 @@ describe('panels store', () => {
   });
 });
 
+/**
+ * « Mes tags » et « Mes templates » ouvertes depuis la colonne s'affichent
+ * SEULES : la colonne garde la liste des réunions. Ce qui casserait sans ces
+ * tests : une page des réglages ordinaire qui s'ouvrirait seule, la page
+ * rouverte seule depuis le menu des réglages, et un rechargement qui
+ * retomberait sur la première page des réglages.
+ */
+describe('soloPage — « Mes tags » et « Mes templates » ouvertes seules', () => {
+  beforeEach(() => closePanel());
+
+  it('ouverte depuis l’extérieur des réglages, la page est seule et garde son adresse', () => {
+    openPanel('config', 'tags');
+    expect(get(soloPage)).toBe('tags');
+    expect(window.location.hash).toBe('#my-tags');
+    // Le panneau qui se monte enregistre sa liste : la page reste seule.
+    registerPanelNav('config', { title: 'Réglages', items: [], active: 'profile' });
+    expect(get(soloPage)).toBe('tags');
+    expect(get(panelNav).active).toBe('tags');
+  });
+
+  it('d’une page seule à l’autre, on reste hors des réglages', () => {
+    openPanel('config', 'tags');
+    openPanel('config', 'templates');
+    expect(get(soloPage)).toBe('templates');
+    expect(window.location.hash).toBe('#my-templates');
+  });
+
+  it('une autre page des réglages ne s’ouvre jamais seule', () => {
+    openPanel('config', 'usage');
+    expect(get(soloPage)).toBe('');
+    expect(window.location.hash).toBe('#config');
+  });
+
+  it('« Réglages » depuis une page seule : on entre dans les réglages, sur cette page', () => {
+    openPanel('config', 'tags');
+    openPanel('config');
+    expect(get(soloPage)).toBe('');
+    expect(get(panelNav).active).toBe('tags');
+    expect(window.location.hash).toBe('#config');
+  });
+
+  it('depuis le menu des réglages, « Mes tags » reste une page des réglages', () => {
+    openPanel('config');
+    selectPanelSection('tags');
+    expect(get(soloPage)).toBe('');
+    // … y compris après en être sorti d'une page seule.
+    closePanel();
+    openPanel('config', 'tags');
+    selectPanelSection('usage');
+    expect(get(soloPage)).toBe('');
+    selectPanelSection('tags');
+    expect(get(soloPage)).toBe('');
+    // Et un raccourci pris DANS les réglages n'en fait pas sortir.
+    openPanel('config', 'templates');
+    expect(get(soloPage)).toBe('');
+  });
+
+  it('fermer y met fin', () => {
+    openPanel('config', 'tags');
+    closePanel();
+    expect(get(soloPage)).toBe('');
+    expect(window.location.hash).toBe('');
+  });
+
+  it('son adresse la rouvre seule (lien, rechargement), sans perdre l’onglet visé', () => {
+    window.location.hash = '#my-templates';
+    syncFromHash();
+    expect(get(soloPage)).toBe('templates');
+
+    closePanel();
+    openPanel('config', 'tags', 'common');
+    // hashchange suit openPanel : la page est déjà la bonne, l'onglet reste.
+    syncFromHash();
+    expect(get(soloPage)).toBe('tags');
+    expect(get(panelNav).sub).toBe('common');
+
+    // « Usage & crédits » a une adresse aussi, mais reste dans les réglages.
+    window.location.hash = '#my-stats';
+    syncFromHash();
+    expect(get(soloPage)).toBe('');
+  });
+});
+
 describe('panelNav — sections du panneau ouvert, rendues par la sidebar', () => {
   const items = [
     { id: 'audio', label: 'Audio' },
@@ -135,6 +219,7 @@ describe('panelNav — sections du panneau ouvert, rendues par la sidebar', () =
       active: 'audio',
       sub: '',
       collapsible: false,
+      fixed: false,
     });
   });
 

@@ -93,6 +93,13 @@ const groupIds = {
   items: { type: 'string', maxLength: 64 },
 };
 
+/**
+ * Enveloppe d'un compte de démonstration, en minutes (cf. lib/quota.js) :
+ * un nombre la pose ou la change, `null` convertit en compte ordinaire,
+ * absent ne change rien.
+ */
+const demoMinutes = { type: ['integer', 'null'], minimum: 1, maximum: QUOTA_MINUTES_MAX };
+
 export const adminCreateBody = {
   type: 'object',
   required: ['email'],
@@ -104,6 +111,7 @@ export const adminCreateBody = {
     password,
     mustChangePassword: { type: 'boolean' },
     groupIds,
+    demoMinutes,
   },
 };
 
@@ -117,6 +125,7 @@ export const adminUpdateBody = {
     role: { type: 'string', enum: ['user', 'admin'] },
     disabled: { type: 'boolean' },
     groupIds,
+    demoMinutes,
   },
 };
 
@@ -300,6 +309,9 @@ export const adminAiSettingsBody = {
     // Infographie de compte rendu : proposer (ou non) la case « Générer une
     // infographie ». Booléen strict — absent = inchangé, comme les autres.
     infographicEnabled: { type: 'boolean' },
+    // Infographie illustrée (dessinée par le modèle d'image) : proposée en
+    // plus de celle en gabarit, ou non.
+    infographicIllustratedEnabled: { type: 'boolean' },
     // Charte graphique imposée aux infographies. Texte LIBRE : c'est une
     // consigne rédigée pour un modèle, aucune liste fermée ne la décrirait.
     // Vide = plus de style imposé, le modèle rechoisit sa palette.
@@ -502,6 +514,21 @@ export const adminTranscriptionTestBody = {
     // Clé tierce collée mais pas encore enregistrée, celle du fournisseur du
     // modèle testé : le test l'éprouve avec lui, sans jamais la stocker.
     providerKey: { type: 'string', maxLength: 600 },
+  },
+};
+
+/**
+ * Essai À LA VOIX d'un modèle de transcription : mêmes champs que le test
+ * d'accès, plus la langue de l'interface — c'est elle que la session
+ * transcrira. Deux langues, celles de l'application : la valeur part dans la
+ * consigne de la session.
+ */
+export const adminVoiceTestBody = {
+  type: ['object', 'null'],
+  additionalProperties: false,
+  properties: {
+    ...adminTranscriptionTestBody.properties,
+    lang: { type: 'string', enum: ['fr', 'en'] },
   },
 };
 

@@ -19,6 +19,11 @@
    * défaut. La fiche envoie toujours le groupe affiché : ce que
    * l'administrateur voit au moment d'enregistrer est ce qui s'applique, même
    * s'il a choisi un autre groupe après le rôle.
+   *
+   * Compte de démonstration (cf. services/api/lib/quota.js) : une case et son
+   * enveloppe de minutes. Décochée sur un compte en démo, la fiche envoie
+   * `null` : le compte redevient ordinaire. Jamais pour un administrateur :
+   * passer administrateur décoche la démo, comme le refuserait le serveur.
    */
   import { createEventDispatcher } from 'svelte';
   import IconBack from '~icons/solar/arrow-left-linear';
@@ -53,6 +58,11 @@
   let mustChangePassword = true;
   // Un compte naît dans le groupe par défaut ; la fiche reprend le sien.
   let groupId = user?.groupIds?.[0] || defaultId;
+  /** Enveloppe proposée, la même que DEMO_DEFAULT_MINUTES côté serveur. */
+  const DEMO_DEFAULT_MINUTES = 120;
+  const wasDemo = Number.isInteger(user?.demoMinutes);
+  let demo = wasDemo;
+  let demoMinutes = wasDemo ? user.demoMinutes : DEMO_DEFAULT_MINUTES;
   let saveState = 'idle'; // 'idle' | 'saving' | 'error'
   let errorMessage = '';
 
@@ -61,6 +71,7 @@
 
   /** Le groupe suit le rôle, comme côté serveur — s'il existe encore au catalogue. */
   function onRoleChange() {
+    if (role === 'admin') demo = false;
     const next = role === 'admin' ? adminId : groupId === adminId ? defaultId : groupId;
     if (groups.some((g) => g.id === next)) groupId = next;
   }
@@ -77,14 +88,25 @@
 
     saveState = 'saving';
     const groupIds = [groupId];
+    // Démo : l'enveloppe ; décochée sur un compte en démo, `null` le convertit.
+    const demoField = demo ? Number(demoMinutes) : wasDemo ? null : undefined;
+    const demoBody = demoField === undefined ? {} : { demoMinutes: demoField };
     const res = isEdit
-      ? await updateUser({ email: user.email, name: name.trim(), role, disabled, groupIds })
+      ? await updateUser({
+          email: user.email,
+          name: name.trim(),
+          role,
+          disabled,
+          groupIds,
+          ...demoBody,
+        })
       : await createUser({
           email: email.trim(),
           name: name.trim() || undefined,
           role,
           mustChangePassword,
           groupIds,
+          ...demoBody,
           ...(password ? { password } : {}),
         });
 
@@ -176,6 +198,33 @@
         </div>
         <p class="uf-hint">{texts.groupsHint}</p>
       </fieldset>
+    {/if}
+
+    {#if role !== 'admin'}
+      <label class="uf-check">
+        <input type="checkbox" disabled={saveState === 'saving'} bind:checked={demo} />
+        {texts.demoLabel}
+      </label>
+      {#if demo}
+        <label class="uf-label" for="uf-demo-minutes">{texts.demoMinutesLabel}</label>
+        <input
+          id="uf-demo-minutes"
+          class="uf-input"
+          type="number"
+          min="1"
+          max="100000"
+          step="1"
+          required
+          disabled={saveState === 'saving'}
+          bind:value={demoMinutes}
+        />
+        {#if wasDemo && user.demoStartedAt}
+          <p class="uf-hint">
+            {fill(texts.demoSince, { date: formatDateTime(user.demoStartedAt, lang) })}
+          </p>
+        {/if}
+      {/if}
+      <p class="uf-hint">{texts.demoHint}</p>
     {/if}
 
     {#if isEdit}

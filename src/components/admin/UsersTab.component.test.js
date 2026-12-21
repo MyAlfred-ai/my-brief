@@ -233,6 +233,55 @@ describe('UsersTab — groupes', () => {
   });
 });
 
+describe('UsersTab — compte de démonstration', () => {
+  it('cocher la démo envoie l enveloppe ; la ligne porte la pastille Démo', async () => {
+    listUsers.mockResolvedValue({
+      ok: true,
+      data: {
+        users: [user(), user({ email: 'demo@exemple.fr', name: 'Prospect', demoMinutes: 60 })],
+        total: 2,
+      },
+    });
+    updateUser.mockResolvedValue({ ok: true, data: { user: user({ demoMinutes: 120 }) } });
+    render(UsersTab);
+    await screen.findByText('paul@exemple.fr');
+    expect(screen.getAllByText(t.demoBadge)).toHaveLength(1);
+
+    await openFiche('paul@exemple.fr');
+    await userEvent.click(screen.getByRole('checkbox', { name: t.demoLabel }));
+    expect(screen.getByLabelText(t.demoMinutesLabel).value).toBe('120');
+    await userEvent.click(screen.getByRole('button', { name: t.save }));
+    expect(updateUser).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'paul@exemple.fr', demoMinutes: 120 }),
+    );
+  });
+
+  it('décocher la démo convertit le compte ; passer administrateur la décoche', async () => {
+    listUsers.mockResolvedValue({
+      ok: true,
+      data: {
+        users: [user({ demoMinutes: 60, demoStartedAt: '2026-09-01T08:00:00.000Z' })],
+        total: 1,
+      },
+    });
+    updateUser.mockResolvedValue({ ok: true, data: { user: user() } });
+    render(UsersTab);
+    await screen.findByText('paul@exemple.fr');
+
+    await openFiche('paul@exemple.fr');
+    const demo = screen.getByRole('checkbox', { name: t.demoLabel });
+    expect(demo.checked).toBe(true);
+    await userEvent.selectOptions(screen.getByLabelText(t.roleLabel), 'admin');
+    expect(screen.queryByRole('checkbox', { name: t.demoLabel })).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText(t.roleLabel), 'user');
+    expect(screen.getByRole('checkbox', { name: t.demoLabel }).checked).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: t.save }));
+    expect(updateUser).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'paul@exemple.fr', demoMinutes: null }),
+    );
+  });
+});
+
 describe('UsersTab — la ligne ouvre la fiche du compte', () => {
   it('un clic sur la ligne, hors des contrôles, ouvre la fiche', async () => {
     render(UsersTab);

@@ -18,8 +18,16 @@
  *   - `entra`  : identifiants de l'app registration on-prem, repris tels quels
  *     de l'environnement du plugin Traefik. `discoveryUrl` en plus, l'annuaire
  *     dépendant du tenant.
+ *
+ * Leurs `clientSecret` sont SCELLÉS au repos par le coffre de l'app (cf.
+ * lib/crypto/secretBox.js, clé CONNECTIONS_ENC_KEY) : un secret client permet
+ * d'échanger n'importe quel code d'autorisation au nom de l'application, il ne
+ * doit pas voyager en clair dans un `mongodump`. Même contrat que les refresh
+ * tokens : `get()` rend le clair (usage serveur), un clair hérité se relit tel
+ * quel et se scelle à la prochaine écriture, sans clé tout reste en clair.
  */
 import { sanitizeDomainList } from '../auth/domains.js';
+import { entraAuthorityOf } from '../auth/entraTenant.js';
 import { bool } from '../config.js';
 import { DEFAULT_MAX_RECIPIENTS, MAX_RECIPIENTS_CEILING } from '../actions/recipients.js';
 import { TEMPLATE_MAX } from '../actions/templating.js';
@@ -41,6 +49,7 @@ import {
 } from '../summaryModels.js';
 import {
   INFOGRAPHIC_IMAGE_MODELS,
+  INFOGRAPHIC_IMAGE_PROVIDERS,
   describeInfographicImageModel,
   isInfographicImageModel,
   resolveInfographicImageModel,
@@ -67,6 +76,22 @@ const BRANDING_KEY = 'branding';
 const ORG_CONTEXT_KEY = 'orgContext';
 const TRANSCRIPT_CORRECTIONS_KEY = 'transcriptCorrections';
 const AI_HELP_KEY = 'aiHelp';
+
+/** Fournisseurs d'identité dont le document `auth` porte un `clientSecret`. */
+const OAUTH_PROVIDER_KEYS = ['google', 'entra'];
+
+/**
+ * AAD du secret d'un fournisseur : lie le chiffré à SON champ — recopier le
+ * secret Google sur Entra (ou l'inverse) casse le déchiffrement.
+ */
+const secretAad = (provider) => `settings:auth:${provider}:clientSecret`;
+
+/** Coffre inerte : le dépôt lit et écrit en clair, comportement historique. */
+const PLAIN_BOX = {
+  enabled: false,
+  seal: (plaintext) => String(plaintext),
+  open: (stored) => (typeof stored === 'string' ? stored : ''),
+};
 
 const DEFAULTS = {
   key: AUTH_KEY,
@@ -114,6 +139,15 @@ const DEFAULTS_AI = {
    * document d'avant ce réglage vaut « activée ».
    */
   infographicEnabled: true,
+  /**
+   * Infographie ILLUSTRÉE, dessinée par le modèle d'image
+   * (lib/infographicIllustrated.js) — la seconde, à côté de celle en gabarit.
+   * ÉTEINTE par défaut, à l'inverse de la première : chaque image est facturée
+   * bien plus cher qu'un appel texte, et son rendu (logo, orthographe) n'est
+   * pas tenu. C'est à l'administrateur de la proposer. Les lectures testent
+   * `=== true` : un document d'avant ce réglage vaut « éteinte ».
+   */
+  infographicIllustratedEnabled: false,
   /**
    * Modèle qui DESSINE l'infographie. '' = aucun choix, le service retombe sur
    * OPENAI_MODEL_INFOGRAPHIC_IMAGE puis sur DEFAULT_INFOGRAPHIC_IMAGE_MODEL —
@@ -444,6 +478,8 @@ export function toPublicAiSettings(
     // `!== false` : un document d'avant ce réglage ne porte pas le champ, et
     // son absence vaut « activée » (défaut du réglage).
     infographicEnabled: doc?.infographicEnabled !== false,
+    // `=== true` : éteinte tant que l'administrateur ne l'a pas allumée.
+    infographicIllustratedEnabled: doc?.infographicIllustratedEnabled === true,
     // Texte libre, servi TEL QUEL à l'administration : contrairement à la clé,
     // il n'y a rien de secret à masquer, et l'écran doit pouvoir le rééditer.
     infographicStyle: String(doc?.infographicStyle || '').slice(0, INFOGRAPHIC_STYLE_MAX),
@@ -459,6 +495,8 @@ export function toPublicAiSettings(
       ? { from: image.retiredFrom, date: retirementDate(image.retiredFrom) }
       : null,
     infographicImageModels: INFOGRAPHIC_IMAGE_MODELS,
+    // Qui dessine, modèle par modèle — même rôle que `summaryProviders`.
+    infographicImageProviders: INFOGRAPHIC_IMAGE_PROVIDERS,
     // Un palier imposé par le déploiement et hors liste (`sunburst`, une
     // génération plus récente) doit rester AFFICHABLE : sans ce drapeau,
     // l'écran montrerait la première option de sa liste et mentirait sur le
@@ -675,8 +713,33 @@ function isEntraAuthority(url) {
   return /(^|\/\/)login\.microsoftonline\.(com|us)\//i.test(String(url || ''));
 }
 
-export function createSettingsRepo(db) {
+/**
+ * @param {object} db
+ * @param {{enabled: boolean, seal: Function, open: Function}} [secretBox] - le
+ *   coffre de l'app (cf. app.js) ; inerte par défaut — server.js ne lit que la
+ *   clé OpenAI, qui n'y passe pas.
+ */
+export function createSettingsRepo(db, secretBox = PLAIN_BOX) {
   const settings = () => db.collection(SETTINGS_COLLECTION);
+
+  /** Document `auth` tel que le serveur le consomme : défauts posés, secrets OUVERTS. */
+  const readAuth = (doc) => ({
+    ...DEFAULTS,
+    ...(doc || {}),
+    google: {
+      ...DEFAULTS.google,
+      ...(doc?.google || {}),
+      clientSecret: secretBox.open(doc?.google?.clientSecret, secretAad('google')),
+    },
+    entra: {
+      ...DEFAULTS.entra,
+      ...(doc?.entra || {}),
+      clientSecret: secretBox.open(doc?.entra?.clientSecret, secretAad('entra')),
+    },
+    passwordLogin: { ...DEFAULTS.passwordLogin, ...(doc?.passwordLogin || {}) },
+    legacySso: { ...DEFAULTS.legacySso, ...(doc?.legacySso || {}) },
+    allowedDomains: Array.isArray(doc?.allowedDomains) ? doc.allowedDomains : [],
+  });
 
   return {
     toPublicSettings,
@@ -689,28 +752,31 @@ export function createSettingsRepo(db) {
 
     /** @returns {Promise<object>} le document COMPLET (secrets inclus) — usage serveur uniquement */
     async get() {
-      const doc = await settings().findOne({ key: AUTH_KEY });
-      return {
-        ...DEFAULTS,
-        ...(doc || {}),
-        google: { ...DEFAULTS.google, ...(doc?.google || {}) },
-        entra: { ...DEFAULTS.entra, ...(doc?.entra || {}) },
-        passwordLogin: { ...DEFAULTS.passwordLogin, ...(doc?.passwordLogin || {}) },
-        legacySso: { ...DEFAULTS.legacySso, ...(doc?.legacySso || {}) },
-        allowedDomains: Array.isArray(doc?.allowedDomains) ? doc.allowedDomains : [],
-      };
+      return readAuth(await settings().findOne({ key: AUTH_KEY }));
     },
 
     /**
      * @param {{google?: object, entra?: object, passwordLogin?: object, legacySso?: object, allowedDomains?: string[]}} patch
      */
     async update(patch = {}) {
-      const current = await this.get();
+      const stored = await settings().findOne({ key: AUTH_KEY });
 
       const next = {
-        ...mergeAuthSettings(current, patch),
+        ...mergeAuthSettings(readAuth(stored), patch),
         updatedAt: new Date().toISOString(),
       };
+      for (const provider of OAUTH_PROVIDER_KEYS) {
+        const secret = next[provider].clientSecret;
+        next[provider] = {
+          ...next[provider],
+          // Secret vide après ouverture alors qu'une valeur est stockée : enveloppe
+          // illisible (clé absente ou changée). On la garde telle quelle — la
+          // réécrire vide la perdrait pour de bon, même une fois la clé rétablie.
+          clientSecret: secret
+            ? secretBox.seal(secret, secretAad(provider))
+            : (stored?.[provider]?.clientSecret ?? ''),
+        };
+      }
 
       await settings().updateOne(
         { key: AUTH_KEY },
@@ -792,6 +858,17 @@ export function createSettingsRepo(db) {
     },
 
     /**
+     * L'infographie ILLUSTRÉE est-elle proposée ? Seulement si l'infographie
+     * l'est : l'interrupteur principal ferme les deux. Relu à chaque demande,
+     * sans cache, comme lui.
+     * @returns {Promise<boolean>}
+     */
+    async infographicIllustratedEnabled() {
+      const ai = await this.getAi();
+      return ai.infographicEnabled !== false && ai.infographicIllustratedEnabled === true;
+    },
+
+    /**
      * Style graphique imposé aux infographies — '' quand l'organisation n'en
      * impose aucun (le modèle choisit alors sa palette, comportement d'avant
      * ce réglage). Relu à CHAQUE génération, sans cache : une charte corrigée
@@ -833,7 +910,8 @@ export function createSettingsRepo(db) {
      * `speechmaticsApiKey`, `assemblyaiApiKey`), même contrat que `apiKey`.
      *
      * @param {{apiKey?: string, transcriptionModel?: string, summaryModel?: string,
-     *          infographicEnabled?: boolean, infographicStyle?: string,
+     *          infographicEnabled?: boolean, infographicIllustratedEnabled?: boolean,
+     *          infographicStyle?: string,
      *          infographicImageModel?: string, [providerKey: string]: any}} patch
      * @param {{actor?: string}} [context] - email de l'administrateur, pour la traçabilité
      */
@@ -843,6 +921,7 @@ export function createSettingsRepo(db) {
         transcriptionModel,
         summaryModel,
         infographicEnabled,
+        infographicIllustratedEnabled,
         infographicStyle,
         infographicImageModel,
         ...providerKeys
@@ -859,6 +938,9 @@ export function createSettingsRepo(db) {
         if (providerKeys[field] !== undefined) next[field] = String(providerKeys[field]).trim();
       }
       if (infographicEnabled !== undefined) next.infographicEnabled = !!infographicEnabled;
+      if (infographicIllustratedEnabled !== undefined) {
+        next.infographicIllustratedEnabled = !!infographicIllustratedEnabled;
+      }
       // Champ vide = « plus de style imposé », comme la clé et les modèles :
       // c'est le seul moyen de revenir au libre choix du modèle depuis l'écran.
       if (infographicStyle !== undefined) {
@@ -1197,7 +1279,7 @@ export function createSettingsRepo(db) {
      * Traefik ne doit rien changer de visible. L'activation est le geste
      * explicite de la bascule.
      */
-    async seedFromEnv(env = {}) {
+    async seedFromEnv(env = {}, log = { warn() {} }) {
       const current = await this.get();
       const patch = {};
 
@@ -1220,7 +1302,16 @@ export function createSettingsRepo(db) {
         ).trim();
         const clientId = (env.ENTRA_CLIENT_ID || env.CLIENT_ID || '').trim();
         const clientSecret = (env.ENTRA_CLIENT_SECRET || env.CLIENT_SECRET || '').trim();
-        if (isEntraAuthority(discoveryUrl) && (clientId || clientSecret)) {
+        const accepted = !!entraAuthorityOf(discoveryUrl);
+        if (isEntraAuthority(discoveryUrl) && !accepted && (clientId || clientSecret)) {
+          // Annuaire Microsoft, mais sous une forme que l'id_token ne permet pas de
+          // contrôler (nom de domaine, v1…) — cf. lib/auth/entraTenant.js.
+          log.warn(
+            `[api] Entra NON amorcé : l'URL de découverte (${discoveryUrl}) doit être ` +
+              'https://login.microsoftonline.com/<GUID|organizations|common|consumers>/v2.0/.well-known/openid-configuration',
+          );
+        }
+        if (accepted && (clientId || clientSecret)) {
           patch.entra = {
             enabled: bool(env.ENTRA_LOGIN_ENABLED, false) && !!(clientId && clientSecret),
             clientId,

@@ -1,12 +1,11 @@
 <script>
   /**
    * Les domaines d'intervention de l'Aide IA — un geste par domaine, partout
-   * où on les règle : en cartes sur l'écran de démarrage, en puces dans le
-   * pupitre, en lignes dans le menu de la pastille du dock. Trois formes, une
-   * seule logique : ce composant.
+   * où on les règle : en cartes sur l'écran de démarrage, en lignes dans les
+   * réglages du panneau. Deux formes, une seule logique : ce composant.
    *
-   * Le menu (`menu`) dit tout de chaque domaine — son nom, ce qu'il fait, son
-   * état : c'est lui qui a remplacé les quatre icônes muettes de la pastille.
+   * Les lignes (`menu`) disent tout de chaque domaine — son nom, ce qu'il fait,
+   * son état — et se basculent d'un clic n'importe où sur la ligne.
    *
    * Seuls les domaines que le compte PEUT utiliser sont montrés (droit du
    * groupe, réglage de l'installation, clé myBrain) : un domaine grisé qu'on ne
@@ -17,8 +16,8 @@
   import { aiHelp, AI_HELP_DOMAINS, toggleAiHelpDomain } from '../../stores/aiHelp.js';
   import AiIcon from './AiIcon.svelte';
 
-  /** @type {'cards'|'chips'|'menu'} */
-  export let variant = 'chips';
+  /** @type {'cards'|'menu'} */
+  export let variant = 'menu';
 
   $: T = $uiText.aiHelp;
   $: name = $aiHelp.wakeWord || T.name;
@@ -38,9 +37,7 @@
       <span class="aid-badge"><AiIcon name={key} size={variant === 'cards' ? 18 : 17} /></span>
       <span class="aid-text">
         <span class="aid-title">{T.domains[key].title}</span>
-        {#if variant !== 'chips'}
-          <span class="aid-hint">{fill(T.domains[key].hint, { name })}</span>
-        {/if}
+        <span class="aid-hint">{fill(T.domains[key].hint, { name })}</span>
       </span>
       {#if variant === 'cards' && on}
         <span class="aid-check"><AiIcon name="check" size={12} strokeWidth={3} /></span>
@@ -165,46 +162,50 @@
     animation: aid-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* Menu — pastille du dock : une ligne par domaine, pleine largeur, sans
-     cadre ; l'interrupteur à droite dit l'état, la pastille de l'icône aussi. */
+  /* Lignes — réglages du panneau : une ligne par domaine, pleine largeur ; le
+     bouton entier bascule, l'interrupteur à droite dit l'état. */
+  .aid-menu {
+    gap: 8px;
+  }
   .aid-menu .aid-item {
-    gap: 10px;
-    min-height: 50px;
-    padding: 6px 8px;
-    border: none;
-    border-radius: 11px;
-    background: transparent;
+    gap: 12px;
+    min-height: 58px;
+    padding: 8px 12px 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
   }
   .aid-menu .aid-item:hover {
-    background: var(--ai-soft);
+    border-color: var(--ai-line);
   }
   .aid-menu .aid-badge {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
   }
   .aid-menu .aid-text {
     flex: 1;
   }
   .aid-menu .aid-title {
-    font-size: 13px;
+    font-size: calc(13.5px * var(--ai-scale, 1));
+    font-weight: 600;
     color: var(--ink);
   }
   .aid-switch {
     position: relative;
-    width: 30px;
-    height: 18px;
+    width: 44px;
+    height: 26px;
     flex: none;
-    border-radius: 9px;
-    background: var(--line-strong);
+    border-radius: 13px;
+    background: var(--ink-faint);
     transition: background 0.2s;
   }
   .aid-switch::after {
     content: '';
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 14px;
-    height: 14px;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     background: var(--surface);
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
@@ -214,7 +215,7 @@
     background: var(--ai);
   }
   .aid-on .aid-switch::after {
-    transform: translateX(12px);
+    transform: translateX(18px);
   }
 
   @keyframes aid-pop {
@@ -248,11 +249,6 @@
       position: absolute;
       top: 10px;
       right: 10px;
-    }
-  }
-  @media (pointer: coarse) {
-    .aid-chips .aid-item {
-      min-height: 44px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

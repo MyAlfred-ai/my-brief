@@ -1,9 +1,9 @@
 <script>
   /**
    * Surcouche mobile de la réunion : l'accès aux notes et aux actions, et
-   * pendant la réunion la barre de commandes du bas. La colonne desktop
-   * Actions+Notes (.side-col) est masquée sur mobile — ces relais sont le
-   * seul accès.
+   * pendant la réunion la barre de commandes du bas. Le tiroir Actions +
+   * Notes de l'ordinateur (MeetingDrawer) n'existe pas sur mobile — ces
+   * relais sont le seul accès.
    *
    * Deux visages, selon `live` (enregistrement ou pause) :
    *   - en réunion : la barre MobileMeetingBar (Notes · Actions · Pause ⇄
@@ -11,8 +11,10 @@
    *     « Terminer » ouvre la feuille EndMeetingSheet, qui explique les trois
    *     fins et relaie le choix aux mêmes fonctions qu'appelle le dock
    *     (résumer, enregistrer sans résumé, supprimer) ;
-   *   - hors réunion (réunion arrêtée ou archive ouverte) : deux boutons
-   *     flottants NOMMÉS, « Notes » et « Actions », au-dessus du dock.
+   *   - hors réunion (réunion arrêtée ou archive ouverte) : des boutons
+   *     flottants NOMMÉS au-dessus du dock, chacun dans sa teinte — « Notes »,
+   *     « Actions » et, s'il est intervenu pendant la réunion, Alfred
+   *     (MobileAiHelpFab), les trois commandes de la barre de réunion.
    *
    * L'état ouvert/fermé vit ici ; App ne fournit que les données et les
    * callbacks (dont `fabFlash`, allumé à chaque action détectée/affinée).
@@ -36,6 +38,7 @@
   import MobileActionsModal from './MobileActionsModal.svelte';
   import MobileNotesModal from './MobileNotesModal.svelte';
   import MobileMeetingBar from './MobileMeetingBar.svelte';
+  import MobileAiHelpFab from './MobileAiHelpFab.svelte';
   import EndMeetingSheet from './EndMeetingSheet.svelte';
   import IconNotes from '~icons/solar/notes-linear';
   import IconChecklist from '~icons/solar/checklist-minimalistic-linear';
@@ -45,6 +48,8 @@
   export let texts;
   export let uiText;
   export let fabFlash = false;
+  /** La réunion affichée (`historyItems`) : ce qu'Alfred y a dit se relit ici. */
+  export let meeting = null;
   export let notes = '';
   export let removeAction;
   export let restoreAction = () => {};
@@ -145,9 +150,11 @@
   <!-- Boutons flottants (mobile only, CSS), nommés — notes et actions ont
        chacune leur modale, accessibles avant la 1re action détectée. -->
   <div class="mobile-fab-row">
+    <MobileAiHelpFab {meeting} />
     <button
       type="button"
       class="mobile-notes-fab"
+      data-zone="notes"
       on:click={() => (showNotesModal = true)}
       aria-label={uiText.notes.title}
       title={uiText.notes.title}
@@ -162,6 +169,7 @@
       type="button"
       class="mobile-actions-fab"
       class:mobile-actions-fab-flash={fabFlash}
+      data-zone="actions"
       on:click={() => (showActionsModal = true)}
       aria-label={texts.sections.actionsTitle}
     >

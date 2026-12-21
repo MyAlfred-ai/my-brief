@@ -114,6 +114,22 @@ export const PRICE_CATALOG = {
     imageOutputMTok: 30,
     imageTokens: 5500,
   },
+  // Génération 2.6, relevée chez OpenAI le 2026-12-15 : mêmes prix au jeton
+  // que la 2.5. `imageTokens` reste l'estimation décrite en tête de fichier.
+  'gpt-image-2.6-flare': {
+    provider: 'openai',
+    kind: 'image',
+    inputMTok: 5,
+    imageOutputMTok: 30,
+    imageTokens: 5500,
+  },
+  'gpt-image-2.6-sunburst': {
+    provider: 'openai',
+    kind: 'image',
+    inputMTok: 5,
+    imageOutputMTok: 30,
+    imageTokens: 5500,
+  },
 };
 
 /**

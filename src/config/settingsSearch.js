@@ -4,7 +4,7 @@
  * utils/settingsSearch.js ; le champ dans components/SettingsSearch.svelte.
  *
  * Deux sortes d'entrées :
- *   - les PAGES et leurs onglets, tirées des catalogues des deux colonnes
+ *   - les PAGES, tirées des catalogues des deux colonnes
  *     (configSections.js, adminSections.js) : une page ajoutée là est
  *     trouvable sans rien écrire ici ;
  *   - les RÉGLAGES d'une page (SETTING_ENTRIES) : une carte, une tuile, une
@@ -24,23 +24,18 @@
  * titre à l'écran ; ses synonymes dans uiText.js, FR et EN.
  */
 import { ADMIN_RUBRICS, ADMIN_SECTIONS } from './adminSections.js';
-import {
-  CONFIG_SECTIONS,
-  visibleActionTabs,
-  visibleAiTabs,
-  visibleMeetingTabs,
-} from './configSections.js';
+import { CONFIG_SECTIONS } from './configSections.js';
 import { normalizeSearchText } from '../utils/settingsSearch.js';
 
 /**
  * @typedef {object} SettingEntry
- * @property {string} key          - `panneau.page[.onglet].réglage`, clé des synonymes
+ * @property {string} key          - `panneau.page.réglage`, clé des synonymes
  * @property {'config'|'admin'} panel
  * @property {string} section      - identifiant de la page dans sa colonne
- * @property {string} [sub]        - onglet de la page (SubTabs)
+ * @property {string} [sub]        - vue d'une page de l'administration
  * @property {(t: object) => string} title - le titre du réglage À L'ÉCRAN
  * @property {(t: object) => string[]} [terms] - libellés de champs de la carte
- * @property {'password'|'systemAudio'|'browser'} [requires] - condition d'affichage de la carte
+ * @property {'password'|'systemAudio'} [requires] - condition d'affichage de la carte
  */
 
 /** @type {SettingEntry[]} — les réglages d'une page, dans l'ordre des pages. */
@@ -68,20 +63,39 @@ export const SETTING_ENTRIES = [
     title: (t) => t.profile.securityTitle,
     terms: (t) => [t.account.changePasswordTitle],
   },
-  // ── Réglages › Pendant la réunion › Détection d'actions ──
+  // ── Réglages › Ce que l'IA sait › Mon contexte ──
   {
-    key: 'config.meeting.detection.state',
+    key: 'config.context.org',
     panel: 'config',
-    section: 'meeting',
-    sub: 'detection',
+    section: 'context',
+    title: (t) => t.config.orgContextTitle,
+  },
+  {
+    key: 'config.context.me',
+    panel: 'config',
+    section: 'context',
+    title: (t) => t.config.contextMeTitle,
+  },
+  {
+    key: 'config.context.tags',
+    panel: 'config',
+    section: 'context',
+    title: (t) => t.config.tagContextsTitle,
+  },
+  // ── Réglages › Pendant la réunion › Détection d'actions ──
+  // (le rythme et le banc d'essai sont sous « Réglages avancés » : la
+  // recherche déplie le repli, cf. utils/revealSetting.js)
+  {
+    key: 'config.detection.state',
+    panel: 'config',
+    section: 'detection',
     title: (t) => t.configActionDetection.stateTitle,
     terms: (t) => [t.configActionDetection.enabledLabel],
   },
   {
-    key: 'config.meeting.detection.what',
+    key: 'config.detection.what',
     panel: 'config',
-    section: 'meeting',
-    sub: 'detection',
+    section: 'detection',
     title: (t) => t.configActionDetection.whatTitle,
     terms: (t) => [
       t.configActionDetection.sensitivityLabel,
@@ -90,62 +104,53 @@ export const SETTING_ENTRIES = [
     ],
   },
   {
-    key: 'config.meeting.detection.pace',
+    key: 'config.detection.pace',
     panel: 'config',
-    section: 'meeting',
-    sub: 'detection',
+    section: 'detection',
     title: (t) => t.configActionDetection.paceTitle,
     terms: (t) => [t.configActionDetection.windowLabel, t.configActionDetection.intervalLabel],
   },
   {
-    key: 'config.meeting.detection.test',
+    key: 'config.detection.test',
     panel: 'config',
-    section: 'meeting',
-    sub: 'detection',
+    section: 'detection',
     title: (t) => t.configActionDetection.testTitle,
     terms: (t) => [t.configActionDetection.sampleLabel, t.configActionDetection.testRun],
   },
-  // ── Réglages › Pendant la réunion › Mots remplacés ──
+  // ── Réglages › Ce que l'IA sait › Mots remplacés ──
   {
-    key: 'config.meeting.corrections.learn',
+    key: 'config.corrections.learn',
     panel: 'config',
-    section: 'meeting',
-    sub: 'corrections',
+    section: 'corrections',
     title: (t) => t.configCorrections.learnTitle,
     terms: (t) => [t.configCorrections.learnLabel],
   },
   {
-    key: 'config.meeting.corrections.list',
+    key: 'config.corrections.list',
     panel: 'config',
-    section: 'meeting',
-    sub: 'corrections',
+    section: 'corrections',
     title: (t) => t.configCorrections.card.title,
     terms: (t) => [t.adminTranscriptCorrections.fromHeader, t.adminTranscriptCorrections.toHeader],
   },
   // ── Réglages › Pendant la réunion › Aide IA ──
-  // L'écran est aussi un onglet de « Préférences IA » : ses cartes ne sont
-  // listées qu'une fois, là où l'Aide IA joue.
   {
-    key: 'config.meeting.aiHelp.start',
+    key: 'config.aiHelp.start',
     panel: 'config',
-    section: 'meeting',
-    sub: 'aiHelp',
+    section: 'aiHelp',
     title: (t) => t.aiHelp.prefs.startTitle,
     terms: (t) => [t.aiHelp.prefs.startSwitch],
   },
   {
-    key: 'config.meeting.aiHelp.sounds',
+    key: 'config.aiHelp.sounds',
     panel: 'config',
-    section: 'meeting',
-    sub: 'aiHelp',
+    section: 'aiHelp',
     title: (t) => t.aiHelp.prefs.soundsTitle,
     terms: (t) => Object.values(t.aiHelp.prefs.sounds).map((sound) => sound.label),
   },
   {
-    key: 'config.meeting.aiHelp.voice',
+    key: 'config.aiHelp.voice',
     panel: 'config',
-    section: 'meeting',
-    sub: 'aiHelp',
+    section: 'aiHelp',
     title: (t) => t.aiHelp.prefs.voiceTitle,
     terms: (t) => [
       t.aiHelp.prefs.voiceSwitch,
@@ -153,20 +158,18 @@ export const SETTING_ENTRIES = [
       ...Object.values(t.aiHelp.prefs.engines).map((engine) => engine.label),
     ],
   },
-  // ── Réglages › Pendant la réunion › Micro et son ──
+  // ── Réglages › Cet appareil › Micro et son ──
   {
-    key: 'config.meeting.audio.mic',
+    key: 'config.audio.mic',
     panel: 'config',
-    section: 'meeting',
-    sub: 'audio',
+    section: 'audio',
     title: (t) => t.config.audioSection,
     terms: (t) => [t.config.audioDeviceLabel, t.config.audioLabel],
   },
   {
-    key: 'config.meeting.audio.system',
+    key: 'config.audio.system',
     panel: 'config',
-    section: 'meeting',
-    sub: 'audio',
+    section: 'audio',
     requires: 'systemAudio',
     title: (t) => t.config.systemAudioSection,
     terms: (t) => [
@@ -177,41 +180,36 @@ export const SETTING_ENTRIES = [
   },
   // ── Réglages › Après la réunion ──
   {
-    key: 'config.actions.mail.send',
+    key: 'config.action-mail.send',
     panel: 'config',
-    section: 'actions',
-    sub: 'mail',
+    section: 'action-mail',
     title: (t) => t.configActions.mailCardTitle,
     terms: (t) => [t.configActions.recipientsTitle, t.configActions.subjectLabel],
   },
   {
-    key: 'config.actions.mail.tagRecipients',
+    key: 'config.action-mail.tagRecipients',
     panel: 'config',
-    section: 'actions',
-    sub: 'mail',
+    section: 'action-mail',
     title: (t) => t.configActions.tagRecipientsTitle,
   },
   {
-    key: 'config.actions.mail.filename',
+    key: 'config.action-mail.filename',
     panel: 'config',
-    section: 'actions',
-    sub: 'mail',
+    section: 'action-mail',
     title: (t) => t.configActions.filenameCardTitle,
     terms: (t) => [t.configActions.filenameLabel],
   },
   {
-    key: 'config.actions.mail.afterSummary',
+    key: 'config.action-mail.afterSummary',
     panel: 'config',
-    section: 'actions',
-    sub: 'mail',
+    section: 'action-mail',
     title: (t) => t.configActions.afterSummaryTitle,
     terms: (t) => [t.configActions.afterSummaryToggle],
   },
   {
-    key: 'config.actions.storage.folder',
+    key: 'config.action-storage.folder',
     panel: 'config',
-    section: 'actions',
-    sub: 'storage',
+    section: 'action-storage',
     title: (t) => t.configActions.storageCardTitle,
     terms: (t) => [
       t.configActions.folderTitle,
@@ -220,40 +218,50 @@ export const SETTING_ENTRIES = [
     ],
   },
   {
-    key: 'config.actions.storage.tagFolders',
+    key: 'config.action-storage.tagFolders',
     panel: 'config',
-    section: 'actions',
-    sub: 'storage',
+    section: 'action-storage',
     title: (t) => t.configActions.tagFoldersTitle,
   },
   {
-    key: 'config.actions.mybrain.send',
+    key: 'config.action-mybrain.send',
     panel: 'config',
-    section: 'actions',
-    sub: 'mybrain',
+    section: 'action-mybrain',
     title: (t) => t.configMyBrain.toggleTitle,
     terms: (t) => [t.configMyBrain.contentTitle],
   },
   {
-    key: 'config.actions.mybrain.recent',
+    key: 'config.action-mybrain.recent',
     panel: 'config',
-    section: 'actions',
-    sub: 'mybrain',
+    section: 'action-mybrain',
     title: (t) => t.configMyBrain.recentTitle,
   },
-  // ── Réglages › Outils ──
+  // ── Réglages › Mon compte › Accès MCP ──
   {
-    key: 'config.tools.import',
+    key: 'config.mcp.create',
     panel: 'config',
-    section: 'tools',
+    section: 'mcp',
+    title: (t) => t.configMcp.createTitle,
+    terms: (t) => [t.configMcp.nameLabel],
+  },
+  {
+    key: 'config.mcp.tokens',
+    panel: 'config',
+    section: 'mcp',
+    title: (t) => t.configMcp.tokensTitle,
+  },
+  // ── Réglages › Cet appareil, et le pied de colonne ──
+  {
+    key: 'config.import.file',
+    panel: 'config',
+    section: 'import',
     title: (t) => t.config.importSection,
     terms: (t) => [t.config.importCta],
   },
   {
-    key: 'config.tools.extension',
+    key: 'config.extension.install',
     panel: 'config',
-    section: 'tools',
-    requires: 'browser',
+    section: 'extension',
     title: (t) => t.config.extensionSection,
   },
 
@@ -288,33 +296,50 @@ export const SETTING_ENTRIES = [
         : t.adminAi.providerKeyLabel.replace('{provider}', t.adminAi.providers[provider]),
     ],
   })),
-  // ── Administration › Modèles IA › Modèles : une tuile par usage ──
+  // ── Administration : une page par sujet. Chacune porte son modèle — et
+  //    « Comptes rendus » les templates, « Infographies » son moteur. Les
+  //    termes d'avant (« Modèles », « tuile ») mènent toujours quelque part.
   {
-    key: 'admin.ai-models.summary',
+    key: 'admin.summary.model',
     panel: 'admin',
-    section: 'ai-models',
-    title: (t) => t.adminAi.tileSummary,
-    terms: (t) => [t.adminAi.summaryTitle, t.adminAi.summaryLabel],
+    section: 'summary',
+    title: (t) => t.adminAi.summaryTitle,
+    terms: (t) => [t.adminAi.summaryLabel, t.adminAi.modelsTabLabel, t.adminAi.tileSummary],
   },
   {
-    key: 'admin.ai-models.transcription',
+    key: 'admin.summary.templates',
     panel: 'admin',
-    section: 'ai-models',
-    title: (t) => t.adminAi.tileTranscription,
-    terms: (t) => [t.adminAi.modelTitle, t.adminAi.modelLabel],
+    section: 'summary',
+    title: (t) => t.adminTemplates.tabLabel,
   },
   {
-    key: 'admin.ai-models.infographic',
+    key: 'admin.transcription.model',
     panel: 'admin',
-    section: 'ai-models',
-    title: (t) => t.adminAi.tileInfographic,
-    terms: (t) => [
-      t.adminAi.infographicTitle,
-      t.adminAi.infographicToggleLabel,
-      t.adminAi.infographicTileSub,
-    ],
+    section: 'transcription',
+    title: (t) => t.adminAi.modelTitle,
+    terms: (t) => [t.adminAi.modelLabel, t.adminAi.modelsTabLabel],
   },
-  // ── Administration › Capacités › Actions ──
+  {
+    key: 'admin.infographic.toggle',
+    panel: 'admin',
+    section: 'infographic',
+    title: (t) => t.adminAi.infographicTitle,
+    terms: (t) => [t.adminAi.infographicToggleLabel, t.adminAi.infographicTileSub],
+  },
+  {
+    key: 'admin.infographic.engine',
+    panel: 'admin',
+    section: 'infographic',
+    title: (t) => t.adminAi.imageModelLabel,
+    terms: (t) => [t.adminAi.infographicIllustratedLabel],
+  },
+  {
+    key: 'admin.groups.credits',
+    panel: 'admin',
+    section: 'groups',
+    title: (t) => t.myStats.creditsTabLabel,
+  },
+  // ── Administration › Après la réunion › Envoi et dépôt ──
   {
     key: 'admin.actions.preview',
     panel: 'admin',
@@ -365,7 +390,7 @@ export const SETTING_ENTRIES = [
     title: (t) => t.adminActions.tileNaming,
     terms: (t) => [t.adminActions.filenameCardTitle, t.adminActions.filenameTemplateLabel],
   },
-  // ── Administration › Capacités › Aide IA ──
+  // ── Administration › Pendant la réunion › Aide IA ──
   {
     key: 'admin.aihelp.access',
     panel: 'admin',
@@ -402,7 +427,7 @@ export const SETTING_ENTRIES = [
     section: 'aihelp',
     title: (t) => t.adminAiHelp.testTitle,
   },
-  // ── Administration › Capacités › MyBrain ──
+  // ── Administration › Après la réunion › MyBrain ──
   {
     key: 'admin.mybrain.connection',
     panel: 'admin',
@@ -421,6 +446,33 @@ export const SETTING_ENTRIES = [
     panel: 'admin',
     section: 'mybrain',
     title: (t) => t.adminMyBrain.contentTitle,
+  },
+  // ── Administration › Après la réunion › Serveur MCP ──
+  {
+    key: 'admin.mcp.service',
+    panel: 'admin',
+    section: 'mcp',
+    title: (t) => t.adminMcp.serviceTitle,
+    terms: (t) => [t.adminMcp.enabledLabel, t.adminMcp.endpointLabel],
+  },
+  {
+    key: 'admin.mcp.exposure',
+    panel: 'admin',
+    section: 'mcp',
+    title: (t) => t.adminMcp.exposureTitle,
+    terms: (t) => [t.adminMcp.summariesLabel, t.adminMcp.transcriptsLabel],
+  },
+  {
+    key: 'admin.mcp.lifetime',
+    panel: 'admin',
+    section: 'mcp',
+    title: (t) => t.adminMcp.lifetimeTitle,
+  },
+  {
+    key: 'admin.mcp.tokens',
+    panel: 'admin',
+    section: 'mcp',
+    title: (t) => t.adminMcp.tokensTitle,
   },
   // ── Administration › Organisation › Entreprise ──
   {
@@ -525,11 +577,9 @@ export const SETTING_ENTRIES = [
  * @typedef {object} SearchContext
  * @property {{id: string, href?: string, action?: string}[]} configSections -
  *   les entrées de « Réglages » affichées (colonne enregistrée, ou
- *   visibleConfigSections() quand on cherche depuis l'administration)
+ *   visibleConfigSections() quand on cherche depuis l'administration) : c'est
+ *   elle qui dit si « Aide IA », « MyBrain » ou « Extension Chrome » existent
  * @property {boolean} [admin]       - les pages de l'administration sont ouvertes à ce compte
- * @property {boolean} [myBrain]     - l'onglet « MyBrain » de « Après la réunion » existe
- * @property {boolean} [aiHelp]      - le groupe du compte a droit à l'Aide IA (son onglet existe)
- * @property {boolean} [browser]     - navigateur d'ordinateur : le bloc « Extension Chrome » existe
  * @property {boolean} [password]    - le compte se connecte par mot de passe
  * @property {boolean} [systemAudio] - la carte « Son de l'ordinateur » existe (Firefox, Safari)
  */
@@ -567,7 +617,7 @@ export function buildSettingsIndex(t, ctx) {
   };
   const configLabel = (id) => configById.get(id).label(t);
 
-  // ── Réglages : pages, liens, onglets ──
+  // ── Réglages : pages et liens ──
   for (const [id, shown] of visibleConfig) {
     const section = configById.get(id);
     // Un GESTE (« Se déconnecter ») n'est pas un réglage qu'on cherche.
@@ -582,26 +632,6 @@ export function buildSettingsIndex(t, ctx) {
         ...(shown.href ? { href: shown.href } : {}),
       }),
     );
-  }
-  const tabsOf = {
-    ai: visibleAiTabs({ aiHelp: ctx.aiHelp }),
-    meeting: visibleMeetingTabs({ aiHelp: ctx.aiHelp }),
-    actions: visibleActionTabs({ myBrain: ctx.myBrain }),
-  };
-  for (const [section, tabs] of Object.entries(tabsOf)) {
-    if (!visibleConfig.has(section)) continue;
-    for (const tab of tabs) {
-      out.push(
-        entry({
-          key: `config.${section}.${tab.id}`,
-          panel: 'config',
-          section,
-          sub: tab.id,
-          title: tab.label(t),
-          path: [...configPath(section), configLabel(section)],
-        }),
-      );
-    }
   }
 
   // ── Administration : pages ──
@@ -629,7 +659,6 @@ export function buildSettingsIndex(t, ctx) {
     if (setting.panel === 'admin' && !ctx.admin) continue;
     if (setting.panel === 'config') {
       if (!visibleConfig.has(setting.section)) continue;
-      if (setting.sub && !tabsOf[setting.section]?.some((tab) => tab.id === setting.sub)) continue;
       if (setting.requires && !ctx[setting.requires]) continue;
     }
     const title = setting.title(t);
@@ -637,7 +666,6 @@ export function buildSettingsIndex(t, ctx) {
       setting.panel === 'config'
         ? [...configPath(setting.section), configLabel(setting.section)]
         : [...adminPath(setting.section), adminById.get(setting.section).label(t)];
-    const tab = setting.sub ? tabsOf[setting.section]?.find((s) => s.id === setting.sub) : null;
     out.push(
       entry({
         key: setting.key,
@@ -645,7 +673,7 @@ export function buildSettingsIndex(t, ctx) {
         section: setting.section,
         sub: setting.sub || '',
         title,
-        path: tab ? [...page, tab.label(t)] : page,
+        path: page,
         terms: (setting.terms?.(t) || []).filter(Boolean),
         reveal: title,
       }),

@@ -5,13 +5,13 @@ sidebar:
   order: 1
 ---
 
-L'onglet **Aide IA** des réglages décide de ce que fait l'Aide IA dans **toutes** vos réunions : comment
+L'écran **Aide IA** des réglages décide de ce que fait l'Aide IA dans **toutes** vos réunions : comment
 elle démarre, ce qui s'entend, et si elle parle. Pendant une réunion, tout se change pour elle seule,
 sans toucher à ces réglages.
 
-L'onglet est à deux endroits, **Réglages → Pendant la réunion** et **Réglages → Préférences IA** : c'est
-le même écran, que vous reconnaissez à sa sonnette — celle de l'Aide IA pendant une réunion. Il
-n'apparaît que si votre groupe a droit à l'Aide IA.
+Il est dans **Réglages → Aide IA**, sous l'intertitre **Pendant la réunion** : vous le reconnaissez à sa
+sonnette — celle de l'Aide IA pendant une réunion. Il n'apparaît que si votre groupe a droit à
+l'Aide IA.
 
 ## À quoi ça sert
 
@@ -20,13 +20,14 @@ silence sur les idées, ou l'entendre lire ses réponses quand vous animez debou
 
 ## Comment ça marche
 
-Ouvrez **Réglages**, en bas de la colonne de gauche, puis **Pendant la réunion** — ou **Préférences
-IA** —, onglet **Aide IA**. L'écran porte trois cartes et un seul bouton **Enregistrer** ; **Annuler
-les changements** revient à ce qui était enregistré.
+Ouvrez **Réglages**, en bas de la colonne de gauche, puis **Aide IA**. L'écran porte trois cartes et un
+seul bouton **Enregistrer** ; **Annuler les changements** revient à ce qui était enregistré. Dans la
+carte **Voix**, le choix du moteur et de la voix est replié sous **Réglages avancés**.
 
 **Au démarrage d'une réunion.** **Aide IA allumée**, puis un interrupteur par domaine — ceux que votre
-groupe peut utiliser. Éteinte, vos réunions démarrent sans elle : son orbe, dans la barre du bas,
-l'allume en un clic. Sans réglage de votre part, tout est allumé.
+groupe peut utiliser. Éteinte, vos réunions démarrent sans elle : l'interrupteur
+en tête de son panneau l'allume en un clic. Sans réglage de votre part, tout est allumé. Pour une seule réunion, l'interrupteur
+**Alfred** d'**Avant de démarrer**, sur l'accueil, change ce départ sans toucher à ces réglages.
 
 **Sons.** Un son par sens, chacun avec son interrupteur et son bouton **Écouter** :
 
@@ -55,17 +56,16 @@ essayée.** confirme qu'elle a été lue jusqu'au bout. Une voix d'une autre lan
 Vos sons et votre voix s'appliquent dès l'enregistrement, y compris à la réunion en cours. Le
 démarrage, lui, vaut pour la réunion suivante.
 
-**Pendant une réunion, couper le son.** La cloche de la pastille violette — et, sur téléphone, celle
-de l'en-tête du pupitre — coupe d'un geste ses sons **et** sa voix, pour cette réunion seulement :
-**Son coupé**. Un second clic les rétablit, **Son rétabli**, avec deux notes brèves. La voix se tait
-aussi quand vous fermez sa fenêtre, ou d'un « Alfred, ferme ». Depuis le pupitre, **Réglages de
-l'Aide IA** mène à cet onglet, sous **Pendant la réunion** : **Démarrage, sons et voix pour toutes vos
-réunions →**.
+**Pendant une réunion, couper le son.** Dans son panneau, onglet **Réglages**, la ligne **Sons et
+voix** coupe d'un geste ses sons **et** sa voix, pour cette réunion seulement. Un second clic les
+rétablit, avec deux notes brèves. La voix se tait aussi quand vous fermez sa fenêtre, ou d'un
+« Alfred, ferme ». Au bas du même onglet, **Démarrage, sons et voix pour toutes vos réunions →** mène
+à cet écran.
 
 **Quand le navigateur bloque le son.** Chrome ne laisse une page jouer un son qu'après un premier clic
 ou une première touche dans cette page. Une réunion démarrée sans toucher l'onglet — depuis
-l'extension Chrome, par exemple — reste donc muette tant que personne n'y a cliqué. La cloche le
-signale par un point : **Le navigateur bloque le son — cliquez pour l'activer**. N'importe quel clic
+l'extension Chrome, par exemple — reste donc muette tant que personne n'y a cliqué. La ligne **Sons et
+voix** le signale : **Le navigateur bloque le son — cliquez pour l'activer**. N'importe quel clic
 dans la page suffit, et vaut pour toute la réunion.
 
 **Défauts connus.** Un son coupé pendant une réunion se rétablit si la page est rechargée. Au
@@ -80,7 +80,7 @@ de livraison ? » — la réponse s'affiche et se lit.
 **Des idées sans bruit.** Coupez le son **Idées** : elles arrivent toujours, en silence. Les alertes
 gardent leur carillon.
 
-**Un entretien où l'IA doit se taire.** Un clic sur la cloche de la pastille : plus aucun son ni voix
+**Un entretien où l'IA doit se taire.** Un clic sur **Sons et voix**, dans les **Réglages** de son panneau : plus aucun son ni voix
 jusqu'à la fin de cette réunion. La suivante reprend vos réglages.
 
 ## Voir aussi

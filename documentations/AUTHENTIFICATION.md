@@ -414,6 +414,60 @@ Le flux étant joué par l'API et non par Traefik, clientId et secret se saisiss
 dans **Administration → Authentification**, sans redéploiement, et le flux est
 testable en local.
 
+### Arrivée depuis un portail : départ sans clic (`?sso=google`)
+
+Une personne qui arrive d'un portail déjà ouvert par Google n'a rien à choisir :
+lui montrer l'écran de connexion, puis le sélecteur de compte, c'est deux gestes
+pour une session qui existe. Le portail ajoute `?sso=google` à l'adresse de la
+page ; sans session, le SPA part sur `/api/auth/google/start?silent=1`, et l'URL
+d'autorisation ne porte alors **aucun** `prompt`.
+
+Les décisions, et ce qui a été écarté :
+
+- **Un opt-in porté par le lien, jamais un défaut.** Sans le signal, rien ne
+  change : le bouton garde `prompt=select_account`, et une installation qui ne
+  reçoit personne d'un portail ne voit aucune différence. Écarté : partir tout
+  seul quand Google est le seul mode affiché, ou sur un réglage d'administration
+  — c'est le rebond automatique que l'écran de connexion a remplacé (§7.1), et
+  il enverrait chez Google quiconque ouvre la page pour entrer autrement.
+- **Aucun `prompt`, pas `prompt=none`.** Google affiche encore ce qu'il doit
+  (plusieurs comptes ouverts, première autorisation). `none` échouerait en
+  `interaction_required` là où un clic suffit, et il faudrait un second flux
+  pour rattraper l'échec.
+- **Google natif seulement, pas le plugin.** `traefikoidc` impose à Google
+  `access_type=offline` **et `prompt=consent`** (`buildAuthURL`, `url_helpers.go`,
+  lu en v0.8.24 et v1.0.66, non réglable) : un écran de consentement à CHAQUE
+  connexion, quoi que fasse MyBrief. Y partir tout seul ne supprimerait donc
+  qu'un clic sur deux, en rouvrant la course du §7.1. Une installation encore
+  sur le plugin obtient le sans-clic en activant Google natif à côté : les deux
+  cohabitent (routeur `*-native`), et la session ouverte est native.
+- **Une navigation de page, jamais un script.** `silent=1` n'est honoré que sur
+  un GET `Sec-Fetch-Mode: navigate` — à défaut de l'en-tête, un `Accept` qui
+  demande du HTML. Sinon : `/signin`, jamais l'IdP
+  (`lib/auth/silentStart.js`). Entra ignore le paramètre.
+- **Pas de boucle.** Le signal est lu une fois, retiré de l'adresse, et ne
+  survit pas à la première décision ; la navigation est un `replace`. Un refus
+  de Google revient sur `/signin?error=…`, qui ne porte pas le signal. Une
+  session qui expire plus tard affiche l'écran de connexion, comme avant :
+  partir à ce moment-là emporterait la page et ce qu'elle porte.
+- **Aucune mémoire de déconnexion.** Cliquer l'icône du portail, c'est demander
+  à entrer : le signal EST cette demande, et une déconnexion passée ne doit pas
+  la bloquer. Écarté après l'avoir vécu sur une autre application : un témoin
+  gardé dans le navigateur à la déconnexion — après une seule déconnexion,
+  chaque clic sur le portail ramenait à l'écran de connexion. « Se
+  déconnecter » tient quand même, sans rien garder : le signal a quitté
+  l'adresse et la mémoire dès le chargement (il n'est d'ailleurs pas honoré si
+  l'adresse n'a pas pu être nettoyée), la déconnexion native ne recharge pas la
+  page, et le RP-logout du plugin ramène sur `/`. L'écran de connexion reste
+  donc affiché jusqu'au prochain clic sur le portail.
+
+Deux invariants qu'aucun test ne protège. Le portail lie la **page**
+(`/?sso=google`), pas la route de départ : c'est la page qui juge s'il y a déjà
+une session, et qui retire le signal. Et le sans-clic n'est complet qu'avec
+**un seul** compte Google ouvert dans le navigateur : avec plusieurs, Google
+montre son sélecteur — le réduire demanderait de lui passer le domaine (`hd`)
+ou l'adresse, ce qui n'est pas fait.
+
 ---
 
 ## 5. Modes de la page de connexion

@@ -19,7 +19,7 @@ le compte rendu comme pour une réunion enregistrée en direct.
 
 ## Étapes
 
-1. Ouvrez **Réglages → Outils** : le bloc **Importer un audio** est en tête de page.
+1. Ouvrez **Réglages → Importer un audio**, en bas de la colonne.
 2. Cliquez **Choisir un fichier audio** et sélectionnez le fichier. Le traitement démarre aussitôt :
    l'écran affiche « Import audio en cours ».
 3. Fermez **Réglages** pour voir le résultat : la transcription apparaît, en un seul bloc.
@@ -29,7 +29,7 @@ le compte rendu comme pour une réunion enregistrée en direct.
 ## Résultat
 
 Une réunion ordinaire, avec sa transcription, son résumé et ses possibilités d'envoi et de dépôt. Elle
-apparaît dans l'historique au premier résumé, avec un titre automatique ; sa durée est celle du
+apparaît dans **Mes réunions** au premier résumé, avec un titre automatique ; sa durée est celle du
 fichier.
 
 ## Ce qui change par rapport au direct

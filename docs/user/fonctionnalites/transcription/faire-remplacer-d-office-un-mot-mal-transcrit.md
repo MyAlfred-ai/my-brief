@@ -9,7 +9,7 @@ Un nom que la transcription écorche à chaque réunion n'a pas à être corrig�
 **Mots remplacés** disent une fois pour toutes ce qu'elle écrit mal, et ce qu'il faut écrire à la place.
 La liste est la vôtre : elle ne touche que vos réunions.
 
-**Réglages → Pendant la réunion**, onglet **Mots remplacés**.
+**Réglages → Mots remplacés**.
 
 ## Étapes
 
@@ -22,7 +22,7 @@ Le plus simple est de ne rien régler : **écrivez le remplacement dans vos note
 
 Pour en ajouter un à la main, ou relire la liste :
 
-1. Ouvrez **Réglages → Pendant la réunion → Mots remplacés**.
+1. Ouvrez **Réglages → Mots remplacés**.
 2. Cliquez **Ajouter un remplacement**.
 3. Dans **La transcription écrit…**, tapez le mot tel que la transcription l'écrit : « Durend ».
    Plusieurs écritures fautives ? Séparez-les par des virgules : « Durend, Durant ».

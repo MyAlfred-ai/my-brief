@@ -24,10 +24,13 @@ vi.mock('../services/apiClient.js', () => ({
 
 const {
   infographicView,
+  illustratedView,
   syncInfographic,
   resetInfographic,
   regenerateInfographic,
+  regenerateIllustrated,
   deleteInfographic,
+  deleteIllustrated,
   POLL_MS,
 } = await import('./infographic.js');
 
@@ -251,5 +254,80 @@ describe('préséance de l’état frais sur l’instantané d’historique', ()
 
     syncInfographic('m-1', [item('m-1', { status: 'pending', updatedAt: 't9' })]);
     expect(get(infographicView).status).toBe('pending');
+  });
+});
+
+describe('infographie ILLUSTRÉE — le second emplacement', () => {
+  const both = (meetingId, extra) => ({ meetingId, ...extra });
+
+  it('lit son propre état, par sa propre route, sans toucher à celle en gabarit', async () => {
+    apiGet.mockImplementation(async (url) =>
+      url.includes('kind=illustrated')
+        ? { ok: true, status: 200, data: { status: 'ready', dataUrl: 'data:image/png;base64,BBB' } }
+        : { ok: true, status: 200, data: { status: 'none' } },
+    );
+    syncInfographic('m-1', [
+      both('m-1', { infographicIllustrated: { status: 'ready', updatedAt: 't1' } }),
+    ]);
+    await flush();
+    expect(get(illustratedView)).toMatchObject({
+      meetingId: 'm-1',
+      status: 'ready',
+      dataUrl: 'data:image/png;base64,BBB',
+      layout: null,
+    });
+    expect(get(infographicView).status).toBe('none');
+    expect(apiGet).toHaveBeenCalledTimes(1);
+    expect(apiGet).toHaveBeenCalledWith('/infographic?meetingId=m-1&kind=illustrated');
+  });
+
+  it('créer et supprimer l’illustrée envoient `kind`, et laissent l’autre en l’état', async () => {
+    syncInfographic('m-1', [both('m-1', { infographic: { status: 'error', updatedAt: 't0' } })]);
+    apiPost.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      data: { status: 'pending', updatedAt: 't2' },
+    });
+    expect(await regenerateIllustrated('m-1', 'en')).toEqual({ ok: true });
+    expect(apiPost).toHaveBeenCalledWith('/infographic/regenerate', {
+      meetingId: 'm-1',
+      language: 'en',
+      kind: 'illustrated',
+    });
+    expect(get(illustratedView)).toMatchObject({ status: 'pending', stamp: 't2' });
+    expect(get(infographicView).status).toBe('error');
+
+    expect(await deleteIllustrated('m-1')).toEqual({ ok: true });
+    expect(apiPost).toHaveBeenLastCalledWith('/infographic/delete', {
+      meetingId: 'm-1',
+      kind: 'illustrated',
+    });
+    expect(get(illustratedView).status).toBe('none');
+    expect(get(infographicView).status).toBe('error');
+  });
+
+  it('le refus du serveur remonte son code', async () => {
+    apiPost.mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      data: { error: 'infographic_illustrated_disabled' },
+    });
+    expect(await regenerateIllustrated('m-1')).toEqual({
+      ok: false,
+      error: 'infographic_illustrated_disabled',
+    });
+    expect(get(illustratedView).status).toBe('none');
+  });
+
+  it('la purge vide les deux emplacements', async () => {
+    syncInfographic('m-1', [
+      both('m-1', {
+        infographic: { status: 'error', updatedAt: 't1' },
+        infographicIllustrated: { status: 'error', updatedAt: 't1' },
+      }),
+    ]);
+    resetInfographic();
+    expect(get(infographicView).meetingId).toBeNull();
+    expect(get(illustratedView).meetingId).toBeNull();
   });
 });

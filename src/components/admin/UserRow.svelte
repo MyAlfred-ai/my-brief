@@ -84,6 +84,7 @@
         >{/if}</span
     >
     {#if user.role === 'admin'}<span class="au-pill au-pill-admin">{texts.adminBadge}</span>{/if}
+    {#if Number.isInteger(user.demoMinutes)}<span class="au-pill">{texts.demoBadge}</span>{/if}
     {#if user.disabled}<span class="au-pill">{texts.disabledBadge}</span>{/if}
   </button>
 

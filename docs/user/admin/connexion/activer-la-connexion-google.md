@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-**Administration → Organisation → Authentification**, carte **Page de connexion** : cliquez la pastille
+**Administration → Les personnes → Connexion**, carte **Page de connexion** : cliquez la pastille
 **Google**. Son détail, **Connexion avec Google**, se déplie.
 
 ## Avant de commencer
@@ -37,6 +37,29 @@ peuvent bloquer les comptes reliés :
 3. Cliquez **Enregistrer**, en bas de la page.
 4. Cliquez **Tester**, en bas du détail de Google.
 
+## Ouvrir myBrief depuis votre portail, sans écran de connexion
+
+Si vos équipes ouvrent déjà votre portail ou votre intranet avec leur compte Google, le lien vers
+myBrief peut les faire entrer directement.
+
+1. Vérifiez que **Google** est **Affiché** sur la page de connexion, et que **Tester** réussit.
+2. Dans votre portail, ajoutez `?sso=google` à la fin de l'adresse de myBrief.
+
+Une personne qui clique ce lien sans être connectée à myBrief passe par Google sans rien voir, et
+arrive dans l'application. Si elle y est déjà connectée, rien ne change.
+
+- **Google peut encore afficher un écran** : le choix du compte quand plusieurs comptes Google sont
+  ouverts dans le navigateur, et l'autorisation de myBrief la toute première fois.
+- **Un refus ramène à la page de connexion**, avec son message — domaine non autorisé, compte
+  désactivé. Rien ne repart tout seul.
+- **Après Se déconnecter**, la page de connexion s'affiche et y reste. Un nouveau clic sur le lien du
+  portail fait entrer de nouveau, sans page de connexion : la session Google, elle, est toujours
+  ouverte.
+- **Les autres adresses ne changent pas** : sans `?sso=google`, la page de connexion s'affiche, et
+  **Continuer avec Google** laisse choisir son compte.
+- **Google seulement** : ce lien n'a aucun effet sur **Continuer avec Microsoft** ni sur le **SSO
+  historique**.
+
 ## Ce qu'il faut savoir
 
 - **Les mêmes identifiants** servent aux comptes Google reliés — envoi par Gmail, dépôt dans le Drive —,
@@ -56,3 +79,4 @@ peuvent bloquer les comptes reliés :
 | Relier un compte échoue alors que la connexion marche | La seconde URI ou Gmail API manquent, ou la console d'administration bloque myBrief : voir [Autoriser myBrief dans Google Workspace](autoriser-mybrief-dans-google-workspace.md). |
 | L'envoi marche, le dépôt dans le Drive échoue | Google Drive API n'est pas activée dans le projet. |
 | « La connexion Google n'est pas configurée sur ce serveur. » chez un utilisateur | Les identifiants ne sont pas enregistrés, ou la connexion n'est pas activée. |
+| Le lien du portail affiche quand même la page de connexion | **Google** n'est pas **Affiché**, ou l'adresse ne se termine pas par `?sso=google`. |

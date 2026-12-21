@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-**Réglages → Pendant la réunion → Détection d'actions.** Ces réglages n'appartiennent qu'à vous et valent
+**Réglages → Détection d'actions.** Ces réglages n'appartiennent qu'à vous et valent
 pour toutes vos réunions, y compris celle en cours.
 
 ## Les réglages
@@ -23,7 +23,8 @@ pour toutes vos réunions, y compris celle en cours.
 | **Mots déclencheurs** | Des mots, séparés par des virgules, qui annoncent une action — 20 au plus. Laissé vide, le champ reprend « action » | action |
 | **Corriger les actions au fil de la réunion** | Activé : une action se complète quand la suite précise son porteur, son échéance ou ce qu'il faut livrer. Désactivé : chaque action reste telle qu'elle a été détectée | Activé |
 
-**Rythme**
+**Rythme** — replié sous **Réglages avancés**, en bas de page, avec le banc d'essai : dépliez-le pour y
+accéder.
 
 | Réglage | Valeurs | Par défaut |
 |---|---|---|
@@ -34,7 +35,7 @@ Cliquez **Enregistrer**. Le réglage s'applique aussitôt, réunion en cours com
 
 ## Essayer avant d'adopter
 
-Le **Banc d'essai**, en bas de la page :
+Le **Banc d'essai**, sous **Réglages avancés**, en bas de la page :
 
 1. Collez un extrait de conversation dans **Extrait de conversation**, par exemple :
 

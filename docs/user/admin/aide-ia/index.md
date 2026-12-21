@@ -5,8 +5,9 @@ sidebar:
   order: 8
 ---
 
-La page **Administration → Capacités → Aide IA** règle ce que l'installation propose pendant une
-réunion. Qui s'en sert se décide ailleurs : dans **Administration → Personnes → Groupes**.
+La page **Administration → Pendant la réunion → Aide IA** règle ce que l'installation propose pendant
+une réunion. Qui s'en sert se décide ailleurs : dans **Administration → Les personnes → Groupes et
+crédit de temps**. Ses cartes portent la couleur violette d'Alfred.
 
 ## À quoi ça sert
 
@@ -101,7 +102,7 @@ dépenses estimées de **Consommation**.
 
 ## Configurer
 
-Dans **Administration → Capacités → Aide IA** : les domaines proposés, le mot d'appel, le niveau des
+Dans **Administration → Pendant la réunion → Aide IA** : les domaines proposés, le mot d'appel, le niveau des
 interventions spontanées. **Enregistrer** n'envoie que ce que vous avez modifié.
 
 | Vous voulez… | Page |

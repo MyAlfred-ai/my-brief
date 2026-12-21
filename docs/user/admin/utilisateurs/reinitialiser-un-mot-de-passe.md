@@ -10,7 +10,7 @@ page de connexion. Sinon, ou si elle n'y arrive pas, réinitialisez son mot de p
 
 ## Étapes
 
-1. **Administration → Personnes → Comptes**, cliquez le compte.
+1. **Administration → Les personnes → Comptes**, cliquez le compte.
 2. Cliquez **Réinitialiser le mot de passe** et confirmez : « Réinitialiser le mot de passe de … ? Ses
    sessions en cours seront fermées. » Sur ordinateur, la clé qui apparaît au survol de la ligne du
    compte fait la même chose, sans ouvrir sa fiche.

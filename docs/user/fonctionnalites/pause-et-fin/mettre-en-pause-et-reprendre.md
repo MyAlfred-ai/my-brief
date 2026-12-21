@@ -12,10 +12,10 @@ sidebar:
 
 ## Résultat
 
-En pause, la barre du haut affiche « En pause », celle du bas « En pause — la réunion n'est pas
-terminée », et le chronomètre s'arrête. Plus rien n'est capté ni
-transcrit, et aucune action n'est détectée. À la reprise, la transcription continue à la suite, dans la
-même réunion.
+En pause, l'en-tête de la réunion affiche « En pause » après la durée, qui s'arrête, et sa pastille
+passe au gris ; la barre du bas rappelle « En pause — la réunion n'est pas terminée ». Plus rien
+n'est capté ni transcrit, et aucune action n'est détectée. À la reprise, la transcription continue à
+la suite, dans la même réunion.
 
 ## Ce qu'il faut savoir
 
@@ -28,7 +28,7 @@ même réunion.
   remplacé par le micro du système s'il a disparu. La pause n'est pas notée « Enregistrement
   interrompu » dans la transcription.
 - **Une pause n'est pas une fin**, la barre le rappelle. Pour finir, **Terminer**, à côté — en pause ou
-  non — voir [Terminer une réunion](terminer-une-reunion.md). **Résumer maintenant** arrête
+  non — voir [Terminer une réunion](terminer-une-reunion.md). **Enregistrer et rédiger le compte rendu** arrête
   définitivement : ne le choisissez que si la réunion est finie.
 - **Le partage d'écran continue pendant la pause** : le bandeau du navigateur reste affiché. Ne l'arrêtez
   pas si vous comptez reprendre une visio.

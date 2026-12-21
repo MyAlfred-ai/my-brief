@@ -17,17 +17,16 @@
    * raisons : config/configSections.js) ; « Aide » est un lien vers la
    * documentation en ligne, « Se déconnecter » ferme la colonne.
    *
-   * Trois pages REGROUPENT des écrans, en onglets (ui/SubTabs) : « Préférences
-   * IA » (« Mon contexte », « Aide IA »), « Pendant la réunion » (« Micro et
-   * son », « Mots remplacés », « Détection d'actions », « Aide IA ») et « Après
-   * la réunion » (un onglet par action). Un écran = une page reste vrai, avec
-   * son propre bouton Enregistrer ; la colonne ne compte plus une entrée par
-   * écran. « Aide IA » est le même écran sous ses deux pages. « Outils », lui,
-   * empile ses deux blocs : aucun n'a de bouton Enregistrer.
+   * UNE ENTRÉE PAR ÉCRAN, sans onglet (config/configSections.js dit pourquoi
+   * les trois pages à onglets ont été défaites). Ce panneau ne fait que
+   * monter l'écran de l'entrée choisie ; chacun garde son bouton Enregistrer.
+   * Le technique d'un écran se replie sous « Réglages avancés »
+   * (ui/AdvancedFold), dans l'écran lui-même.
    *
    * Le micro et le son de l'ordinateur sont gardés par appareil
    * (stores/audioDevices.js) : un deviceId n'a aucun sens d'une machine à
-   * l'autre. Le contexte, lui, suit le compte.
+   * l'autre — d'où leur groupe à part, « Cet appareil ». Le contexte, lui, suit
+   * le compte (settings/ContextSection).
    */
   import { onMount, onDestroy } from 'svelte';
 
@@ -37,37 +36,42 @@
     panelNav,
     registerPanelNav,
     selectPanelSection,
+    soloPage,
     clearPanelNav,
   } from '../stores/panels.js';
   import IconMyConfig from '~icons/solar/tuning-4-linear';
   import IconMic from '~icons/solar/microphone-2-linear';
   import IconUserId from '~icons/solar/user-id-linear';
+  import IconWords from '~icons/solar/text-field-linear';
+  import IconDetection from '~icons/solar/checklist-minimalistic-linear';
+  import IconMail from '~icons/solar/letter-linear';
+  import IconStorage from '~icons/solar/folder-with-files-linear';
+  import IconExtension from '~icons/solar/widget-add-linear';
+  import IconImport from '~icons/solar/upload-minimalistic-linear';
   import IconProfile from '~icons/solar/user-circle-linear';
-  import IconMagic from '~icons/solar/magic-stick-3-linear';
-  import IconShare from '~icons/solar/square-share-line-linear';
   import IconChart from '~icons/solar/chart-square-linear';
   import IconLogout from '~icons/solar/logout-2-linear';
   import IconCheck from '~icons/solar/check-circle-linear';
   import IconWarn from '~icons/solar/danger-triangle-linear';
-  import IconSave from '~icons/solar/diskette-linear';
   import IconLink from '~icons/solar/link-minimalistic-2-linear';
   import IconTemplates from '~icons/solar/clipboard-list-linear';
   import IconTag from '~icons/solar/tag-linear';
   import IconHelp from '~icons/solar/question-circle-linear';
   import IconBug from '~icons/solar/bug-linear';
-  import IconMeeting from '~icons/solar/record-circle-linear';
-  import IconTools from '~icons/solar/case-minimalistic-linear';
   // L'orbe à la sonnette — celle de l'Aide IA en réunion, pas une cloche de
   // notification : on doit reconnaître ici ce qu'on a vu là-bas.
   import IconAiHelp from './icons/AiHelpIcon.svelte';
+  import IconBrain from './icons/BrainIcon.svelte';
+  import ContextSection from './settings/ContextSection.svelte';
   import ActionDetectionSection from './settings/ActionDetectionSection.svelte';
   import CorrectionsSection from './settings/CorrectionsSection.svelte';
   import AiHelpSection from './settings/AiHelpSection.svelte';
   import { aiHelp, loadAiHelp } from '../stores/aiHelp.js';
   import ProfileSection from './settings/ProfileSection.svelte';
   import PersonalStats from './stats/PersonalStats.svelte';
-  import SubTabs from './ui/SubTabs.svelte';
   import MyBrainSection from './settings/MyBrainSection.svelte';
+  import McpSection from './settings/McpSection.svelte';
+  import IconMcp from '~icons/solar/server-path-linear';
   import ActionsSettingsTab from './settings/ActionsSettingsTab.svelte';
   import TemplatesSection from './settings/TemplatesSection.svelte';
   import ImportSection from './settings/ImportSection.svelte';
@@ -82,16 +86,11 @@
     connectStartUrl,
     createConnectTicket,
   } from '../services/connectApi.js';
-  import {
-    movedConfigTarget,
-    visibleActionTabs,
-    visibleAiTabs,
-    visibleConfigSections,
-    visibleMeetingTabs,
-  } from '../config/configSections.js';
+  import { movedConfigTarget, visibleConfigSections } from '../config/configSections.js';
   import { myBrain, refreshMyBrain } from '../stores/myBrain.js';
+  import { mcp, refreshMcp } from '../stores/mcp.js';
   import { configChecks, refreshConfigChecks } from '../stores/configChecks.js';
-  import { alertsBySection, mergeAlerts } from '../utils/configAlerts.js';
+  import { alertsBySection } from '../utils/configAlerts.js';
   import { accountView } from '../utils/userIdentity.js';
   import { isNative } from '../platform/index.js';
   import { openConnectFlow } from '../platform/auth.js';
@@ -100,6 +99,7 @@
   import { currentAudioCaptureSupport } from '../utils/browserAudioSupport.js';
 
   export let uiText;
+  /** Contexte du compte, édité dans « Mon contexte » (settings/ContextSection). */
   export let userContext = '';
   export let userInfo = null;
   // Callbacks
@@ -113,7 +113,7 @@
 
   $: c = uiText.config;
 
-  // L'onglet mail n'existe que si l'administration propose « Envoyer par
+  // « Comptes connectés » n'existe que si l'administration propose « Envoyer par
   // mail » quelque part : sinon il n'y aurait rien à configurer.
   $: mailTabVisible = !!(
     mailSettings &&
@@ -129,10 +129,10 @@
     account: '',
   };
   $: providerLogo = provider.id === 'microsoft' ? MicrosoftLogo : GoogleLogo;
-  // L'onglet « Actions » suit le plafond de l'administration, mais PAS via
+  // Les écrans d'actions suivent le plafond de l'administration, mais PAS via
   // `mailSettings` : /connect/status ne rapporte que l'interrupteur du mail, et
   // le dépôt peut être ouvert alors que le mail est fermé. C'est
-  // /api/actions/settings qui renvoie son propre `ceiling`, et l'onglet le lit
+  // /api/actions/settings qui renvoie son propre `ceiling`, et l'écran le lit
   // lui-même — l'endpoint qui possède le réglage est celui qui dit ce qui est
   // éditable.
   //
@@ -141,63 +141,40 @@
   // Svelte, qui n'ont rien à faire dans un module de configuration.
   const SECTION_ICONS = {
     profile: IconProfile,
-    ai: IconMagic,
     mail: IconLink,
     usage: IconChart,
-    meeting: IconMeeting,
-    actions: IconShare,
+    mcp: IconMcp,
+    context: IconUserId,
+    corrections: IconWords,
+    detection: IconDetection,
+    aiHelp: IconAiHelp,
+    'action-mail': IconMail,
+    'action-storage': IconStorage,
+    'action-mybrain': IconBrain,
     templates: IconTemplates,
     tags: IconTag,
-    tools: IconTools,
+    audio: IconMic,
+    extension: IconExtension,
+    import: IconImport,
     help: IconHelp,
     feedback: IconBug,
     logout: IconLogout,
   };
   const HOME_SECTION = 'profile';
-  // Un raccourci écrit avant le déménagement d'un écran (« audio », « aiHelp »,
-  // « import »…) aboutit à sa place d'aujourd'hui, pas à « Mon profil ».
+  // Un raccourci écrit avant le déménagement d'un écran (« meeting/detection »,
+  // « actions/storage », « tools »…) aboutit à sa place d'aujourd'hui, pas à
+  // « Mon profil ».
   // EN TÊTE des déclarations réactives, et ce n'est pas un détail : Svelte les
   // exécute dans l'ordre du fichier, une fois par passe. Placée après le calcul
-  // des onglets, la redirection changeait la nav trop tard — la page s'ouvrait
-  // sur son premier onglet au lieu de celui visé. Avant l'enregistrement de la
-  // colonne aussi : à l'ouverture, la nav n'a pas encore de propriétaire.
+  // de la colonne, la redirection changeait la nav trop tard — le panneau
+  // retombait sur « Mon profil » au lieu de l'écran visé. Avant
+  // l'enregistrement de la colonne aussi : à l'ouverture, la nav n'a pas encore
+  // de propriétaire.
   $: moved = $panelNav.owner !== 'admin' && movedConfigTarget($panelNav.active, $panelNav.sub);
   $: if (moved) selectPanelSection(moved.section, moved.sub);
   // Pastille de chaque section : ce que le diagnostic du compte y trouve à
   // régler — compte relié, dossier de dépôt, dossiers par tag.
   $: alerts = alertsBySection($configChecks.account, uiText.configChecks);
-  // Onglets de la page « Après la réunion ». « MyBrain » n'existe que là où
-  // l'administration l'a branché : l'état vient du store (stores/myBrain.js),
-  // chargé au montage et partagé avec la section. Chaque onglet porte la
-  // pastille de SON action ; l'entrée de la colonne les réunit, sans quoi un
-  // dossier de dépôt à corriger ne se verrait qu'une fois la page ouverte sur
-  // le bon onglet.
-  $: actionTabs = visibleActionTabs({ myBrain: $myBrain.available }).map((tab) => ({
-    id: tab.id,
-    label: tab.label(uiText),
-    alert: (tab.alertSection && alerts[tab.alertSection]) || null,
-  }));
-  $: actionTab = actionTabs.some((tab) => tab.id === $panelNav.sub)
-    ? $panelNav.sub
-    : actionTabs[0].id;
-  $: sectionAlerts = { ...alerts, actions: mergeAlerts(actionTabs.map((tab) => tab.alert)) };
-  // Onglets de « Préférences IA » et de « Pendant la réunion ». L'onglet
-  // « Aide IA » est le même sous les deux pages : même libellé, même orbe dans
-  // sa teinte (`tone`), et il suit le droit du groupe — sans lui, « Préférences
-  // IA » n'a qu'un écran, et pas de rangée d'onglets.
-  const toTab = (tab, t) => ({
-    id: tab.id,
-    label: tab.label(t),
-    ...(tab.id === 'aiHelp' ? { icon: IconAiHelp, tone: 'ai' } : {}),
-  });
-  $: aiTabs = visibleAiTabs({ aiHelp: $aiHelp.available }).map((tab) => toTab(tab, uiText));
-  $: aiTab = aiTabs.some((tab) => tab.id === $panelNav.sub) ? $panelNav.sub : aiTabs[0].id;
-  $: meetingTabs = visibleMeetingTabs({ aiHelp: $aiHelp.available }).map((tab) =>
-    toTab(tab, uiText),
-  );
-  $: meetingTab = meetingTabs.some((tab) => tab.id === $panelNav.sub)
-    ? $panelNav.sub
-    : meetingTabs[0].id;
   // « Comptes connectés » s'affiche dès qu'il y a un fournisseur à relier, même
   // si l'administration a fermé l'envoi par mail — le dépôt Drive a besoin du
   // même compte.
@@ -206,6 +183,15 @@
     feedbackUrl: $auth.capabilities.feedbackUrl,
     docsUrl: $auth.capabilities.docsUrl,
     signedIn: !!accountView($auth.user).name,
+    // « Aide IA » suit le droit du groupe, « MyBrain » son branchement par
+    // l'administration (stores chargés au montage), « Extension Chrome » le
+    // navigateur d'ordinateur.
+    aiHelp: $aiHelp.available,
+    myBrain: $myBrain.available,
+    // « Accès MCP » : service ouvert, ou un jeton gardé qu'on doit pouvoir
+    // révoquer service fermé.
+    mcp: $mcp.enabled || $mcp.tokens.length > 0,
+    browser: !isNative,
   }).map((section) => ({
     id: section.id,
     label: section.label(uiText),
@@ -214,7 +200,7 @@
     href: section.href,
     action: section.action,
     danger: section.danger,
-    alert: sectionAlerts[section.id] || null,
+    alert: alerts[section.id] || null,
   }));
   // Les sections vivent dans stores/panels.js : la SIDEBAR les rend à la
   // place de l'historique (desktop), le déroulant PanelTabs les garde sur
@@ -288,26 +274,6 @@
   const audioCapture = currentAudioCaptureSupport();
   const systemAudioOffered = audioCapture.desktop && !audioCapture.shareAudio;
 
-  // ── Contexte ──────────────────────────────────────────────────────────────
-  let contextText = userContext || '';
-  let saveState = 'idle'; // idle | saving | saved | error
-
-  async function handleSaveContext() {
-    saveState = 'saving';
-    try {
-      const ok = await onSaveContext(contextText);
-      saveState = ok ? 'saved' : 'error';
-    } catch (e) {
-      console.warn('Sauvegarde contexte échouée:', e);
-      saveState = 'error';
-    }
-    if (saveState === 'saved') {
-      setTimeout(() => {
-        if (saveState === 'saved') saveState = 'idle';
-      }, 2500);
-    }
-  }
-
   // ── Compte connecté (envoi par mail, dépôt) ───────────────────────────────
   let mailSettings = null;
   let mailLoading = true;
@@ -368,7 +334,7 @@
 
   /**
    * Le callback OAuth signale ses échecs par `?connectError=<slug>` devant le
-   * hash. Lu une fois, montré dans l'onglet mail, puis retiré de l'URL pour ne
+   * hash. Lu une fois, montré sur « Comptes connectés », puis retiré de l'URL pour ne
    * pas resurgir à la prochaine navigation.
    */
   function readMailErrorFromUrl() {
@@ -390,7 +356,8 @@
     loadDevices();
     loadMailSettings();
     refreshMyBrain();
-    // L'onglet « Aide IA » suit le droit du groupe : relu à l'ouverture.
+    refreshMcp();
+    // L'entrée « Aide IA » suit le droit du groupe : relu à l'ouverture.
     loadAiHelp();
     readMailErrorFromUrl();
     window.addEventListener('mybrief:connect-returned', onConnectReturned);
@@ -398,7 +365,13 @@
   });
 </script>
 
-<PanelShell title={c.title} icon={IconMyConfig} {onClose} closeLabel={uiText.ariaLabels.close}>
+<PanelShell
+  title={c.title}
+  icon={IconMyConfig}
+  {onClose}
+  closeLabel={uiText.ariaLabels.close}
+  bare={!!$soloPage}
+>
   <svelte:fragment slot="title-extra">
     {#if userInfo?.email}
       <span class="sp-whoami" title={userInfo.email}>{userInfo.email}</span>
@@ -421,190 +394,96 @@
   {#if activeTab === 'profile'}
     <ProfileSection {onSetLanguage} {onAccountAction} />
 
-    <!-- ── Pendant la réunion : quatre ONGLETS, dans l'ordre où la réunion
-         s'en sert — ce qu'elle entend (« Micro et son »), ce qu'elle écrit
-         (« Mots remplacés »), ce que l'IA y repère (« Détection d'actions »),
-         ce que l'IA y dit (« Aide IA », pour un compte qui y a droit). -->
-  {:else if activeTab === 'meeting'}
-    <SubTabs
-      tabs={meetingTabs}
-      active={meetingTab}
-      onSelect={(id) => selectPanelSection('meeting', id)}
-      ariaLabel={c.meetingSection}
-    />
-    {#if meetingTab === 'corrections'}
-      <div class="sp-body"><CorrectionsSection /></div>
-    {:else if meetingTab === 'detection'}
-      <div class="sp-body"><ActionDetectionSection /></div>
-    {:else if meetingTab === 'aiHelp'}
-      <div class="sp-body"><AiHelpSection /></div>
-    {:else}
-      <div class="sp-body">
-        <p class="sp-intro">{c.audioIntro}</p>
+    <!-- ── Ce que l'IA sait : les trois contextes, puis les mots remplacés ── -->
+  {:else if activeTab === 'context'}
+    <ContextSection texts={c} {userContext} {onSaveContext} />
+  {:else if activeTab === 'corrections'}
+    <div class="sp-body"><CorrectionsSection /></div>
 
-        <section class="sp-card">
-          <header class="sp-card-head">
-            <span class="sp-card-icon" aria-hidden="true"><IconMic width="20" height="20" /></span>
-            <div class="sp-card-title">
-              <h4>{c.audioSection}</h4>
-              <p class="sp-hint">{c.audioLabel}</p>
-            </div>
-            {#if audioSaved}
-              <span class="sp-ok"
-                ><IconCheck width="15" height="15" aria-hidden="true" /> {c.saved}</span
-              >
-            {/if}
-          </header>
+    <!-- ── Pendant la réunion : ce que l'IA y repère, ce que l'IA y dit ── -->
+  {:else if activeTab === 'detection'}
+    <div class="sp-body"><ActionDetectionSection /></div>
+  {:else if activeTab === 'aiHelp'}
+    <div class="sp-body"><AiHelpSection /></div>
 
-          {#if enumerating}
-            <div class="sp-skeleton" aria-hidden="true"></div>
-          {:else if audioInputs.length === 0}
-            <p class="sp-note sp-note-warn">{c.audioNoDevice}</p>
-          {:else}
-            <div class="sp-field">
-              <label class="sp-label" for="sp-audio-select">{c.audioDeviceLabel}</label>
-              <select
-                id="sp-audio-select"
-                class="sp-select"
-                bind:value={selectedDeviceId}
-                on:change={handleDeviceChange}
-              >
-                <option value="">{c.audioDefault}</option>
-                {#each audioInputs as device, i (device.deviceId)}
-                  <option value={device.deviceId}>
-                    {device.label || `Microphone ${i + 1}`}
-                  </option>
-                {/each}
-              </select>
-              <p class="sp-hint">{c.audioDeviceHint}</p>
-            </div>
-
-            {#if needsPermission}
-              <p class="sp-note">{c.audioPermissionHint}</p>
-              <div class="sp-actions">
-                <button type="button" class="sp-ghost" on:click={requestPermission}>
-                  {c.audioPermissionBtn}
-                </button>
-              </div>
-            {/if}
-          {/if}
-        </section>
-
-        {#if systemAudioOffered}
-          <SystemAudioCard
-            devices={audioInputs}
-            ready={!enumerating && audioInputs.length > 0 && !needsPermission}
-          />
-        {/if}
-      </div>
-    {/if}
-
-    <!-- ── Préférences IA : ce que l'IA sait de moi (« Mon contexte ») et,
-         pour un compte qui y a droit, comment elle se tient à mes côtés
-         (« Aide IA » — le même écran que sous « Pendant la réunion »). Sans
-         ce droit, un seul écran : pas de rangée d'onglets. -->
-  {:else if activeTab === 'ai'}
-    {#if aiTabs.length > 1}
-      <SubTabs
-        tabs={aiTabs}
-        active={aiTab}
-        onSelect={(id) => selectPanelSection('ai', id)}
-        ariaLabel={c.aiSection}
-      />
-    {/if}
-    {#if aiTab === 'aiHelp'}
-      <div class="sp-body"><AiHelpSection /></div>
-    {:else}
-      <div class="sp-body">
-        <p class="sp-intro">{c.contextIntro}</p>
-
-        <section class="sp-card">
-          <header class="sp-card-head">
-            <span class="sp-card-icon" aria-hidden="true"
-              ><IconUserId width="20" height="20" /></span
-            >
-            <div class="sp-card-title">
-              <h4>{c.contextSection}</h4>
-              <p class="sp-hint">{c.contextHint}</p>
-            </div>
-          </header>
-
-          <div class="sp-field">
-            <textarea
-              class="sp-textarea"
-              rows="12"
-              maxlength="4000"
-              bind:value={contextText}
-              placeholder={c.contextPlaceholder}
-            ></textarea>
-            <p class="sp-hint">{contextText.length} / 4000</p>
-          </div>
-
-          {#if saveState === 'error'}
-            <p class="sp-warn" role="alert">
-              <IconWarn width="15" height="15" aria-hidden="true" />
-              {c.error}
-            </p>
-          {/if}
-        </section>
-
-        <!-- Ce que l'IA fait EN réunion ne se règle pas ici : on le dit, on y
-             mène — c'est sous « Préférences IA » qu'on vient le chercher. -->
-        <p class="sp-note sp-elsewhere">
-          <span>{c.aiElsewhere}</span>
-          <button
-            type="button"
-            class="sp-inline-link"
-            on:click={() => selectPanelSection('meeting')}
-          >
-            {c.aiElsewhereLink}
-          </button>
-        </p>
-      </div>
-
-      <div class="sp-footer">
-        {#if saveState === 'saved'}
-          <span class="sp-ok"
-            ><IconCheck width="15" height="15" aria-hidden="true" /> {c.saved}</span
-          >
-        {/if}
-        <button
-          type="button"
-          class="sp-save"
-          on:click={handleSaveContext}
-          disabled={saveState === 'saving'}
-        >
-          {#if saveState === 'saving'}{c.saving}{:else}<IconSave
-              width="15"
-              height="15"
-              aria-hidden="true"
-            />
-            {c.save}{/if}
-        </button>
-      </div>
-    {/if}
-
-    <!-- ── Après la réunion : un ONGLET par action, réglages + test ── -->
+    <!-- ── Après la réunion : une action = un écran, réglages + test ── -->
     <!-- L'état du compte relié est passé en props, pas redemandé : ce panneau
          l'a déjà chargé pour la page « Comptes connectés », et deux appels à
          /connect/status feraient deux vérités possibles à l'écran. -->
-  {:else if activeTab === 'actions'}
-    <SubTabs
-      tabs={actionTabs}
-      active={actionTab}
-      onSelect={(id) => selectPanelSection('actions', id)}
-      ariaLabel={c.actionsSection}
-    />
+  {:else if activeTab === 'action-mail' || activeTab === 'action-storage'}
     <div class="sp-body">
-      {#if actionTab === 'mybrain'}
-        <!-- MyBrain : envoyer ses réunions au cerveau partagé. -->
-        <MyBrainSection />
-      {:else}
-        <ActionsSettingsTab
-          section={actionTab}
-          connectStatus={mailSettings}
-          connectLoading={mailLoading}
-          onConnect={connectAccount}
+      <ActionsSettingsTab
+        section={activeTab === 'action-mail' ? 'mail' : 'storage'}
+        connectStatus={mailSettings}
+        connectLoading={mailLoading}
+        onConnect={connectAccount}
+      />
+    </div>
+    <!-- MyBrain : envoyer ses réunions au cerveau partagé. -->
+  {:else if activeTab === 'action-mybrain'}
+    <div class="sp-body"><MyBrainSection /></div>
+    <!-- Accès MCP : les jetons donnés aux assistants IA (MIA, Claude…). -->
+  {:else if activeTab === 'mcp'}
+    <div class="sp-body"><McpSection /></div>
+
+    <!-- ── Cet appareil : le micro et le son de l'ordinateur, gardés ici et
+         non sur le compte. ── -->
+  {:else if activeTab === 'audio'}
+    <div class="sp-body">
+      <p class="sp-intro">{c.audioIntro}</p>
+
+      <section class="sp-card">
+        <header class="sp-card-head">
+          <span class="sp-card-icon" aria-hidden="true"><IconMic width="20" height="20" /></span>
+          <div class="sp-card-title">
+            <h4>{c.audioSection}</h4>
+            <p class="sp-hint">{c.audioLabel}</p>
+          </div>
+          {#if audioSaved}
+            <span class="sp-ok"
+              ><IconCheck width="15" height="15" aria-hidden="true" /> {c.saved}</span
+            >
+          {/if}
+        </header>
+
+        {#if enumerating}
+          <div class="sp-skeleton" aria-hidden="true"></div>
+        {:else if audioInputs.length === 0}
+          <p class="sp-note sp-note-warn">{c.audioNoDevice}</p>
+        {:else}
+          <div class="sp-field">
+            <label class="sp-label" for="sp-audio-select">{c.audioDeviceLabel}</label>
+            <select
+              id="sp-audio-select"
+              class="sp-select"
+              bind:value={selectedDeviceId}
+              on:change={handleDeviceChange}
+            >
+              <option value="">{c.audioDefault}</option>
+              {#each audioInputs as device, i (device.deviceId)}
+                <option value={device.deviceId}>
+                  {device.label || `Microphone ${i + 1}`}
+                </option>
+              {/each}
+            </select>
+            <p class="sp-hint">{c.audioDeviceHint}</p>
+          </div>
+
+          {#if needsPermission}
+            <p class="sp-note">{c.audioPermissionHint}</p>
+            <div class="sp-actions">
+              <button type="button" class="sp-ghost" on:click={requestPermission}>
+                {c.audioPermissionBtn}
+              </button>
+            </div>
+          {/if}
+        {/if}
+      </section>
+
+      {#if systemAudioOffered}
+        <SystemAudioCard
+          devices={audioInputs}
+          ready={!enumerating && audioInputs.length > 0 && !needsPermission}
         />
       {/if}
     </div>
@@ -696,18 +575,14 @@
     <TemplatesSection />
   {:else if activeTab === 'tags'}
     <TagsPanel />
-    <!-- ── Outils : deux blocs titrés dans UNE page qui défile. Chacun était
-         une page, avec son défilement à lui : empilés dans une enveloppe qui
-         n'est pas un conteneur flex, ils reprennent leur hauteur naturelle.
-         L'extension se lie à l'onglet ouvert : elle n'a de sens que dans un
-         navigateur d'ordinateur, jamais dans l'app mobile. -->
-  {:else if activeTab === 'tools'}
-    <div class="sp-tools">
-      <ImportSection texts={c} onImport={onImportAudio} />
-      {#if !isNative}
-        <ExtensionSection texts={c} />
-      {/if}
-    </div>
+    <!-- ── L'extension se lie à l'onglet ouvert : elle n'a de sens que dans
+         un navigateur d'ordinateur, jamais dans l'app mobile (l'entrée n'y
+         existe pas). « Importer un audio », en pied de colonne, est un geste.
+         Les deux écrans portent leur propre mise en page. ── -->
+  {:else if activeTab === 'extension'}
+    <div class="sp-tools"><ExtensionSection texts={c} /></div>
+  {:else if activeTab === 'import'}
+    <div class="sp-tools"><ImportSection texts={c} onImport={onImportAudio} /></div>
   {/if}
 </PanelShell>
 
@@ -836,8 +711,7 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
-  .sp-select,
-  .sp-textarea {
+  .sp-select {
     padding: 0.6rem 0.75rem;
     border: 1px solid var(--line);
     border-radius: 8px;
@@ -851,13 +725,7 @@
       border-color 0.15s,
       box-shadow 0.15s;
   }
-  .sp-textarea {
-    resize: vertical;
-    min-height: 160px;
-    line-height: 1.6;
-  }
-  .sp-select:focus,
-  .sp-textarea:focus {
+  .sp-select:focus {
     outline: none;
     border-color: var(--brand);
     box-shadow: 0 0 0 3px rgb(var(--brand-rgb) / 0.15);
@@ -878,46 +746,12 @@
     color: color-mix(in srgb, var(--brand-secondary) 11.2%, #5a5a5a);
     line-height: 1.5;
   }
-  /* Renvoi vers une autre page : la phrase, puis le lien qui y mène. */
-  .sp-elsewhere {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 10px;
-  }
-  .sp-inline-link {
-    padding: 0;
-    border: none;
-    background: none;
-    font: inherit;
-    font-weight: 600;
-    color: var(--brand-text);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-  }
-  /* Au doigt, un lien dans une phrase reste une cible de 44 px. */
-  @media (pointer: coarse) {
-    .sp-inline-link {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-    }
-  }
-  .sp-inline-link:focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-  /* « Outils » : la page défile d'un bloc ; le second titre referme le premier
-     bloc d'un filet, comme une nouvelle page le ferait. */
+  /* « Extension Chrome » et « Importer un audio » portent leur propre mise en
+     page : l'enveloppe ne fait que les laisser défiler. */
   .sp-tools {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-  }
-  .sp-tools :global(.es-head) {
-    border-top: 1px solid var(--line);
   }
   .sp-note-warn {
     background: var(--warn-bg);
@@ -991,61 +825,12 @@
     background: color-mix(in srgb, var(--brand-secondary) 5.3%, #f6f6f6);
   }
 
-  /* ── Footer ── */
-  .sp-footer {
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-    align-items: center;
-    padding: 14px 22px;
-    border-top: 1px solid var(--line);
-    background: var(--surface-tint);
-    flex-shrink: 0;
-  }
-  .sp-save {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 0.6rem 1.3rem;
-    border: none;
-    border-radius: 8px;
-    background: var(--brand);
-    color: #fff;
-    font-weight: 600;
-    font-family: inherit;
-    font-size: 0.92rem;
-    cursor: pointer;
-    box-shadow: 0 2px 8px -2px rgb(var(--brand-rgb) / 0.45);
-    transition:
-      background 0.15s,
-      box-shadow 0.15s,
-      transform 0.1s;
-  }
-  .sp-save:hover:not(:disabled) {
-    background: var(--brand-strong);
-  }
-  .sp-save:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-  .sp-save:disabled {
-    opacity: 0.5;
-    cursor: default;
-    box-shadow: none;
-  }
-
   @media (max-width: 640px) {
     .sp-body {
       padding: 14px 16px;
     }
     .sp-card {
       padding: 0.85rem 0.9rem;
-    }
-    .sp-footer {
-      padding: 12px 14px;
-    }
-    .sp-footer .sp-save {
-      flex: 1;
-      justify-content: center;
     }
   }
 </style>

@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-**Administration → Personnes → Groupes.**
+**Administration → Les personnes → Groupes et crédit de temps.**
 
 Un groupe est un ensemble de comptes : un service, une équipe, un profil. Chaque compte est dans **un
 seul groupe** : le mettre dans un autre l'enlève du premier. Un groupe sert à se repérer, et porte des
@@ -15,7 +15,9 @@ infographies**, et leurs **droits sur l'Aide IA**.
 La page montre la colonne **Utilisateurs** à gauche, et une carte par groupe à droite. Chaque carte
 porte la couleur du groupe, sa description, les initiales de ses premiers membres suivies de leur
 nombre, son quota, et une pastille par droit qu'il donne : **Infographies**, **Aide IA** ou
-**Aide IA + myBrain**.
+**Aide IA + myBrain** — ces deux dernières, à la couleur violette d'Alfred. En bas de la page, sous les
+groupes, la partie **Crédit de temps** suit ce qu'il reste à chaque compte — voir
+[Suivre le crédit de l'équipe](../statistiques/suivre-le-credit-de-l-equipe.md).
 
 ## Le groupe par défaut
 
@@ -97,7 +99,7 @@ leurs groupes.
 l'invitation **Créer une infographie** et **Régénérer** disparaissent. Leurs infographies déjà créées restent visibles,
 téléchargeables et supprimables.
 
-**La page Modèles passe avant.** Si **Proposer l'infographie** y est sur **Masquée**, personne
+**La page Infographies passe avant.** Si **Proposer l'infographie** y est sur **Masquée**, personne
 ne génère d'infographie, quels que soient les groupes. Le formulaire du groupe le rappelle quand vous
 donnez le droit. Voir [Proposer l'infographie](../ia/proposer-l-infographie.md).
 
@@ -115,10 +117,10 @@ Le second ne s'allume que si le premier l'est : éteindre **Aide IA en réunion*
 **Au départ, aucun groupe n'a ces droits**, « Défaut » et « Admin » compris : c'est vous qui les
 donnez. Un compte les a quand **son groupe** les lui donne.
 
-**Ce que voient les membres sans le droit.** Rien : ni la carte **Aide IA** de l'écran d'accueil, ni sa
-pastille dans la barre d'une réunion.
+**Ce que voient les membres sans le droit.** Rien : ni la ligne **Alfred** d'**Avant de démarrer**, sur
+l'accueil, ni sa pastille dans la barre d'une réunion.
 
-**La page Aide IA passe avant.** Un domaine coupé dans **Administration → Capacités → Aide IA**
+**La page Aide IA passe avant.** Un domaine coupé dans **Administration → Pendant la réunion → Aide IA**
 n'apparaît chez personne, quels que soient les groupes ; et **Aide IA avec myBrain** ne sert à rien
 tant que la clé de myBrain n'a pas le droit **lire**. Voir [L'Aide IA en réunion](../aide-ia/index.md).
 
@@ -149,7 +151,7 @@ tapez un nom ou une adresse : les comptes qui correspondent apparaissent, sans c
 membres, chacun avec son groupe actuel (**Actuellement dans**). **Ajouter un membre** sur la ligne du
 compte l'y fait passer aussitôt : il quitte son groupe actuel.
 
-**Depuis le compte.** **Administration → Personnes → Comptes**, cliquez le compte : sous **Groupe**,
+**Depuis le compte.** **Administration → Les personnes → Comptes**, cliquez le compte : sous **Groupe**,
 choisissez le sien, puis **Enregistrer**. À la création d'un compte, le groupe par défaut est déjà
 choisi. Passer le **Rôle** à **Administrateur** choisit le groupe des administrateurs, revenir à
 **Utilisateur** le groupe par défaut : vous pouvez encore en choisir un autre avant d'enregistrer.
@@ -190,4 +192,4 @@ changer.
 | Un compte n'apparaît pas dans la liste de la page **Comptes** | Le filtre **Tous les groupes**, à côté de la recherche, est peut-être sur un groupe : remettez-le sur **Tous les groupes**. |
 | Une carte refuse le compte qu'on glisse | Il est déjà dans ce groupe : la carte affiche **Déjà dans ce groupe**. |
 | Un compte manque dans la colonne **Utilisateurs** | Au-delà de 200 comptes, tapez son nom dans **Chercher un compte…**. |
-| Un utilisateur ne voit pas la tuile **Infographie** | Son groupe ne lui en donne pas le droit, ou la page **Modèles** masque l'infographie. Donnez le droit à son groupe, mettez-le dans un groupe qui l'a, ou vérifiez **Proposer l'infographie**. |
+| Un utilisateur ne voit pas la tuile **Infographie** | Son groupe ne lui en donne pas le droit, ou la page **Infographies** masque l'infographie. Donnez le droit à son groupe, mettez-le dans un groupe qui l'a, ou vérifiez **Proposer l'infographie**. |

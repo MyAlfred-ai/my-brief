@@ -1,19 +1,20 @@
 ---
 title: Ranger et filtrer ses réunions
-description: Poser un tag sur une réunion, pendant l'enregistrement ou après, et filtrer l'historique par tag.
+description: Poser un tag sur une réunion, avant de démarrer, pendant l'enregistrement ou après, et filtrer Mes réunions par tag.
 sidebar:
   order: 2
 ---
 
 ## Poser un tag
 
-Trois endroits, un même menu :
+Plusieurs endroits, un même menu :
 
 | Quand | Où |
 |---|---|
-| **Pendant l'enregistrement** | Le bouton de tag, dans la barre du haut, à côté de « Enregistrement en cours… » |
+| **Avant de démarrer** | Sur l'accueil, l'icône des réglages à droite de **Sur place** / **En visio** — « Options de la réunion » —, puis **Tag**. Le tag est posé dès que la réunion démarre |
+| **Pendant l'enregistrement** | Le bouton de tag, dans l'en-tête de la réunion, à droite de son titre |
 | **Sur une réunion ouverte** | Le bouton de tag, à droite des onglets **Transcription** et **Résumé** |
-| **Dans l'historique** | Clic droit sur la réunion — ou le bouton **⋯** sur écran tactile —, puis **Tag** |
+| **Dans Mes réunions** | Le bouton **⋯** de la réunion — il prend la place de sa date au survol — ou un clic droit sur elle, puis **Tag** |
 
 Dans le menu, cliquez le tag voulu ; une coche marque le tag actuel. **Aucun tag** retire le rangement.
 **Gérer les tags…** ouvre **Mes tags**.
@@ -34,28 +35,34 @@ ou déposez le compte rendu : posé à l'avance, il n'y a plus à y penser.
 
 ## Résultat
 
-La pastille du tag — sa couleur, son motif s'il en a un, sa forme — précède le titre de la réunion
-dans l'historique ; son nom s'affiche au survol.
+Dans **Mes réunions**, la pastille du tag — sa couleur, son motif s'il en a un, sa forme — et son nom
+s'affichent sous le titre de la réunion. Sa fiche s'ouvre par le menu **⋯** de la réunion — voir
+[Modifier un tag sans quitter la réunion](modifier-un-tag-sans-quitter-la-reunion.md).
 
-## Filtrer l'historique
+## Filtrer Mes réunions
 
-1. Cliquez **Filtrer par tag**, sous le champ de recherche. Le bouton n'apparaît qu'une fois votre
-   premier tag créé. À partir de sept tags, un champ **Rechercher un tag** en tête du menu trouve un
-   tag par son nom ou par son contexte.
-2. Choisissez un tag — ou **Sans tag**, pour les réunions pas encore rangées. Chaque ligne indique le
-   nombre de réunions.
-3. Pour tout revoir : **Tous**, ou **Tout afficher** dans le bandeau « 3 réunions masquées par le
-   filtre ». Recliquer le tag actif fait de même.
+1. Dans la colonne de gauche, sous **Accueil**, cliquez **Tags**, à côté de la recherche. La liste
+   s'ouvre : **Tous les tags**, chaque tag avec son nombre de réunions, puis **Sans tag**, pour les
+   réunions pas encore rangées. Le bouton n'apparaît qu'une fois votre premier tag créé.
+2. Cliquez un tag — ou **Sans tag** : seules ses réunions restent à l'écran, et le bouton prend le nom
+   du tag.
+3. Pour tout revoir : **Tous les tags**, ou **Tout afficher** sur la ligne « 5 réunions masquées par
+   le filtre ».
 
-Le filtre se combine avec la recherche. myBrief s'en souvient sur ce navigateur ; un autre appareil
+Le filtre se combine avec la recherche. myBrief s'en souvient sur cet appareil ; un autre appareil
 garde le sien.
+
+**Voir ses conversations**, dans le menu d'un tag, filtre **Mes réunions** sur ce tag et ouvre la
+colonne de gauche si elle était repliée. Un clic droit sur un tag de la liste **Tags** ouvre ce menu —
+voir
+[Modifier un tag sans quitter la réunion](modifier-un-tag-sans-quitter-la-reunion.md).
 
 ## En cas de problème
 
 | Ce qui arrive | Quoi faire |
 |---|---|
 | Le bouton de tag n'apparaît pas sur une réunion ouverte | La réunion n'est pas encore connue du serveur — démarrée hors ligne, par exemple : générez son résumé, puis rangez-la. |
-| « Aucune réunion avec ce tag » | Le filtre est actif : cliquez **Tous**. |
+| « Aucune réunion ne correspond. » | Un filtre, ou la recherche, cache toutes les réunions : cliquez **Tout afficher**. |
 | Le tag n'a pas été posé | La pastille est revenue à l'état précédent : le serveur n'a pas répondu. Réessayez. |
 | **Créer « … »** n'apparaît pas | Un tag porte déjà ce nom (majuscules et espaces mis à part) : il est dans la liste. |
 | « Limite atteinte : 30 tags au maximum. » sous **Créer « … »** | Supprimez un tag inutilisé dans **Mes tags**, ou regroupez-en deux. |

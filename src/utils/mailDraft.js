@@ -20,17 +20,31 @@
  *
  * Pas de pièce jointe : un `mailto:` ne sait pas en porter. Le document va
  * dans le corps, en texte — le résumé est converti depuis le HTML de
- * l'éditeur (titres, listes à puces et numérotées conservés).
+ * l'éditeur (titres, listes à puces et numérotées conservés). Le texte n'a
+ * pas de gras : les titres s'y écrivent en capitales, les intertitres
+ * derrière « ▸ », sans quoi on ne les distinguait plus d'un paragraphe d'une
+ * ligne (retour d'un utilisateur, 2026-12).
  */
 import { renderSubjectTemplate } from './filename.js';
 
 /**
- * Au-delà, le corps est coupé. Un lien `mailto:` voyage dans une URL : les
- * messageries mobiles tronquent ou refusent les très longues (une heure de
- * transcription dépasse 50 000 caractères, trois fois plus une fois encodée).
- * Un résumé tient toujours ; une transcription d'une demi-heure aussi.
+ * Longueur maximale du lien `mailto:` ENCODÉ — c'est lui qui voyage, pas le
+ * texte. Au-delà, le corps est coupé.
+ *
+ * Le plafond portait sur le texte (20 000 caractères) : un compte rendu de
+ * deux heures, 11 pages de PDF et ~32 000 caractères de texte, s'arrêtait
+ * vers la 6e page. Plafonner l'URL elle-même suit la vraie contrainte, quel
+ * que soit le poids de l'encodage (×1,6 pour du français : espaces, accents,
+ * fins de ligne).
+ *
+ * 64 000 : sous les 65 536 caractères au-delà desquels des navigateurs et
+ * des messageries anciennes tronquent une URL, sous les ~80 000 de Safari,
+ * loin de la limite du Binder d'Android (1 Mo). Valeurs publiées, NON
+ * mesurées sur téléphone : un lien qui n'ouvrirait plus rien se verrait en
+ * recette avec un compte rendu de 10 pages. Tient : un résumé de 13 pages environ
+ * (mesuré au Pagimètre), une transcription de trois quarts d’heure.
  */
-export const MAILTO_BODY_MAX = 20000;
+export const MAILTO_URL_MAX = 64000;
 
 /**
  * Motif PERMISSIF d'une adresse saisie (réglages, fenêtre « Et maintenant ? ») :
@@ -47,6 +61,16 @@ const BLOCKS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'PRE', '
 
 /** La ligne ne porte encore que sa puce (« • » ou « 3. »). */
 const onlyMarker = (line) => /^\s*(•|\d+\.) $/.test(line);
+
+const HEADING = /^H[1-6]$/;
+
+/**
+ * Un titre dans un texte sans gras : h1 et h2 en capitales — la convention
+ * du courrier en texte —, les intertitres (h3 et au-delà) derrière « ▸ »,
+ * qu'on ne confond ni avec une puce « • » ni avec un paragraphe.
+ */
+const headingLine = (tag, text) =>
+  tag === 'H1' || tag === 'H2' ? text.toUpperCase() : `▸ ${text}`;
 
 /**
  * HTML de l'éditeur → texte lisible dans un mail. Titres et paragraphes
@@ -103,7 +127,12 @@ export function htmlToText(html) {
     // Deux paragraphes dans une même puce : séparés d'une espace, pas collés.
     if (block && inItem && line.trim() && !onlyMarker(line)) line += ' ';
     if (block && !inItem) gap();
+    const first = lines.length;
     node.childNodes.forEach((child) => walk(child, depth, inItem));
+    if (HEADING.test(tag) && !inItem) {
+      endLine();
+      for (let i = first; i < lines.length; i++) lines[i] = headingLine(tag, lines[i]);
+    }
     if (block && !inItem) gap();
   }
 
@@ -166,18 +195,46 @@ export function draftSubject(state, vars, builtin) {
 /** Une adresse dans la partie « à » d'un mailto : l'arobase reste lisible. */
 const encodeAddress = (address) => encodeURIComponent(address.trim()).replace(/%40/g, '@');
 
+/** Corps encodé pour un `mailto:` — RFC 6068 : les fins de ligne sont des CRLF. */
+const encodeBody = (text) => encodeURIComponent(text.replace(/\r?\n/g, '\r\n'));
+
+/** Les `n` premières unités du texte, sans laisser la moitié d'un emoji (que `encodeURIComponent` refuse). */
+function head(text, n) {
+  const code = text.charCodeAt(n - 1);
+  return text.slice(0, code >= 0xd800 && code <= 0xdbff ? n - 1 : n);
+}
+
+/**
+ * Le plus long début du texte dont l'encodage tient dans `budget`, coupé à la
+ * dernière fin de ligne pour ne pas finir au milieu d'une phrase — sauf texte
+ * sans fin de ligne.
+ */
+function fitBody(text, budget) {
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (encodeBody(head(text, mid)).length <= budget) lo = mid;
+    else hi = mid - 1;
+  }
+  const kept = head(text, lo);
+  const lastBreak = kept.lastIndexOf('\n');
+  return (lastBreak > 0 ? kept.slice(0, lastBreak) : kept).trimEnd();
+}
+
 /**
  * @param {{to?: string[], subject: string, body: string, truncatedNote?: string,
- *   max?: number}} draft
+ *   max?: number}} draft - `max` : longueur maximale du lien encodé
  * @returns {{url: string, truncated: boolean}}
  */
-export function buildMailto({ to = [], subject, body, truncatedNote = '', max = MAILTO_BODY_MAX }) {
+export function buildMailto({ to = [], subject, body, truncatedNote = '', max = MAILTO_URL_MAX }) {
   const text = String(body || '');
-  const truncated = text.length > max;
-  const kept = truncated ? `${text.slice(0, max).trimEnd()}\n\n${truncatedNote}` : text;
-  // RFC 6068 : les fins de ligne d'un corps sont des CRLF.
-  const crlf = kept.replace(/\r?\n/g, '\r\n');
   const recipients = to.filter(Boolean).map(encodeAddress).join(',');
-  const query = `subject=${encodeURIComponent(subject || '')}&body=${encodeURIComponent(crlf)}`;
-  return { url: `mailto:${recipients}?${query}`, truncated };
+  const prefix = `mailto:${recipients}?subject=${encodeURIComponent(subject || '')}&body=`;
+  const whole = encodeBody(text);
+  if (prefix.length + whole.length <= max) return { url: prefix + whole, truncated: false };
+
+  const note = `\n\n${truncatedNote}`;
+  const kept = fitBody(text, max - prefix.length - encodeBody(note).length);
+  return { url: prefix + encodeBody(kept + note), truncated: true };
 }

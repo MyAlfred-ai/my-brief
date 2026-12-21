@@ -20,17 +20,48 @@ import { writable } from 'svelte/store';
 /** La question est à l'écran. */
 export const meetingTypeAsked = writable(false);
 
-/** @type {import('svelte/store').Writable<{path: 'share'|'device', deviceLabel?: string}>} */
+/**
+ * `share` : « En visio » déjà choisi à l'accueil — la fenêtre ne demande plus
+ * que d'ouvrir le partage.
+ * @type {import('svelte/store').Writable<{path: 'share'|'device', deviceLabel?: string, share?: boolean}>}
+ */
 export const meetingTypeContext = writable({ path: 'share' });
 
 let answer = null;
 
 /**
+ * Réponse donnée D'AVANCE, à l'accueil (« Sur place » / « En visio »,
+ * WelcomeScreen) : la question n'a plus à être posée — sauf pour ouvrir le
+ * partage d'écran. getDisplayMedia exige un clic récent, et l'accès au micro
+ * qui le précède peut avoir pris des secondes (autorisation) : la fenêtre
+ * s'ouvre alors en version courte, « Partager la visio », dont le bouton
+ * fournit ce clic. Le périphérique « son de l'ordinateur » (Firefox, Safari)
+ * s'ouvre sans clic : la réponse vaut telle quelle.
+ *
+ * Datée : un démarrage qui échoue avant la question (quota, micro refusé) ne
+ * doit pas laisser une réponse que le démarrage suivant — lancé d'ailleurs —
+ * prendrait pour la sienne.
+ */
+const PRESET_TTL_MS = 60_000;
+let preset = null;
+
+/** @param {boolean} withVisio @param {number} [now] */
+export function presetMeetingType(withVisio, now = Date.now()) {
+  preset = { withVisio: withVisio === true, at: now };
+}
+
+/**
  * @param {{path: 'share'|'device', deviceLabel?: string}} [context]
+ * @param {number} [now]
  * @returns {Promise<boolean | null>}
  */
-export function askMeetingType(context = { path: 'share' }) {
-  meetingTypeContext.set(context);
+export function askMeetingType(context = { path: 'share' }, now = Date.now()) {
+  const chosen = preset && now - preset.at <= PRESET_TTL_MS ? preset.withVisio : null;
+  preset = null;
+  if (chosen === false || (chosen === true && context.path === 'device')) {
+    return Promise.resolve(chosen);
+  }
+  meetingTypeContext.set(chosen === true ? { ...context, share: true } : context);
   return new Promise((resolve) => {
     answer = resolve;
     meetingTypeAsked.set(true);

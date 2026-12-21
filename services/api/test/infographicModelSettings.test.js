@@ -1,22 +1,24 @@
 /**
- * Modèle d'IMAGE de l'infographie, réglable depuis Administration → IA.
+ * Moteur de rendu de l'infographie ILLUSTRÉE, réglable depuis Administration →
+ * Modèles IA → Modèles → Infographie (lib/infographicModels.js).
  *
- * ⚠️ Depuis les gabarits (2026-11-17), plus aucune infographie n'est DESSINÉE :
- * l'IA écrit un contenu que le frontend met en page (lib/infographicLayout.js),
- * et ce réglage n'apparaît plus à l'écran. Sa mécanique est gardée telle
- * quelle — l'API des réglages l'accepte toujours, des valeurs sont en base —
- * et vérifiée ici tant qu'elle existe :
+ * Du 2026-11-17 au 2026-12-15 plus aucune infographie n'était dessinée, et ce
+ * réglage n'était plus à l'écran ; il y revient avec l'infographie illustrée,
+ * et sa liste s'élargit aux quatre modèles d'image d'OpenAI. Ce qui est tenu :
  *   - une valeur hors liste venant de l'ÉCRAN est refusée, celle qui vient de
  *     l'ENVIRONNEMENT est conservée ;
  *   - un choix resté sur `gpt-image-2`, retiré par OpenAI le 2027-02-10, est
  *     lu comme Flare, et la projection le DIT (`infographicImageModelRetired`) ;
- *   - le client OpenAI transmet l'identifiant tel quel.
+ *   - le moteur choisi est celui qui dessine, et le client OpenAI transmet son
+ *     identifiant tel quel ;
+ *   - chaque moteur proposé a un prix, pour choisir en connaissance de cause.
  */
 import { describe, it, expect } from 'vitest';
 import { buildTestApp, identityHeaders, userDoc } from './helpers.js';
 import { createOpenAiClient } from '../lib/openai.js';
 import {
   INFOGRAPHIC_IMAGE_MODELS,
+  INFOGRAPHIC_IMAGE_PROVIDERS,
   DEFAULT_INFOGRAPHIC_IMAGE_MODEL,
   describeInfographicImageModel,
   resolveInfographicImageModel,
@@ -39,6 +41,19 @@ describe('resolveInfographicImageModel — provenance', () => {
       'gpt-image-2.5-sunburst',
     );
     expect(resolveInfographicImageModel('', '')).toBe(DEFAULT_INFOGRAPHIC_IMAGE_MODEL);
+  });
+
+  it('propose les quatre modèles d’image d’OpenAI, Flare 2.6 compris', () => {
+    expect(INFOGRAPHIC_IMAGE_MODELS).toEqual([
+      'gpt-image-2.5-flare',
+      'gpt-image-2.6-flare',
+      'gpt-image-2.5-sunburst',
+      'gpt-image-2.6-sunburst',
+    ]);
+    // Tous chez OpenAI : aucun autre fournisseur branché n'a d'API d'image
+    // qu'on puisse tenir (cf. l'en-tête de lib/infographicModels.js).
+    expect(Object.keys(INFOGRAPHIC_IMAGE_PROVIDERS)).toEqual(INFOGRAPHIC_IMAGE_MODELS);
+    expect(new Set(Object.values(INFOGRAPHIC_IMAGE_PROVIDERS))).toEqual(new Set(['openai']));
   });
 
   it('le défaut est le palier Flare de la génération 2.5', () => {
@@ -68,10 +83,10 @@ describe('resolveInfographicImageModel — provenance', () => {
   });
 
   it("une valeur d'ENVIRONNEMENT hors liste est CONSERVÉE — c'est la porte de sortie", () => {
-    // `sunburst` existe mais n'est pas listé : rien ne l'a départagé de Flare
-    // ici. Un déploiement doit malgré tout pouvoir le viser.
-    expect(resolveInfographicImageModel('', 'gpt-image-2.5-sunburst')).toBe(
-      'gpt-image-2.5-sunburst',
+    // Une génération plus récente que cette version, un déploiement Azure :
+    // un déploiement doit pouvoir les viser sans attendre l'application.
+    expect(resolveInfographicImageModel('', 'deploiement-azure-image')).toBe(
+      'deploiement-azure-image',
     );
   });
 });
@@ -99,8 +114,8 @@ describe('projection admin', () => {
   });
 
   it('signale un palier imposé par le déploiement et hors liste', () => {
-    const pub = toPublicAiSettings({}, { envInfographicImageModel: 'gpt-image-2.5-sunburst' });
-    expect(pub.infographicImageModel).toBe('gpt-image-2.5-sunburst');
+    const pub = toPublicAiSettings({}, { envInfographicImageModel: 'deploiement-azure-image' });
+    expect(pub.infographicImageModel).toBe('deploiement-azure-image');
     expect(pub.infographicImageModelSource).toBe('env');
     // Sans ce drapeau, l'écran afficherait la première option de sa liste et
     // mentirait sur le modèle qui dessine réellement.

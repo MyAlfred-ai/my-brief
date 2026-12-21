@@ -29,6 +29,26 @@ export function formatMinutes(minutes, texts) {
   return fill(texts.hoursMinutes, { h, m: String(m).padStart(2, '0') });
 }
 
+/**
+ * La forme courte de l'étiquette posée sur l'avatar (ui/CreditAvatar.svelte) :
+ * « 45 min », « 3 h 19 », « 12 h » — gabarits `shortMinutes`,
+ * `shortHoursMinutes`, `shortHours` du dictionnaire (« 3h19 » en anglais).
+ * Dès dix heures, les heures seules : l'étiquette doit tenir sous un rond de
+ * 30 px, et à ce niveau la minute près ne dit rien.
+ * @param {number|null|undefined} minutes
+ * @param {{shortMinutes: string, shortHours: string, shortHoursMinutes: string}} texts
+ * @returns {string} chaîne vide si la valeur n'est pas un nombre
+ */
+export function formatMinutesShort(minutes, texts) {
+  if (!Number.isFinite(minutes) || minutes < 0) return '';
+  const whole = Math.floor(minutes);
+  const h = Math.floor(whole / 60);
+  const m = whole % 60;
+  if (h === 0) return fill(texts.shortMinutes, { m });
+  if (h >= 10 || m === 0) return fill(texts.shortHours, { h });
+  return fill(texts.shortHoursMinutes, { h, m: String(m).padStart(2, '0') });
+}
+
 const LOCALES = { fr: 'fr-FR', en: 'en-GB' };
 
 /**
@@ -63,6 +83,22 @@ export function periodMonths(period, lang = 'fr') {
   return {
     current: monthLabel(period?.start, lang, { capitalize: true, timeZone }),
     renewal: monthLabel(period?.end, lang, { timeZone }),
+  };
+}
+
+/**
+ * Le message du refus de « Démarrer », quota atteint : le mois du
+ * renouvellement ; pour un compte de démonstration, qui ne se renouvelle pas,
+ * la fin de la démo (services/api/lib/quota.js).
+ * @param {{period?: object|null, demo?: object|null}} quota - stores/quota.js
+ * @param {string} lang
+ * @returns {{key: string, params: object}} clé de uiText et ses valeurs
+ */
+export function quotaRefusal(quota, lang = 'fr') {
+  if (quota?.demo) return { key: 'quota.demoEndedToast', params: {} };
+  return {
+    key: 'quota.exhaustedToast',
+    params: { month: periodMonths(quota?.period, lang).renewal },
   };
 }
 

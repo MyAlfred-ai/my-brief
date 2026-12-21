@@ -375,14 +375,6 @@ body {
   }
 }
 
-.welcome-logo {
-  width: clamp(120px, 18vw, 180px);
-  height: auto;
-  display: block;
-  margin-bottom: 6px;
-  user-select: none;
-}
-
 /* ══════════════════════════════════════════════
    WELCOME SCREEN
 ══════════════════════════════════════════════ */
@@ -394,136 +386,17 @@ body {
   height: 100%;
 }
 
-.welcome-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  text-align: center;
-}
-
-.welcome-title {
-  font-family: 'Lexend', sans-serif;
-  font-weight: 700;
-  font-size: clamp(40px, 6vw, 72px);
-  color: #000;
-  line-height: 1;
-}
-
-.welcome-sub {
-  font-family: 'Lexend', sans-serif;
-  font-size: 18px;
-  color: rgb(160, 160, 160);
-}
-
-/* Avec la carte de l'Aide IA sous la phrase (AiHelpSetupCard, comptes qui y ont
-   droit) : l'accueil se resserre pour que la carte tienne AU-DESSUS du dock —
-   sans cela elle touchait « Démarrer » dès 800 px de haut — et défile si la
-   fenêtre est plus basse encore. Le centrage passe par `margin: auto` : avec
-   `align-items: center`, un contenu plus haut que l'écran déborde par le haut,
-   hors d'atteinte du défilement. */
-.welcome-with-ai {
-  align-items: flex-start;
-  overflow-y: auto;
-  box-sizing: border-box;
-  padding: 20px 20px 120px;
-}
-.welcome-with-ai .welcome-content {
-  margin: auto 0;
-}
-.welcome-with-ai .welcome-logo {
-  width: auto;
-  height: clamp(72px, 15vh, 150px);
-}
-.welcome-with-ai .welcome-title {
-  font-size: clamp(30px, 4.2vw, 52px);
-}
-.welcome-with-ai .welcome-sub {
-  font-size: 16px;
-}
-/* Téléphone : le logo et le titre cèdent la place à la carte. `!important` sur
-   le titre parce que sa règle mobile, plus bas, en porte un. */
-@media (max-width: 768px) {
-  .welcome-with-ai .welcome-logo {
-    height: 84px;
-  }
-  .welcome-with-ai .welcome-title {
-    font-size: 26px !important;
-  }
-  .welcome-with-ai .welcome-sub {
-    font-size: 13px;
-  }
-}
-
 /* ══════════════════════════════════════════════
    RECORDING SCREEN
 ══════════════════════════════════════════════ */
 .recording-screen {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   height: 100%;
   gap: 0;
   min-height: 0;
-}
-
-/* Compact top bar */
-.rec-topbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid rgb(235, 235, 235);
-  flex-shrink: 0;
-}
-
-.rec-mic-ring {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--purple);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  animation: mic-pulse 1.5s ease-in-out infinite;
-}
-
-.rec-mic-paused {
-  background: rgb(160, 160, 160);
-  animation: none;
-}
-
-@keyframes mic-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgb(var(--brand-rgb) / 0.3);
-  }
-  50% {
-    transform: scale(1.08);
-    box-shadow: 0 0 0 10px rgb(var(--brand-rgb) / 0);
-  }
-}
-
-.rec-label {
-  font-family: 'Lexend', sans-serif;
-  font-size: 14px;
-  color: #555;
-  flex: 1;
-}
-
-.rec-timer {
-  font-family: 'Lexend', sans-serif;
-  font-size: 13px;
-  color: #aaa;
-  flex-shrink: 0;
-}
-
-/* Sélecteur de tag dans la barre d'enregistrement : borné, pour que le timer
-   reste visible même avec un libellé de tag long (l'ellipse est dans TagChip). */
-.rec-topbar .ts-btn {
-  max-width: min(45vw, 200px);
 }
 
 /* Live transcript area.
@@ -536,7 +409,10 @@ body {
 .rec-live-transcript {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 20px 104px 0;
+  /* Sans la marge d'Alfred, la conversation prendrait toute la largeur :
+     colonne de lecture de 780 px au plus, centrée (le tiroir se pose
+     par-dessus quand on l'ouvre). */
+  padding: 20px max(20px, calc((100% - 780px) / 2)) 104px max(0px, calc((100% - 780px) / 2));
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -567,9 +443,49 @@ body {
   transition: padding-left 0.3s cubic-bezier(0.33, 1, 0.68, 1);
 }
 
+/* Zone de droite ouverte (MeetingDrawer : actions, notes ou Alfred) : sur
+   écran large, la conversation ou le document se range à côté plutôt que
+   dessous. --zone-w est la largeur de la zone, lue aussi par le composant.
+   L'en-tête de la réunion — en direct comme rouverte — garde toute la
+   largeur : ses trois boutons sont au-dessus de la zone qu'ils commandent, et
+   ne bougent pas quand elle s'ouvre ; le dock se recentre sous la
+   conversation, et son onde cède de la place — c'est un témoin d'écoute, pas
+   une mesure (à 28vw, le dock débordait de 26 px sur la colonne de gauche,
+   mesuré à 1 280 px). Sous 900 px, la zone se pose par-dessus : il ne
+   resterait plus la place de lire. */
+.main-area {
+  --zone-w: clamp(300px, 30vw, 400px);
+}
+@media (min-width: 900px) {
+  .main-area:has(> .mdw) .content-layout {
+    padding-right: calc(var(--zone-w) + 40px);
+  }
+  .main-area:has(> .mdw) .recording-screen > .lvh,
+  .main-area:has(> .mdw) .content-layout > .mh {
+    margin-right: calc(-1 * (var(--zone-w) + 20px));
+  }
+  .main-area:has(> .mdw) .dock-wrapper {
+    left: calc(50% - (var(--zone-w) + 20px) / 2);
+  }
+  .main-area:has(> .mdw) .dock-wrapper .wave-pill {
+    width: clamp(72px, 8vw, 150px);
+    padding: 0 12px;
+  }
+}
+
+/* Réunion rouverte : l'en-tête (MeetingHeader), puis le document dessous. */
+.content-layout:has(> .mh) {
+  flex-direction: column;
+}
+
 /* ── Main tab panel ── */
+/* Plus de colonne Actions + Notes à côté (tiroir) : sur grand écran, le
+   document garde une largeur de lecture, centré. */
 .main-panel {
   flex: 1;
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--mb-border-card);
@@ -618,6 +534,16 @@ body {
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--brand-rgb) / 0.2) transparent;
   position: relative;
+}
+
+/* Ordinateur : la colonne des infographies (96 px, à 18 px du bord droit) est
+   posée par-dessus le compte rendu. Le texte s'arrête avant elle : à 7 % de
+   marge, une ligne longue passait dessous dès que le document rétrécissait —
+   zone de droite ouverte, 65 px de recouvrement mesurés à 1 280 px. */
+@media (min-width: 769px) {
+  .tab-resume-wrap:has(.igc-slot) .resume-text-area {
+    padding-right: 130px;
+  }
 }
 
 /* Onglet Résumé : page blanche pleine largeur */
@@ -946,19 +872,12 @@ body {
 /* Tasks Container Figma (1:125) : panneau transparent, cartes sur fond crème */
 .actions-panel-new {
   position: relative;
-  width: 340px;
-  flex-shrink: 0;
-  margin-left: 16px;
   border: none;
   border-radius: 12px;
   background: transparent;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  /* même timing que la sidebar (.sb) */
-  transition:
-    width 0.3s cubic-bezier(0.33, 1, 0.68, 1),
-    margin-left 0.3s cubic-bezier(0.33, 1, 0.68, 1);
 }
 
 .ap-header {
@@ -966,7 +885,7 @@ body {
        sur une min-height, le padding-top asymétrique ne détermine pas la position
        réelle -> écart observé avec la barre des documents). Ici la hauteur de la ligne flex
        = hauteur de l'icône, donc le contenu démarre exactement à padding-top. */
-  padding: 12px 52px 0 20px; /* réserve à droite pour le bouton repli absolu */
+  padding: 12px 20px 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -993,120 +912,6 @@ body {
   font-family: 'Lexend', sans-serif;
   font-size: 12px;
   color: rgb(160, 160, 160);
-}
-
-/* Bouton repli : ancré top-right du panneau (bord droit constant en flex)
-   -> position identique replié/déplié, ne saute pas au toggle.
-   top:7px => centre à 21px du haut du panneau, même centre que la barre des
-   documents du panneau principal (DocumentBar : padding 5px + moitié de 32px). */
-.ap-collapse-btn {
-  position: absolute;
-  top: 7px;
-  right: 12px;
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: transparent;
-  color: var(--mb-orange);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  cursor: pointer;
-  flex-shrink: 0;
-  z-index: 2;
-  transition: background 0.15s;
-}
-
-.ap-collapse-btn:hover {
-  background: var(--mb-orange-10);
-}
-
-/* État replié : rail fin, bouton de réouverture + ajout rapide */
-.actions-panel-new.ap-collapsed {
-  width: 46px;
-  margin-left: 12px;
-  background: transparent;
-  border: none;
-  overflow: hidden;
-}
-
-/* Contenu : fondu (pas display:none) pour animer proprement avec la largeur */
-.ap-collapsed .ap-content {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.ap-collapsed .ap-title,
-.ap-collapsed .ap-count {
-  display: none;
-}
-
-/* Rail replié : icône statique par défaut (ap-title-icon), bouton repli
-   (ap-collapse-btn) au survol seulement — même emplacement, l'un remplace
-   l'autre plutôt que d'empiler deux icônes. */
-.ap-collapsed .ap-header {
-  padding: 12px 0 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  position: relative;
-  height: 40px;
-}
-
-.ap-collapsed .ap-title-icon {
-  display: flex;
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.ap-collapsed .ap-collapse-btn {
-  top: 8px;
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  opacity: 0;
-}
-
-.ap-collapsed .ap-collapse-btn:hover {
-  opacity: 1;
-}
-
-.ap-collapsed .ap-header:has(.ap-collapse-btn:hover) .ap-title-icon {
-  opacity: 0;
-}
-
-/* Ajout rapide (rail replié) : pill pointillée orange, alignée sous le repli */
-.ap-collapsed-add {
-  position: absolute;
-  top: 42px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 34px;
-  height: 27px;
-  border: none;
-  background: transparent;
-  color: var(--mb-orange);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  border-radius: 10px;
-  transition:
-    color 0.15s,
-    transform 0.12s;
-}
-
-.ap-collapsed-add:hover {
-  color: var(--brand-strong);
-}
-
-.ap-collapsed-add:active {
-  transform: translateX(-50%) scale(0.94);
 }
 
 .ap-content {
@@ -1485,68 +1290,8 @@ body {
 }
 
 /* ══════════════════════════════════════════════
-   SIDE COLUMN — Actions (haut) + Notes (bas)
+   TIROIR — panneaux Actions et Notes (MeetingDrawer)
 ══════════════════════════════════════════════ */
-
-/* La colonne de droite : grille deux lignes qui partage la hauteur autrefois
-   entière du panneau Actions — réduites, les notes n'en prennent qu'un quart
-   (une bande d'appoint, les actions gardent la place). Les `fr` s'animent
-   (Chrome/Safari/Firefox récents) : agrandir/réduire les notes glisse au lieu
-   de sauter. Largeur/marge reprises de .actions-panel-new, qui ne se
-   dimensionne plus lui-même (voir plus bas). */
-.side-col {
-  display: grid;
-  grid-template-rows: 3fr 1fr;
-  gap: 12px;
-  /* 340 px sur grand écran, 280 sous 1000 px : à 820 px (iPad en portrait), à
-     côté du rail de la barre latérale, le document garde 420 px au lieu de 360.
-     Pas moins : « Ajouter une action manuellement » ne tient plus sur une ligne
-     sous 272 px et déborde de sa pilule. */
-  width: clamp(280px, 28vw, 340px);
-  flex-shrink: 0;
-  margin-left: 16px;
-  min-height: 0;
-  /* même timing que la sidebar (.sb) et le panneau Actions */
-  transition:
-    width 0.3s cubic-bezier(0.33, 1, 0.68, 1),
-    margin-left 0.3s cubic-bezier(0.33, 1, 0.68, 1),
-    gap 0.3s cubic-bezier(0.33, 1, 0.68, 1),
-    grid-template-rows 0.3s cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-/* Notes agrandies : trois quarts de la colonne, les actions gardent le reste. */
-.side-col.notes-expanded {
-  grid-template-rows: 1fr 3fr;
-}
-
-/* Rail replié (bouton du panneau Actions) : 46px de large, les notes n'ont
-   pas de forme rail — leur ligne fond à 0 et le contenu s'efface. */
-.side-col.side-col-collapsed {
-  width: 46px;
-  margin-left: 12px;
-  gap: 0;
-  grid-template-rows: 1fr 0fr;
-}
-
-.side-col-collapsed .notes-panel {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Écran d'enregistrement : toute la colonne au-dessus du fondu bas (recette
-   .ap-live ci-dessus — le voile délaverait la carte des notes). */
-.side-col-live {
-  position: relative;
-  z-index: 45;
-}
-
-/* Dans la colonne, le panneau Actions est dimensionné par la grille. */
-.side-col .actions-panel-new,
-.side-col .actions-panel-new.ap-collapsed {
-  width: auto;
-  margin-left: 0;
-  min-height: 0;
-}
 
 /* ── Panneau Notes ── */
 .notes-panel {
@@ -1557,10 +1302,10 @@ body {
   transition: opacity 0.2s ease;
 }
 
-/* Même gabarit que .ap-header : réserve à droite pour le bouton absolu. */
+/* Même gabarit que .ap-header. */
 .np-header {
   position: relative;
-  padding: 4px 52px 0 20px;
+  padding: 12px 20px 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1577,37 +1322,6 @@ body {
   font-size: 15.5px;
   font-weight: 400;
   color: var(--mb-orange);
-}
-
-/* Chevron agrandir/réduire — même géométrie que .ap-collapse-btn. */
-.np-expand-btn {
-  position: absolute;
-  top: -1px;
-  right: 12px;
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: transparent;
-  color: var(--mb-orange);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.15s;
-}
-
-.np-expand-btn:hover {
-  background: var(--mb-orange-10);
-}
-
-.np-expand-btn svg {
-  transition: transform 0.25s cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-.np-expanded .np-expand-btn svg {
-  transform: rotate(180deg);
 }
 
 /* Carte d'écriture : même langage que les cartes d'action (bordure chaude,
@@ -1694,19 +1408,40 @@ body {
 .tab-transcript-wrap .transcript-time-container {
   display: flex;
   flex-direction: column;
-  min-width: 50px;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 62px;
 }
 
-.tab-transcript-wrap .transcript-time {
+/* Deux temps, deux formes (2026-12-13) : la durée écoulée dans une pastille
+   teintée, l'heure en clair derrière une petite horloge. */
+.tab-transcript-wrap .transcript-time,
+.rec-live-transcript .transcript-time {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--brand) 9%, #fff);
+  color: var(--ink-soft);
+  font-family: 'Lexend', sans-serif;
   font-size: 11px;
-  color: rgb(180, 180, 180);
-  font-family: 'Lexend', sans-serif;
+  font-weight: 600;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  opacity: 1;
 }
 
-.tab-transcript-wrap .transcript-timestamp {
-  font-size: 10px;
-  color: rgb(200, 200, 200);
+.tab-transcript-wrap .transcript-timestamp,
+.rec-live-transcript .transcript-timestamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 1px;
+  color: var(--ink-muted);
   font-family: 'Lexend', sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  opacity: 1;
 }
 
 .tab-transcript-wrap .transcript-text {
@@ -1743,19 +1478,9 @@ body {
 .rec-live-transcript .transcript-time-container {
   display: flex;
   flex-direction: column;
-  min-width: 50px;
-}
-
-.rec-live-transcript .transcript-time {
-  font-size: 11px;
-  color: rgb(180, 180, 180);
-  font-family: 'Lexend', sans-serif;
-}
-
-.rec-live-transcript .transcript-timestamp {
-  font-size: 10px;
-  color: rgb(200, 200, 200);
-  font-family: 'Lexend', sans-serif;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 62px;
 }
 
 .rec-live-transcript .transcript-text {
@@ -2316,6 +2041,30 @@ body {
   background: var(--mb-orange);
 }
 
+/* « Réunion interrompue » : décompte de la reprise d'office (InterruptedMeetingModal). */
+.resume-modal-countdown {
+  font-family: 'Lexend', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  text-align: center;
+  line-height: 1.5;
+  margin: 0 0 6px;
+}
+
+.resume-modal-keep {
+  display: block;
+  margin: 4px auto 0;
+  padding: 6px 8px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 400;
+  color: #666;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ── Fond de la barre latérale en tiroir ── */
 .sidebar-backdrop {
   display: none;
@@ -2355,25 +2104,8 @@ body {
   .welcome-screen {
     padding: calc(64px + var(--safe-top)) 20px 120px;
   }
-  .welcome-title {
-    font-size: clamp(28px, 9vw, 44px) !important;
-  }
-  .welcome-sub {
-    font-size: 14px;
-  }
 
   /* Recording screen */
-  .rec-topbar {
-    padding: 12px 14px;
-    gap: 10px;
-  }
-  .rec-mic-ring {
-    width: 30px;
-    height: 30px;
-  }
-  .rec-label {
-    font-size: 13px;
-  }
   .rec-live-transcript {
     padding: 14px 12px 14px 0;
   }
@@ -2384,11 +2116,6 @@ body {
     padding: calc(64px + var(--safe-top)) 10px 120px 10px;
     flex-direction: column;
     gap: 12px;
-  }
-  /* La colonne Actions+Notes entière : le FAB prend le relais des actions. */
-  .side-col,
-  .actions-panel-new {
-    display: none;
   }
   .main-panel {
     border-radius: 10px;
@@ -2689,11 +2416,13 @@ body {
   border-left-color: var(--secondary-color);
 }
 
+/* Immobile : la phrase en cours est presque toujours là pendant qu'on parle, et
+   une pulsation sans fin y tenait l'écran à 60 images par seconde. */
 .transcript-delta-indicator {
   color: var(--secondary-color);
   margin-left: 4px;
   font-weight: bold;
-  animation: pulse 1.5s infinite;
+  opacity: 0.7;
 }
 
 @keyframes pulse {
@@ -3080,39 +2809,6 @@ body {
   border-top-color: var(--secondary-color);
   border-radius: 50%;
   animation: resume-spin 1s linear infinite;
-}
-
-/* Animation subtile pour empêcher la mise en veille (solution de secours) */
-body.keep-screen-awake {
-  /* Animation très subtile qui force le navigateur à rester actif */
-  animation: keep-awake-pulse 60s infinite;
-}
-
-@keyframes keep-awake-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.9999; /* Changement imperceptible mais qui force le rendu */
-  }
-}
-
-/* Pour iOS Safari spécifiquement */
-@supports (-webkit-touch-callout: none) {
-  body.keep-screen-awake {
-    /* Utiliser une animation différente pour iOS */
-    animation: keep-awake-ios 30s infinite;
-  }
-}
-
-@keyframes keep-awake-ios {
-  0% {
-    transform: translateZ(0);
-  }
-  100% {
-    transform: translateZ(0.0001px); /* Changement minimal pour forcer le rendu */
-  }
 }
 
 /* ========================================
@@ -4288,9 +3984,12 @@ body.keep-screen-awake {
     line-height: 1;
     white-space: nowrap;
   }
-  /* Pastille notes — blanche à côté de la pastille actions ; le point orange
-     signale qu'un brouillon de notes existe. */
-  .mobile-notes-fab {
+  /* Pastilles des notes et d'Alfred — blanches à côté de celle des actions,
+     chacune dans la teinte de sa zone (--notes, --ai) : les trois commandes de
+     la barre de réunion, retrouvées après. Le point signale un brouillon de
+     notes. */
+  .mobile-notes-fab,
+  .mobile-alfred-fab {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -4298,16 +3997,38 @@ body.keep-screen-awake {
     gap: 6px;
     min-height: 44px;
     padding: 0 14px 0 12px;
-    border: 1px solid rgb(var(--brand-rgb) / 0.35);
+    border: 1.5px solid var(--notes-line);
     border-radius: 999px;
     background: #fff;
-    color: var(--purple);
+    color: var(--notes-ink);
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
     cursor: pointer;
     transition: transform 0.15s ease;
   }
-  .mobile-notes-fab:active {
+  .mobile-alfred-fab {
+    padding-left: 9px;
+    border-color: var(--ai-line);
+    color: var(--ai-ink);
+  }
+  .mobile-notes-fab:active,
+  .mobile-alfred-fab:active {
     transform: scale(0.96);
+  }
+  .mobile-alfred-modal-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ai-ink);
+  }
+  .mobile-alfred-modal-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px calc(16px + var(--safe-bottom));
+  }
+  .mobile-alfred-modal-body > .aih {
+    flex: 1;
   }
   .mobile-notes-fab-dot {
     position: absolute;
@@ -4316,7 +4037,7 @@ body.keep-screen-awake {
     width: 10px;
     height: 10px;
     border-radius: 999px;
-    background: var(--purple);
+    background: var(--notes);
     border: 2px solid #fff;
   }
   /* Le panneau d'actions est masqué sur mobile : ce halo est le seul signal
@@ -4380,8 +4101,8 @@ body.keep-screen-awake {
     resize: vertical;
     line-height: 1.5;
   }
-  /* Modale notes mobile — relais plein écran de .notes-panel, masqué avec
-     toute la colonne .side-col sur mobile. Le textarea prend la hauteur. */
+  /* Modale notes mobile — relais plein écran de .notes-panel, dont le tiroir
+     n'existe pas sur mobile. Le textarea prend la hauteur. */
   .mobile-notes-modal-title {
     display: inline-flex;
     align-items: center;

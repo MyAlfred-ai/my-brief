@@ -81,7 +81,7 @@ du serveur ».
 **Un serveur neuf pour un client.** Un VPS Ubuntu, le domaine `mybrief.exemple.fr` pointé dessus la
 veille. Premier parcours de l'installeur, **VPS vierge** : il installe Docker, obtient le certificat et
 démarre myBrief. La clé OpenAI du client n'est pas encore là : la question reste vide, et la clé est
-saisie le lendemain dans **Administration → Modèles IA → Clés API**.
+saisie le lendemain dans **Administration → Fournisseurs et coûts → Clés API**.
 
 **Un serveur qui héberge déjà d'autres applications derrière Traefik.** Second parcours, **Serveur avec
 un Traefik déjà en place** : l'installeur trouve le conteneur de Traefik et propose son réseau ; on lui

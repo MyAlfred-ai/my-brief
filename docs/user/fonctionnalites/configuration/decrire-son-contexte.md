@@ -10,9 +10,14 @@ vos interlocuteurs habituels. L'IA sait alors de quoi parlent vos réunions.
 
 ## Étapes
 
-1. Ouvrez **Réglages → Préférences IA → Mon contexte**.
-2. Écrivez votre contexte — 4 000 caractères au plus.
+1. Ouvrez **Réglages → Mon contexte**.
+2. Dans la carte **Moi**, écrivez votre contexte — 4 000 caractères au plus.
 3. Cliquez **Enregistrer**.
+
+La même page montre les deux autres contextes que l'IA lit : **Mon organisation**, réglé par votre
+administrateur — vous le lisez, sans pouvoir le modifier —, et **Mes tags**, où chaque tag dit s'il porte
+un contexte. Cliquer un tag ouvre sa fiche, prête à l'écrire — voir
+[Dire à l'IA de quoi parle un tag](../tags/dire-a-l-ia-de-quoi-parle-un-tag.md).
 
 ## Quoi écrire
 
@@ -25,8 +30,9 @@ vos interlocuteurs habituels. L'IA sait alors de quoi parlent vos réunions.
 
 ## Ce qu'il faut savoir
 
-- **Il est joint à chaque compte rendu**, blocs courts compris. Il ne sert ni à la détection d'actions,
-  ni à l'infographie, ni au titre des réunions.
+- **Il est joint à chaque compte rendu**, blocs courts compris, et à l'infographie illustrée quand
+  votre organisation la propose. Il ne sert ni à la détection d'actions, ni à l'infographie en gabarit,
+  ni au titre des réunions.
 - **Il suit votre compte**, sur tous vos appareils.
 - **Il part à chaque demande** faite à l'IA : n'y mettez que ce qui sert.
 

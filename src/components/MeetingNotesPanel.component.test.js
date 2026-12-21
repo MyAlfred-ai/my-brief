@@ -16,8 +16,6 @@ const uiText = {
   notes: {
     title: 'Notes de réunion',
     placeholder: 'Vos notes…',
-    expandPanel: 'Agrandir les notes',
-    shrinkPanel: 'Réduire les notes',
   },
 };
 
@@ -53,18 +51,8 @@ describe('MeetingNotesPanel', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('remonte agrandir/réduire et reflète l’état sur le bouton', async () => {
-    const onToggleExpanded = vi.fn();
-    const { rerender, container } = render(MeetingNotesPanel, {
-      props: { uiText, notes: '', expanded: false, onToggleExpanded },
-    });
-
-    await userEvent.click(screen.getByRole('button', { name: 'Agrandir les notes' }));
-    expect(onToggleExpanded).toHaveBeenCalled();
-    expect(container.querySelector('.notes-panel').classList.contains('np-expanded')).toBe(false);
-
-    await rerender({ uiText, notes: '', expanded: true, onToggleExpanded });
-    expect(screen.getByRole('button', { name: 'Réduire les notes' })).toBeTruthy();
-    expect(container.querySelector('.notes-panel').classList.contains('np-expanded')).toBe(true);
+  it('prend la hauteur du tiroir : plus de bouton agrandir/réduire', () => {
+    render(MeetingNotesPanel, { props: { uiText, notes: '' } });
+    expect(screen.queryByRole('button', { name: /Agrandir|Réduire/ })).toBeNull();
   });
 });

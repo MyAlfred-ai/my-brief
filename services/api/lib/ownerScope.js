@@ -128,9 +128,19 @@ export const OWNED_COLLECTIONS = [
   // plusieurs Mo par réunion, qui dit ce qui s'y est dit. Absente d'ici, elle
   // survivait à la suppression du compte.
   'infographics',
+  // Infographies ILLUSTRÉES (lib/infographicIllustrated.js) : même raison, et
+  // une collection à part — une réunion peut porter les deux infographies.
+  'infographicImages',
   // Logos des tags (routes/tags.js) : rangés à part de `userTags`, que
   // GET /tags renvoie en entier à chaque ouverture.
   'userTagLogos',
+  // Jetons d'accès MCP (lib/mcp/tokens.js) : chacun ouvre les réunions de son
+  // auteur à un assistant extérieur. Un compte supprimé ne doit en laisser
+  // aucun derrière lui. Les accès donnés par OAuth y vivent aussi.
+  'mcpTokens',
+  // Codes d'autorisation OAuth du serveur MCP (lib/mcp/oauth.js) : deux
+  // minutes de vie, mais un code est un accès en devenir.
+  'mcpOAuthCodes',
 ];
 
 /**

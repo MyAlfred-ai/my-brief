@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-**Administration → Capacités → MyBrain.**
+**Administration → Après la réunion → MyBrain.**
 
 ## Avant de commencer
 
@@ -37,7 +37,7 @@ Le badge passe à **Connecté**, et la carte indique « Connecté en tant que «
 de la clé. **Clé enregistrée** en montre le début et la fin, « mbk_AbCd…wxyz » — le même aperçu que
 dans la liste des clés de myBrain. La clé ne quitte jamais le serveur.
 
-Sauf **Désactivé**, vos utilisateurs trouvent l'onglet **MyBrain** dans **Réglages → Après la réunion**.
+Sauf **Désactivé**, vos utilisateurs trouvent l'entrée **MyBrain** dans **Réglages**, sous **Après la réunion**.
 
 ## Remplacer, retirer
 

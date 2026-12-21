@@ -28,23 +28,23 @@ toucher au serveur. Chaque étape renvoie à sa page pour le détail.
    **Enregistrer**.
 3. **Enregistrez la clé OpenAI** : le bouton **Admin**, en bas de la colonne de gauche — sur
    téléphone, votre avatar, en haut à droite, puis **Admin** —, ouvre l'administration, sur son
-   **Tableau de bord** ; la page est **Modèles IA → Clés API**. Tant que la clé manque, le lien
-   « Modèles IA › Clés API » de la carte **Points à régler** y mène aussi. Sans elle, ni transcription,
+   **Tableau de bord** ; la page est **Fournisseurs et coûts → Clés API**. Tant que la clé manque, le lien
+   « Fournisseurs et coûts › Clés API » de la carte **Points à régler** y mène aussi. Sans elle, ni transcription,
    ni résumé, ni détection d'actions.
    → [Enregistrer la clé OpenAI](../ia/enregistrer-la-cle-openai.md)
-4. **Ouvrez la connexion** : la page **Organisation → Authentification** — mot de passe, Google,
+4. **Ouvrez la connexion** : la page **Les personnes → Connexion** — mot de passe, Google,
    Microsoft — et les domaines de l'organisation. Gardez au moins un compte administrateur qui entre
    par mot de passe.
    → [La connexion](../connexion/index.md)
 5. **Créez les premiers comptes**, ou laissez les domaines autorisés les créer à la première connexion,
-   sur la page **Personnes → Comptes**. Donnez le rôle **Administrateur** à une deuxième personne : avec
+   sur la page **Les personnes → Comptes**. Donnez le rôle **Administrateur** à une deuxième personne : avec
    un seul compte administrateur, sa perte ferme l'administration à tous, et seul le serveur la rouvre.
    → [Gérer les comptes](../utilisateurs/gerer-les-comptes.md)
 6. **Renseignez le vocabulaire de l'organisation** — clients, produits, sigles — sur la page
-   **Organisation → Entreprise**. L'IA s'en sert pour les comptes rendus et la détection d'actions.
+   **L'organisation → Vocabulaire et corrections**. L'IA s'en sert pour les comptes rendus et la détection d'actions.
    → [Renseigner le vocabulaire de l'organisation](../configuration/renseigner-le-vocabulaire-de-l-organisation.md)
 7. **Donnez à myBrief les couleurs de l'organisation** : logo, phrase d'accueil, couleurs, sur la
-   page **Organisation → Marque & apparence**.
+   page **L'organisation → Identité**.
    → [Personnaliser l'apparence](../configuration/personnaliser-l-apparence.md)
 8. **Vérifiez avec un compte de test** : une courte réunion, son résumé, un envoi par mail.
 

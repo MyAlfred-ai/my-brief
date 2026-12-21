@@ -1,6 +1,6 @@
 /**
  * Montrer un réglage sur l'écran ouvert : le trouver par son titre, déplier
- * ce qui le cache, le faire défiler jusqu'au milieu et l'allumer un instant.
+ * ce qui le cache (tuile de l'administration, repli « Réglages avancés »), le faire défiler jusqu'au milieu et l'allumer un instant.
  * C'est la seconde moitié d'une recherche dans les réglages : arriver sur la
  * bonne page ne suffit pas quand elle compte six cartes ou des tuiles
  * repliées (administration).
@@ -77,8 +77,10 @@ export function revealSetting(
 ) {
   cancelPending();
 
+  // `nodeType` plutôt que `instanceof Document` : le constructeur n'existe
+  // plus quand un minuteur survit à sa page (cf. `attempt`).
   const scope = () =>
-    root instanceof Document || root === document
+    root === document || root?.nodeType === 9
       ? document.querySelector('.shell-panel') || document.body
       : root;
 
@@ -92,6 +94,11 @@ export function revealSetting(
     };
 
     const attempt = () => {
+      // Un essai plus vieux que sa page n'a plus rien à chercher. En test, le
+      // minuteur peut se déclencher après le démontage de l'environnement :
+      // sans cette garde, il levait une erreur attribuée au test voisin, et la
+      // CI échouait par intermittence sur un runner lent (2026-12-18).
+      if (typeof document === 'undefined') return resolve(null);
       const el = findSettingElement(scope(), text);
       if (!el) {
         if (Date.now() - started >= timeoutMs) return resolve(null);
@@ -106,6 +113,12 @@ export function revealSetting(
         /** @type {HTMLElement} */ (disclosure).click();
         timer = setTimeout(attempt, 0);
         return;
+      }
+      // « Réglages avancés » (ui/AdvancedFold) : un <details> fermé garde son
+      // contenu dans le document, donc trouvable — mais invisible. On l'ouvre,
+      // lui et ceux qui l'enveloppent.
+      for (let fold = el.closest('details'); fold; fold = fold.parentElement?.closest('details')) {
+        /** @type {HTMLDetailsElement} */ (fold).open = true;
       }
       const holder = /** @type {HTMLElement} */ (el.closest(HOLDERS) || el);
       cancelPending = () => {};

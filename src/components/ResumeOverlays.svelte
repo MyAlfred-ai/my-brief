@@ -3,20 +3,28 @@
   // template utilisé, et infographie de la réunion (miniature flottante,
   // animation pendant la génération, visionneuse plein écran).
   //
+  // Sous chaque miniature : son NOM, et un bouton « ⋯ » qui ouvre ses actions
+  // en toutes lettres (ui/ActionMenu). Il y avait trois icônes de 24 px sans
+  // nom — donc six à deux infographies, que rien ne distinguait l'une de
+  // l'autre (2026-12-16).
+  //
   // L'infographie vit ICI et non dans App.svelte (plafonné par `max-lines`) :
   // App ne fournit que `meetingId`, toute la mécanique d'état est dans
   // stores/infographic.js — ce composant s'abonne et dessine.
   import { uiText, currentLanguageStore } from '../store.js';
   import { formatPages, roundToStep } from '../lib/pageMeter.js';
   import { portal } from '../utils/portal.js';
-  import { canGenerateInfographic } from '../stores/auth.js';
+  import { canGenerateInfographic, canGenerateIllustrated } from '../stores/auth.js';
   import { historyItems, meetingIdOf } from '../stores/history.js';
   import { tagsById, tagLogos, ensureTagLogo, logoOf } from '../stores/tags.js';
   import {
     infographicView,
+    illustratedView,
     syncInfographic,
     regenerateInfographic,
+    regenerateIllustrated,
     deleteInfographic,
+    deleteIllustrated,
   } from '../stores/infographic.js';
   import { showToast } from '../stores/toasts.js';
   import { branding } from '../stores/branding.js';
@@ -24,11 +32,14 @@
   import { interceptAnchorDownload, saveFile } from '../platform/download.js';
   import InfographicSheet from './infographic/InfographicSheet.svelte';
   import Icon from './infographic/Icon.svelte';
+  import ActionMenu from './ui/ActionMenu.svelte';
   import { TEMPLATE_ICONS, templateOf } from '../lib/infographic/catalog.js';
   import { renderInfographicPng } from '../lib/infographic/exportPng.js';
+  import { createLogoBandComposer, logoBandEntries } from '../lib/infographic/logoBand.js';
   import builtinLogo from '../logo.webp';
   import IconDownload from '~icons/solar/download-minimalistic-linear';
   import IconGallery from '~icons/solar/gallery-linear';
+  import IconPalette from '~icons/solar/pallete-2-linear';
   import IconWarn from '~icons/solar/danger-triangle-linear';
   import IconClose from '~icons/solar/close-circle-linear';
   import IconRefresh from '~icons/solar/refresh-linear';
@@ -50,14 +61,16 @@
   /** Réunion affichée (live ou archive) — pilote l'état d'infographie. */
   export let meetingId = null;
 
-  let lightboxOpen = false;
+  /** Infographie ouverte en grand : 'layout' (gabarit), 'illustrated', ou null. */
+  let lightboxKind = null;
   // Feuille agrandie dans la visionneuse : sur téléphone, la page entière tient
   // dans 345 px et son texte devient illisible — agrandie, elle se lit et
   // défile dans les deux sens.
   let lightboxZoom = false;
-  $: if (!lightboxOpen) lightboxZoom = false;
+  $: if (!lightboxKind) lightboxZoom = false;
 
   const DOWNLOAD_NAME = 'mybrief-infographie.png';
+  const ILLUSTRATED_NAME = 'mybrief-infographie-illustree.png';
 
   /**
    * Téléporte la visionneuse dans <body> : rendue ici, elle vit dans la zone
@@ -79,6 +92,11 @@
         .replace('{measured}', lengthLabel)
     : '';
   $: info = $infographicView;
+  // La SECONDE infographie de la réunion : dessinée par le modèle d'image,
+  // proposée si l'administration l'allume (stores/auth.js). Mêmes états, même
+  // empreinte ; elle se range sous la première.
+  $: illus = $illustratedView;
+  $: TI = T.illustrated;
   // Infographie en gabarit (depuis le 2026-11-17) : les logos et les couleurs
   // de Marque & apparence, lus au moment de l'affichage — une marque changée
   // s'applique aux infographies existantes, sans les régénérer. Le logo de
@@ -96,6 +114,23 @@
   $: if (meetingTag) ensureTagLogo(meetingTag);
   $: tagLogo = logoOf($tagLogos, meetingTag);
   $: if (info.layout) loadCompanyLogo();
+  // Infographie ILLUSTRÉE : les mêmes logos, collés TELS QUELS dans un bandeau
+  // sous le dessin, chacun légendé — un modèle d'image ne recopie jamais un
+  // logo (lib/infographic/logoBand.js). Vignette, visionneuse et
+  // téléchargement montrent la composée ; la brute le temps qu'elle se
+  // prépare, ou si elle échoue.
+  const illusComposer = createLogoBandComposer();
+  $: if (illus.status === 'ready') loadCompanyLogo();
+  $: illusComposer.update(
+    illus.status === 'ready' ? illus.dataUrl || '' : '',
+    logoBandEntries({
+      companyLogo: $companyLogo.logo,
+      tagLogo,
+      tagLabel: meetingTag?.label || '',
+      texts: TI,
+    }),
+  );
+  $: illusShown = { ...illus, dataUrl: $illusComposer || illus.dataUrl };
   $: sheetBrand = {
     primaryColor: $branding.primaryColor,
     secondaryColor: $branding.secondaryColor,
@@ -115,41 +150,147 @@
   $: currentItem = Array.isArray($historyItems)
     ? $historyItems.find((it) => String(it?.meetingId ?? '') === String(meetingId ?? ''))
     : null;
+  $: hasSummary = !!(currentItem?.versions?.length || String(currentItem?.resume || '').trim());
   $: showInvite =
+    !isGenerating && !showInfographic && !!meetingId && $canGenerateInfographic && hasSummary;
+  // Une image déjà dessinée reste visible même si l'administration a éteint
+  // l'illustrée depuis : seuls l'invite et « Redessiner » suivent le droit.
+  $: showIllustrated =
     !isGenerating &&
-    !showInfographic &&
-    !!meetingId &&
-    $canGenerateInfographic &&
-    !!(currentItem?.versions?.length || String(currentItem?.resume || '').trim());
+    illus.meetingId !== null &&
+    String(illus.meetingId) === String(meetingId ?? '') &&
+    illus.status !== 'none';
+  $: showIllustratedInvite =
+    !isGenerating && !showIllustrated && !!meetingId && $canGenerateIllustrated && hasSummary;
+  // Deux emplacements à l'écran : chacun dit son type (« en gabarit »,
+  // « illustrée »). Seule, la première garde son nom d'avant.
+  $: twoKinds = showIllustrated || showIllustratedInvite;
+  // Ce que montre la visionneuse, selon l'infographie ouverte.
+  $: lb =
+    lightboxKind === 'illustrated'
+      ? {
+          view: illusShown,
+          texts: { ...T, ...TI },
+          filename: ILLUSTRATED_NAME,
+          canRegenerate: $canGenerateIllustrated,
+        }
+      : { view: info, texts: T, filename: DOWNLOAD_NAME, canRegenerate: $canGenerateInfographic };
   // La visionneuse ne survit ni à un changement de réunion ni à une régénération.
-  $: if (info.status !== 'ready' && lightboxOpen) lightboxOpen = false;
+  // Écrite sans passer par `lb`, qui dépend de `lightboxKind` : Svelte y verrait
+  // une déclaration réactive cyclique.
+  $: if (
+    (lightboxKind === 'layout' && info.status !== 'ready') ||
+    (lightboxKind === 'illustrated' && illus.status !== 'ready')
+  ) {
+    lightboxKind = null;
+  }
 
   function onKeydown(event) {
-    if (lightboxOpen && event.key === 'Escape') lightboxOpen = false;
+    if (lightboxKind && event.key === 'Escape') lightboxKind = null;
   }
 
   function onBackdropClick(event) {
-    if (event.target === event.currentTarget) lightboxOpen = false;
+    if (event.target === event.currentTarget) lightboxKind = null;
   }
 
   /** Une action à la fois : régénérer pendant une suppression n'a pas de sens. */
   let actionBusy = false;
 
-  async function onRegenerate() {
+  /** Refus du serveur → phrase ; tout le reste est un échec générique. */
+  $: refusals = {
+    infographic_disabled: T.disabledError,
+    infographic_not_allowed: T.notAllowedError,
+    infographic_illustrated_disabled: T.illustratedDisabledError,
+    no_summary: T.noSummaryError,
+  };
+
+  /** @param {'layout'|'illustrated'} [kind] - l'infographie à (re)générer */
+  // Les actions de chaque emplacement, pour son menu. Écrites en déclarations :
+  // le libellé du téléchargement et les actions permises changent avec l'état.
+  $: layoutActions = [
+    { key: 'view', label: T.view, icon: IconZoomIn, onSelect: () => (lightboxKind = 'layout') },
+    info.layout
+      ? {
+          key: 'download',
+          label: downloadBusy ? T.downloadPreparing : T.downloadShort,
+          icon: IconDownload,
+          disabled: downloadBusy,
+          onSelect: onDownloadLayout,
+        }
+      : {
+          key: 'download',
+          label: T.downloadShort,
+          icon: IconDownload,
+          href: info.dataUrl,
+          download: DOWNLOAD_NAME,
+          onSelect: (event) => interceptAnchorDownload(event, info.dataUrl, DOWNLOAD_NAME),
+        },
+    ...retryActions($canGenerateInfographic, T.regenerateShort, actionBusy, 'layout'),
+  ];
+  $: illustratedActions = [
+    {
+      key: 'view',
+      label: T.view,
+      icon: IconZoomIn,
+      onSelect: () => (lightboxKind = 'illustrated'),
+    },
+    {
+      key: 'download',
+      label: T.downloadShort,
+      icon: IconDownload,
+      href: illusShown.dataUrl,
+      download: ILLUSTRATED_NAME,
+      onSelect: (event) => interceptAnchorDownload(event, illusShown.dataUrl, ILLUSTRATED_NAME),
+    },
+    ...retryActions($canGenerateIllustrated, TI.regenerateShort, actionBusy, 'illustrated'),
+  ];
+  // En échec : réessayer sans repasser par une génération de résumé, ou retirer.
+  $: layoutErrorActions = retryActions(
+    $canGenerateInfographic,
+    T.regenerateShort,
+    actionBusy,
+    'layout',
+  );
+  $: illustratedErrorActions = retryActions(
+    $canGenerateIllustrated,
+    TI.regenerateShort,
+    actionBusy,
+    'illustrated',
+  );
+
+  /** Refaire (si le compte y a droit) et supprimer : la fin de chaque menu. */
+  function retryActions(allowed, retryLabel, busy, kind) {
+    return [
+      ...(allowed
+        ? [
+            {
+              key: 'regenerate',
+              label: retryLabel,
+              icon: IconRefresh,
+              disabled: busy,
+              onSelect: () => onRegenerate(kind),
+            },
+          ]
+        : []),
+      {
+        key: 'remove',
+        label: T.removeShort,
+        icon: IconTrash,
+        danger: true,
+        disabled: busy,
+        onSelect: () => onDelete(kind),
+      },
+    ];
+  }
+
+  async function onRegenerate(kind = 'layout') {
     if (actionBusy) return;
     actionBusy = true;
     // Langue choisie AU CLIC : régénérer sous l'interface anglaise rend une image anglaise.
-    const res = await regenerateInfographic(meetingId, $currentLanguageStore);
+    const regenerate = kind === 'illustrated' ? regenerateIllustrated : regenerateInfographic;
+    const res = await regenerate(meetingId, $currentLanguageStore);
     actionBusy = false;
-    if (!res.ok) {
-      const message =
-        res.error === 'infographic_disabled'
-          ? T.disabledError
-          : res.error === 'infographic_not_allowed'
-            ? T.notAllowedError
-            : T.actionFailed;
-      showToast(message, 'error', 6000);
-    }
+    if (!res.ok) showToast(refusals[res.error] || T.actionFailed, 'error', 6000);
   }
 
   /**
@@ -180,10 +321,12 @@
     }
   }
 
-  async function onDelete() {
-    if (actionBusy || !confirm(T.removeConfirm)) return;
+  /** @param {'layout'|'illustrated'} [kind] - l'infographie à supprimer ; l'autre reste */
+  async function onDelete(kind = 'layout') {
+    const illustrated = kind === 'illustrated';
+    if (actionBusy || !confirm(illustrated ? TI.removeConfirm : T.removeConfirm)) return;
     actionBusy = true;
-    const res = await deleteInfographic(meetingId);
+    const res = await (illustrated ? deleteIllustrated : deleteInfographic)(meetingId);
     actionBusy = false;
     if (!res.ok) showToast(T.actionFailed, 'error', 6000);
   }
@@ -207,163 +350,160 @@
   </div>
 {/if}
 
-{#if showInfographic || showInvite}
+{#if showInfographic || showInvite || twoKinds}
   <!-- Ancre collante haut-droit : hauteur nulle (rien ne se décale), la carte
-       reste visible au défilement — pendant du badge template, côté droit. -->
+       reste visible au défilement — pendant du badge template, côté droit.
+       Deux emplacements au plus : l'infographie en gabarit, puis l'illustrée. -->
   <div class="igc-anchor">
-    <div class="igc-slot">
-      {#if showInvite}
-        <!-- Résumé sans infographie : l'invite occupe l'empreinte exacte de la
+    <div class="igc-slot" class:igc-slot-two={twoKinds}>
+      {#if showInfographic || showInvite}
+        <div class="igc-card">
+          {#if showInvite}
+            <!-- Résumé sans infographie : l'invite occupe l'empreinte exacte de la
              future miniature — le clic la remplace par l'animation, sans saut. -->
-        <button
-          type="button"
-          class="igc-box igc-invite"
-          on:click={onRegenerate}
-          disabled={actionBusy}
-          aria-label={T.createInvite}
-          title={T.createInviteHint}
-        >
-          <IconGallery width="18" height="18" aria-hidden="true" />
-          <span>{T.createInvite}</span>
-        </button>
-      {:else if info.status === 'ready'}
-        <button
-          type="button"
-          class="igc-thumb"
-          on:click={() => (lightboxOpen = true)}
-          aria-label={T.openAria}
-          title={T.openAria}
-        >
-          {#if info.layout}
-            <span class="igc-mini">
-              <InfographicSheet
-                layout={info.layout}
-                brand={sheetBrand}
-                companyLogo={$companyLogo.logo}
-                {appLogo}
-                {tagLogo}
-                decorative
-              />
-            </span>
-            <span class="igc-dot" aria-hidden="true">
-              <Icon
-                name={TEMPLATE_ICONS[templateOf(info.layout)]}
-                color="currentColor"
-                size="16px"
-              />
-            </span>
-          {:else}
-            <img src={info.dataUrl} alt={T.thumbAlt} />
-          {/if}
-          <span class="igc-thumb-label" aria-hidden="true">{T.shortLabel}</span>
-        </button>
-        <!-- Téléphone : ces outils passent dans l'affichage en grand (CSS). -->
-        <div class="igc-tools igc-tools-ready">
-          {#if info.layout}
             <button
               type="button"
-              class="igc-tool"
-              on:click={onDownloadLayout}
-              disabled={downloadBusy}
-              aria-label={downloadBusy ? T.downloadPreparing : T.download}
-              title={downloadBusy ? T.downloadPreparing : T.download}
-            >
-              <IconDownload width="14" height="14" aria-hidden="true" />
-            </button>
-          {:else}
-            <a
-              class="igc-tool"
-              href={info.dataUrl}
-              download={DOWNLOAD_NAME}
-              aria-label={T.download}
-              title={T.download}
-              on:click={(e) => interceptAnchorDownload(e, info.dataUrl, DOWNLOAD_NAME)}
-            >
-              <IconDownload width="14" height="14" aria-hidden="true" />
-            </a>
-          {/if}
-          {#if $canGenerateInfographic}
-            <button
-              type="button"
-              class="igc-tool"
-              on:click={onRegenerate}
+              class="igc-box igc-invite"
+              on:click={() => onRegenerate()}
               disabled={actionBusy}
-              aria-label={T.regenerate}
-              title={T.regenerate}
+              aria-label={twoKinds ? T.createInviteLayout : T.createInvite}
+              title={T.createInviteHint}
             >
-              <IconRefresh width="14" height="14" aria-hidden="true" />
+              <IconGallery width="18" height="18" aria-hidden="true" />
+              {#if twoKinds}
+                <span class="igc-long">{T.createInviteLayout}</span>
+                <span class="igc-short">{T.shortLabelLayout}</span>
+              {:else}
+                <span>{T.createInvite}</span>
+              {/if}
             </button>
-          {/if}
-          <button
-            type="button"
-            class="igc-tool igc-tool-danger"
-            on:click={onDelete}
-            disabled={actionBusy}
-            aria-label={T.remove}
-            title={T.remove}
-          >
-            <IconTrash width="14" height="14" aria-hidden="true" />
-          </button>
-        </div>
-      {:else if info.status === 'error'}
-        <div class="igc-box igc-error" role="status" title={T.errorHint}>
-          <IconWarn width="18" height="18" aria-hidden="true" />
-          <span>{T.errorLabel}</span>
-        </div>
-        <!-- Réessayer sans repasser par une génération de résumé, ou retirer
-             l'état d'échec : les mêmes gestes que sous la miniature. -->
-        <div class="igc-tools">
-          {#if $canGenerateInfographic}
+          {:else if info.status === 'ready'}
             <button
               type="button"
-              class="igc-tool"
-              on:click={onRegenerate}
-              disabled={actionBusy}
-              aria-label={T.regenerate}
-              title={T.regenerate}
+              class="igc-thumb"
+              on:click={() => (lightboxKind = 'layout')}
+              aria-label={T.openAria}
+              title={T.openAria}
             >
-              <IconRefresh width="14" height="14" aria-hidden="true" />
+              {#if info.layout}
+                <span class="igc-mini">
+                  <InfographicSheet
+                    layout={info.layout}
+                    brand={sheetBrand}
+                    companyLogo={$companyLogo.logo}
+                    {appLogo}
+                    {tagLogo}
+                    decorative
+                  />
+                </span>
+                <span class="igc-dot" aria-hidden="true">
+                  <Icon
+                    name={TEMPLATE_ICONS[templateOf(info.layout)]}
+                    color="currentColor"
+                    size="16px"
+                  />
+                </span>
+              {:else}
+                <img src={info.dataUrl} alt={T.thumbAlt} />
+              {/if}
+              <span class="igc-thumb-label" aria-hidden="true"
+                >{twoKinds ? T.shortLabelLayout : T.shortLabel}</span
+              >
             </button>
+            <!-- Téléphone : la pastille suffit, ces gestes sont dans l'affichage en grand (CSS). -->
+            <div class="igc-meta igc-meta-ready">
+              <span class="igc-name">{twoKinds ? T.shortLabelLayout : T.shortLabel}</span>
+              <ActionMenu label={T.menuLabel} items={layoutActions} />
+            </div>
+          {:else if info.status === 'error'}
+            <div class="igc-box igc-error" role="status" title={T.errorHint}>
+              <IconWarn width="18" height="18" aria-hidden="true" />
+              <span>{T.errorLabel}</span>
+            </div>
+            <div class="igc-meta">
+              <span class="igc-name">{twoKinds ? T.shortLabelLayout : T.shortLabel}</span>
+              <ActionMenu label={T.menuLabel} items={layoutErrorActions} />
+            </div>
+          {:else}
+            <!-- pending / loading : même empreinte que la future miniature -->
+            <div class="igc-box igc-pending" role="status" aria-label={T.pendingLabel}>
+              <IconGallery width="18" height="18" aria-hidden="true" />
+              <span>{T.pendingLabel}</span>
+            </div>
           {/if}
-          <button
-            type="button"
-            class="igc-tool igc-tool-danger"
-            on:click={onDelete}
-            disabled={actionBusy}
-            aria-label={T.remove}
-            title={T.remove}
-          >
-            <IconTrash width="14" height="14" aria-hidden="true" />
-          </button>
         </div>
-      {:else}
-        <!-- pending / loading : même empreinte que la future miniature -->
-        <div class="igc-box igc-pending" role="status" aria-label={T.pendingLabel}>
-          <IconGallery width="18" height="18" aria-hidden="true" />
-          <span>{T.pendingLabel}</span>
+      {/if}
+
+      {#if twoKinds}
+        <!-- ── L'infographie ILLUSTRÉE : mêmes états, mêmes gestes, sous la
+             première. Toujours une image (pas de feuille à mettre en page). -->
+        <div class="igc-card">
+          {#if showIllustratedInvite}
+            <button
+              type="button"
+              class="igc-box igc-invite"
+              on:click={() => onRegenerate('illustrated')}
+              disabled={actionBusy}
+              aria-label={TI.createInvite}
+              title={TI.createInviteHint}
+            >
+              <IconPalette width="18" height="18" aria-hidden="true" />
+              <span class="igc-long">{TI.createInvite}</span>
+              <span class="igc-short">{TI.shortLabel}</span>
+            </button>
+          {:else if illus.status === 'ready'}
+            <button
+              type="button"
+              class="igc-thumb"
+              on:click={() => (lightboxKind = 'illustrated')}
+              aria-label={TI.openAria}
+              title={TI.openAria}
+            >
+              <img src={illusShown.dataUrl} alt={TI.thumbAlt} />
+              <span class="igc-thumb-label" aria-hidden="true">{TI.shortLabel}</span>
+            </button>
+            <div class="igc-meta igc-meta-ready">
+              <span class="igc-name">{TI.shortLabel}</span>
+              <ActionMenu label={TI.menuLabel} items={illustratedActions} />
+            </div>
+          {:else if illus.status === 'error'}
+            <div class="igc-box igc-error" role="status" title={TI.errorHint}>
+              <IconWarn width="18" height="18" aria-hidden="true" />
+              <span>{TI.errorLabel}</span>
+            </div>
+            <div class="igc-meta">
+              <span class="igc-name">{TI.shortLabel}</span>
+              <ActionMenu label={TI.menuLabel} items={illustratedErrorActions} />
+            </div>
+          {:else}
+            <div class="igc-box igc-pending" role="status" aria-label={TI.pendingLabel}>
+              <IconPalette width="18" height="18" aria-hidden="true" />
+              <span>{TI.pendingLabel}</span>
+            </div>
+          {/if}
         </div>
       {/if}
     </div>
   </div>
 {/if}
 
-{#if lightboxOpen && info.status === 'ready'}
+{#if lightboxKind && lb.view.status === 'ready'}
   <!-- Fermeture au clic sur le fond : Échap est déjà géré au niveau fenêtre. -->
   <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
   <div
     class="igc-lightbox"
     role="dialog"
     aria-modal="true"
-    aria-label={T.title}
+    aria-label={lb.texts.title}
     use:portal
     on:click={onBackdropClick}
   >
     <div class="igc-lb-inner">
-      {#if info.layout}
+      {#if lb.view.layout}
         <div class="igc-lb-sheet" class:igc-lb-zoom={lightboxZoom}>
           <div class="igc-lb-page">
             <InfographicSheet
-              layout={info.layout}
+              layout={lb.view.layout}
               brand={sheetBrand}
               companyLogo={$companyLogo.logo}
               {appLogo}
@@ -372,10 +512,10 @@
           </div>
         </div>
       {:else}
-        <img class="igc-lb-img" src={info.dataUrl} alt={T.thumbAlt} />
+        <img class="igc-lb-img" src={lb.view.dataUrl} alt={lb.texts.thumbAlt} />
       {/if}
       <div class="igc-lb-bar">
-        {#if info.layout}
+        {#if lb.view.layout}
           <button
             type="button"
             class="igc-lb-btn igc-lb-download"
@@ -402,27 +542,37 @@
         {:else}
           <a
             class="igc-lb-btn igc-lb-download"
-            href={info.dataUrl}
-            download={DOWNLOAD_NAME}
-            on:click={(e) => interceptAnchorDownload(e, info.dataUrl, DOWNLOAD_NAME)}
+            href={lb.view.dataUrl}
+            download={lb.filename}
+            on:click={(e) => interceptAnchorDownload(e, lb.view.dataUrl, lb.filename)}
           >
             <IconDownload width="15" height="15" aria-hidden="true" />
-            <span>{T.download}</span>
+            <span>{lb.texts.download}</span>
           </a>
         {/if}
         <!-- Régénérer / supprimer ici aussi : sur téléphone, la miniature réduite
              en pastille n'a plus sa rangée d'outils. -->
-        {#if $canGenerateInfographic}
-          <button type="button" class="igc-lb-btn" on:click={onRegenerate} disabled={actionBusy}>
+        {#if lb.canRegenerate}
+          <button
+            type="button"
+            class="igc-lb-btn"
+            on:click={() => onRegenerate(lightboxKind)}
+            disabled={actionBusy}
+          >
             <IconRefresh width="15" height="15" aria-hidden="true" />
             <span>{T.regenerateShort}</span>
           </button>
         {/if}
-        <button type="button" class="igc-lb-btn" on:click={onDelete} disabled={actionBusy}>
+        <button
+          type="button"
+          class="igc-lb-btn"
+          on:click={() => onDelete(lightboxKind)}
+          disabled={actionBusy}
+        >
           <IconTrash width="15" height="15" aria-hidden="true" />
           <span>{T.removeShort}</span>
         </button>
-        <button type="button" class="igc-lb-btn" on:click={() => (lightboxOpen = false)}>
+        <button type="button" class="igc-lb-btn" on:click={() => (lightboxKind = null)}>
           <IconClose width="15" height="15" aria-hidden="true" />
           <span>{T.close}</span>
         </button>
@@ -459,11 +609,20 @@
     position: absolute;
     top: 0;
     right: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Deux infographies : l'invite dit son type en toutes lettres ; sa version
+     courte ne sert qu'à la pastille du téléphone. */
+  .igc-short {
+    display: none;
   }
 
   .igc-thumb {
     display: block;
-    width: 86px;
+    width: 96px;
     aspect-ratio: 2 / 3;
     padding: 0;
     border: 1px solid var(--mb-border-card);
@@ -512,7 +671,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    width: 86px;
+    width: 96px;
     aspect-ratio: 2 / 3;
     box-sizing: border-box;
     padding: 8px;
@@ -585,46 +744,27 @@
     cursor: default;
   }
 
-  /* ── Rangée d'outils sous la miniature (télécharger / régénérer / supprimer) ── */
-  .igc-tools {
+  /* ── Sous la miniature : son nom, et le bouton de ses actions (ActionMenu) ── */
+  .igc-meta {
     display: flex;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 6px;
-  }
-
-  .igc-tool {
-    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 1px solid var(--mb-border-card);
-    border-radius: 7px;
-    background: #fff;
-    color: var(--ink-soft, #6b6b6b);
-    cursor: pointer;
-    box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.18);
-    transition:
-      color 0.12s ease,
-      border-color 0.12s ease,
-      background 0.12s ease;
+    justify-content: space-between;
+    gap: 2px;
+    width: 96px;
+    margin-top: 4px;
+    padding-left: 2px;
+    box-sizing: border-box;
   }
 
-  .igc-tool:hover:not(:disabled) {
-    color: var(--mb-orange);
-    border-color: var(--mb-orange);
-  }
-
-  .igc-tool-danger:hover:not(:disabled) {
-    color: var(--danger-text, #b3261e);
-    border-color: var(--danger-text, #b3261e);
-  }
-
-  .igc-tool:disabled {
-    opacity: 0.5;
-    cursor: default;
+  .igc-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: 'Lexend', sans-serif;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink-soft);
   }
 
   /* ── Visionneuse plein écran ── */
@@ -757,10 +897,54 @@
 
     .igc-slot {
       position: static;
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .igc-card {
       display: flex;
       align-items: center;
       gap: 6px;
       min-width: 0;
+    }
+
+    /* Deux pastilles côte à côte : le type suffit (« En gabarit »,
+       « Illustrée »), le libellé entier est dans l'étiquette accessible. */
+    .igc-slot-two .igc-long {
+      display: none;
+    }
+
+    .igc-slot-two .igc-short {
+      display: inline;
+    }
+
+    /* Deux INVITES : avec leur pictogramme, « En gabarit » et « Illustrée »
+       finissaient en points de suspension (184 px disponibles à 375 px). Un
+       « + » remplace le pictogramme et dit le geste. */
+    .igc-slot-two .igc-invite {
+      padding: 0 9px;
+    }
+
+    .igc-slot-two .igc-invite :global(svg) {
+      display: none;
+    }
+
+    .igc-slot-two .igc-invite .igc-short::before {
+      content: '+ ';
+    }
+
+    /* Deux MINIATURES ne tiennent pas avec leur nom dans la demi-largeur que
+       laisse le badge de template (mesuré à 375 px : 225 px pour 196) : elles
+       se réduisent à leur pastille ronde — le pictogramme du gabarit, l'image
+       dessinée — et gardent leur nom pour les lecteurs d'écran. */
+    .igc-slot-two .igc-thumb {
+      padding: 1px;
+    }
+
+    .igc-slot-two .igc-thumb-label {
+      display: none;
     }
 
     .igc-box {
@@ -824,11 +1008,16 @@
       white-space: nowrap;
     }
 
-    .igc-tools {
+    /* La pastille dit déjà le nom ; prête, ses gestes sont dans l'affichage
+       en grand. En échec, le menu reste, à côté de la pastille. */
+    .igc-meta {
+      width: auto;
       margin-top: 0;
+      padding-left: 0;
     }
 
-    .igc-tools-ready {
+    .igc-name,
+    .igc-meta-ready {
       display: none;
     }
   }

@@ -1,8 +1,8 @@
 <script>
   /**
    * Icônes de l'Aide IA — tracées ici plutôt que tirées d'un jeu d'icônes : une
-   * par domaine d'intervention, les mêmes sur la carte de démarrage, dans la
-   * pastille du dock et en tête de chaque carte. C'est cette constance qui fait
+   * par domaine d'intervention, les mêmes sur la carte de démarrage, dans les
+   * réglages du panneau et en tête de chaque carte. C'est cette constance qui fait
    * reconnaître le type d'une intervention avant d'en lire le titre.
    */
   const PATHS = {
@@ -22,6 +22,8 @@
     book: 'M5 5.5A1.5 1.5 0 0 1 6.5 4H19v13H6.5A1.5 1.5 0 0 0 5 18.5v-13zM5 18.5A1.5 1.5 0 0 0 6.5 20H19',
     check: 'M5 12.5l4.5 4.5L19 7.5',
     chevron: 'M6 9.5l6 6 6-6',
+    // Replier le panneau vers le bord droit de l'écran.
+    fold: 'M9 6l6 6-6 6',
     search: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM16 16l4 4',
     plus: 'M12 5v14M5 12h14',
     settings:

@@ -10,6 +10,11 @@
    * L'appel réseau est délégué à `tagMeeting` (optimiste, avec rétractation en
    * cas d'échec) ; ce composant ne fait que remonter l'échec à l'appelant, qui
    * décide du toast.
+   *
+   * Le tag posé se MODIFIE aussi d'ici (stores/tagQuickEdit.js) : une icône
+   * collée au bouton ouvre sa fiche en panneau latéral, le clic droit sur le
+   * bouton ouvre son menu (couleur, forme, raccourcis), et chaque ligne du
+   * sélecteur porte l'icône de la fiche de son tag.
    */
   import { tick } from 'svelte';
   import { tagsById, tagMeeting } from '../stores/tags.js';
@@ -17,6 +22,9 @@
   import TagChip from './TagChip.svelte';
   import TagPicker from './TagPicker.svelte';
   import IconTag from '~icons/solar/tag-linear';
+  import IconTuning from '~icons/solar/tuning-2-linear';
+  import { tagFiche, openTagFiche, openTagMenu } from '../stores/tagQuickEdit.js';
+  import { fill } from '../utils/i18nFormat.js';
 
   /** Conversation ciblée. Sans elle, le sélecteur est inerte (rien à ranger) —
    *  sauf si `onPick` prend le relai. */
@@ -74,16 +82,29 @@
     open = false;
     onManage?.();
   }
+
+  function fiche(id) {
+    open = false;
+    openTagFiche(id);
+  }
+
+  // La fiche de CE tag est ouverte : l'icône le montre (bouton « enfoncé »).
+  $: ficheOpen = !!current && $tagFiche?.tagId === current.id;
 </script>
 
 <svelte:window on:click={() => (open = false)} />
 
-<div class="ts" on:click|stopPropagation role="none">
+<div class="ts" class:ts-joined={!!current} on:click|stopPropagation role="none">
   <button
     class="ts-btn"
     class:ts-btn-empty={!current}
     bind:this={btnEl}
     on:click={toggle}
+    on:contextmenu={(e) => {
+      if (!current) return;
+      open = false;
+      openTagMenu(e, current.id, meetingId);
+    }}
     disabled={!meetingId && !onPick}
     aria-haspopup="menu"
     aria-expanded={open}
@@ -96,10 +117,28 @@
       <span>{t.tagNone}</span>
     {/if}
   </button>
+  {#if current}
+    <button
+      type="button"
+      class="ts-fiche"
+      class:ts-fiche-on={ficheOpen}
+      aria-pressed={ficheOpen}
+      title={fill($uiText.tagQuick.ficheOf, { tag: current.label })}
+      aria-label={fill($uiText.tagQuick.ficheOf, { tag: current.label })}
+      on:click={() => fiche(current.id)}
+    >
+      <IconTuning width="14" height="14" aria-hidden="true" />
+    </button>
+  {/if}
 
   {#if open}
     <div class="ts-menu" bind:this={menuEl} style="left: {menuX}px; top: {menuY}px">
-      <TagPicker selectedId={tagId} onPick={pick} onManage={onManage ? manage : null} />
+      <TagPicker
+        selectedId={tagId}
+        onPick={pick}
+        onManage={onManage ? manage : null}
+        onFiche={fiche}
+      />
     </div>
   {/if}
 </div>
@@ -137,6 +176,54 @@
   .ts-btn-empty {
     color: var(--ink-muted);
     border-style: dashed;
+  }
+  /* Tag posé : le bouton et l'icône de sa fiche forment UNE pastille en deux
+     parties — choisir le tag | ouvrir sa fiche. L'icône prend la hauteur du
+     bouton (flex, étirement), quel que soit le gabarit que lui donne l'hôte.
+     Sur un écran large seulement : voir la règle téléphone plus bas. */
+  @media (min-width: 769px) {
+    .ts-joined .ts-btn {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+  }
+  .ts-fiche {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+    background: var(--surface);
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .ts-fiche:hover {
+    background: var(--surface-tint);
+    color: var(--brand-text);
+  }
+  .ts-fiche-on {
+    background: var(--brand-secondary-soft-12);
+    color: var(--brand-text);
+  }
+  .ts-fiche:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+  }
+  /* Téléphone : les 40 px de l'icône réduisaient le nom du tag à « Pr… » à
+     côté de « Partager » et « Résumer » (mesuré à 375 px). La fiche y reste
+     à un geste de plus — l'icône de la ligne dans le sélecteur, toujours
+     visible au doigt — et la pastille de l'historique l'ouvre directement.
+     APRÈS la règle de base : à spécificité égale, l'ordre décide. */
+  @media (max-width: 768px) {
+    .ts-fiche {
+      display: none;
+    }
   }
   /* Le menu ne défile JAMAIS lui-même (sinon deux ascenseurs imbriqués et un
      pied « Gérer les tags… » sous le pli) : colonne flex bornée à la fenêtre,

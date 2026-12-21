@@ -175,3 +175,23 @@ describe('ActionDetectionSection', () => {
     expect(alert.textContent).toContain('quota dépassé');
   });
 });
+
+describe('ActionDetectionSection — l’essentiel d’abord', () => {
+  it('le rythme et le banc d’essai sont repliés sous « Réglages avancés », mais montés', async () => {
+    fetchDetectionSettings.mockResolvedValue({ ok: true, data: { settings: settings() } });
+    render(ActionDetectionSection);
+    await screen.findByLabelText(t.triggerWordsLabel);
+
+    const fold = screen.getByText(uiTextData.fr.config.advancedTitle).closest('details');
+    expect(fold.open).toBe(false);
+    expect(fold.textContent).toContain(t.advancedDetail);
+    // Dans le repli : le rythme, le banc d'essai.
+    for (const title of [t.paceTitle, t.testTitle]) {
+      expect(fold.contains(screen.getByRole('heading', { name: title, hidden: true }))).toBe(true);
+    }
+    // Hors du repli : ce qu'on vient régler.
+    for (const title of [t.stateTitle, t.whatTitle]) {
+      expect(fold.contains(screen.getByRole('heading', { name: title }))).toBe(false);
+    }
+  });
+});

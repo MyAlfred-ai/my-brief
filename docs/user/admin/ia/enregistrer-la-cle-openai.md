@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-**Administration → Modèles IA → Clés API**, carte **Fournisseurs d'IA** : cliquez la pastille
+**Administration → Fournisseurs et coûts → Clés API**, carte **Fournisseurs d'IA** : cliquez la pastille
 **OpenAI** — elle est déjà ouverte quand aucune clé n'est configurée.
 
 ## Avant de commencer

@@ -128,6 +128,24 @@ export const CAPTURE_REFRESH_MIN_MS = 15000;
 // relancer l'audio) : l'utilisateur est prévenu, et son prochain toucher relance.
 export const CAPTURE_BLOCKED_NOTICE_MS = 10000;
 
+// Réunion interrompue retrouvée au lancement (utils/interruptedResume.js) :
+// décompte avant la reprise d'office…
+export const INTERRUPTED_AUTO_RESUME_S = 5;
+// …si la coupure date de moins que ceci. Au-delà, la réunion est sans doute
+// finie : la fenêtre attend un choix, comme avant.
+export const INTERRUPTED_AUTO_RESUME_MAX_AGE_MS = 30 * 60 * 1000;
+
+// « Pause » du système (lib/recording/systemPause.js) : elle est tenue pour
+// SUBIE (un appel) si la page passe en arrière-plan ou si le micro tombe dans
+// ce délai — un bouton de casque, lui, ne fait ni l'un ni l'autre.
+export const SYSTEM_PAUSE_DISRUPTION_WINDOW_MS = 60000;
+// Une pause subie reprend quand la page est revenue au premier plan depuis
+// ceci et que le micro rend du son…
+export const SYSTEM_PAUSE_SETTLE_MS = 1500;
+// …ou, micro encore bloqué (iOS attend un toucher), au bout de ceci : le garde
+// de capture prend le relais et demande de toucher l'écran.
+export const SYSTEM_PAUSE_FORCE_MS = 10000;
+
 // Mise en page — largeurs de fenêtre, en px CSS. Les media queries ne lisent pas
 // le JavaScript : style.css et Sidebar.svelte répètent ces valeurs en dur.
 // Téléphone : une seule colonne, la barre latérale est un tiroir masqué.

@@ -29,6 +29,7 @@ import { fail } from '../../lib/errors.js';
 import { createRateLimiter } from '../../lib/auth/rateLimit.js';
 import { jsonOnlyBody, readMultipartDocument } from '../../lib/actions/document.js';
 import { executeEmail, executeStore } from '../../lib/actions/execute.js';
+import { emailDelivery, recordDelivery, storageDelivery } from '../../lib/actions/delivery.js';
 
 export default function actionsExecuteRoutes(app) {
   /**
@@ -80,7 +81,22 @@ export default function actionsExecuteRoutes(app) {
     // du compte, y compris quand la liste du tag l'avait envoyé à trois clients
     // — et ne le disait plus du tout quand il fallait le savoir. Ce sont les
     // destinataires de ses propres réglages : rien qu'il ne connaisse déjà.
-    return { ok: true, via: result.via, degraded: result.degraded, to: result.recipients.to };
+    // `delivery` : le témoin posé sur la réunion, pour allumer la ligne de
+    // l'historique sans recharger la liste (lib/actions/delivery.js).
+    const delivery = await recordDelivery(app, {
+      user,
+      document,
+      channel: 'email',
+      entry: emailDelivery(result),
+      log: req.log,
+    });
+    return {
+      ok: true,
+      via: result.via,
+      degraded: result.degraded,
+      to: result.recipients.to,
+      ...(delivery ? { delivery } : {}),
+    };
   });
 
   /**
@@ -113,12 +129,20 @@ export default function actionsExecuteRoutes(app) {
     // confonde jamais « déposé » et « à confirmer » — et surtout jamais 401/403,
     // que l'intercepteur traiterait comme une perte de session.
     if (result.error) return fail(reply, result.status, result.error, result.extra);
+    const delivery = await recordDelivery(app, {
+      user,
+      document: parsed.document,
+      channel: 'storage',
+      entry: storageDelivery(result),
+      log: req.log,
+    });
     return {
       ok: true,
       provider: result.provider,
       folder: result.folderPath,
       driveName: result.driveName,
       tag: result.tag,
+      ...(delivery ? { delivery } : {}),
     };
   });
 }

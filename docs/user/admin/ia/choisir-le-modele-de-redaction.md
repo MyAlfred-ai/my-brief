@@ -5,13 +5,14 @@ sidebar:
   order: 2
 ---
 
-**Administration → Modèles IA → Modèles**, tuile **Comptes rendus** : un clic déplie le **Modèle
-de rédaction du compte rendu**. La tuile dit le modèle en service, son fournisseur et ce que coûte un
-résumé.
+**Administration → Après la réunion → Comptes rendus** : la page montre d'emblée le **Modèle de
+rédaction du compte rendu**, sans rien à déplier. Dessous, la partie **Templates** — voir
+[Les templates](../templates/index.md).
 
 ## Les modèles proposés
 
-Une ligne par modèle, du moins cher au plus cher : son nom, son fournisseur, son prix. Les boutons
+Une ligne par modèle, du moins cher au plus cher : le logo de son fournisseur, en tête, puis son nom,
+son fournisseur, son prix. Les boutons
 au-dessus de la liste — **Tous**, **OpenAI**, **Mistral** — filtrent par fournisseur ; un cadenas marque
 celui dont la clé manque. Le survol d'une ligne montre l'identifiant technique du modèle, et le modèle
 choisi est décrit sous la liste. On n'en choisit qu'un.
@@ -47,12 +48,13 @@ le filtre, mène à la page **Clés API**, ouverte sur Mistral, son champ ouvert
 
 1. Pour un modèle Mistral sans clé enregistrée, commencez par la clé : page **Clés API**, pastille
    **Mistral**, **Ajouter une clé**, collez-la, puis **Enregistrer**. Revenez ensuite sur la page
-   **Modèles**.
+   **Comptes rendus**.
 2. Choisissez le modèle dans la liste. Avant d'enregistrer, un encadré dit l'écart de prix par compte
    rendu avec le modèle en service : en vert s'il fait économiser, en ambre s'il coûte plus.
 3. Cliquez **Tester l'accès au modèle** : « Modèle accessible ». Le test vérifie que votre organisation a
    accès au modèle ; il ne juge pas la qualité, et ne coûte qu'une fraction de centime.
-4. Cliquez **Enregistrer**, en bas de la page.
+4. Cliquez **Enregistrer**, en bas de la page. Ce bouton n'enregistre que le modèle : les templates,
+   dessous, s'enregistrent chacun à part.
 
 ## Résultat
 
@@ -63,7 +65,7 @@ propre modèle, chez OpenAI.
 ## Ce qu'il faut savoir
 
 - **La clé et le modèle s'enregistrent en deux temps**, chacun sur sa page : la clé sur **Clés API**,
-  puis le modèle sur **Modèles**. Une clé collée mais pas enregistrée est perdue en changeant de page.
+  puis le modèle sur **Comptes rendus**. Une clé collée mais pas enregistrée est perdue en changeant de page.
 - **La clé Mistral ne se retire pas** tant qu'un modèle Mistral rédige les comptes rendus ou transcrit :
   choisissez d'abord un modèle d'un autre fournisseur.
 - **Un modèle imposé par la configuration du serveur**, hors de la liste, y figure quand même, coché et
@@ -77,7 +79,7 @@ propre modèle, chez OpenAI.
 | Ce qui arrive | Quoi faire |
 |---|---|
 | « OpenAI a refusé ce modèle de rédaction — votre organisation n'y a probablement pas accès. » | Choisissez un autre modèle, ou demandez l'accès chez OpenAI. |
-| « Ce modèle a besoin d'une clé Mistral. », et **Clé requise** sur la tuile | **Ajouter la clé Mistral** ouvre la page **Clés API** sur Mistral : collez la clé, puis **Enregistrer**. |
+| « Ce modèle a besoin d'une clé Mistral. », sous la liste | **Ajouter la clé Mistral** ouvre la page **Clés API** sur Mistral : collez la clé, puis **Enregistrer**. |
 | « Mistral a refusé cette clé. » | Recollez la clé depuis votre console Mistral. |
 | « Mistral a refusé ce modèle — votre compte n'y a probablement pas accès. » | Choisissez un autre modèle Mistral, ou vérifiez votre abonnement Mistral. |
-| Une pastille rouge, sur **Clés API**, dit « Mistral est choisi pour les comptes rendus, mais sa clé n'est pas enregistrée » | Ajoutez la clé Mistral sur cette page, ou revenez à un modèle OpenAI sur **Modèles**. |
+| Une pastille rouge, sur **Clés API**, dit « Mistral est choisi pour les comptes rendus, mais sa clé n'est pas enregistrée » | Ajoutez la clé Mistral sur cette page, ou revenez à un modèle OpenAI sur **Comptes rendus**. |

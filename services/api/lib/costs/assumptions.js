@@ -89,4 +89,11 @@ export const ASSUMPTIONS = Object.freeze({
    * appel de l'infographie.
    */
   infographicWriterOutputTokens: 2500,
+  /**
+   * Consigne d'une infographie ILLUSTRÉE (lib/infographicIllustrated.js) : un
+   * compte rendu d'une à deux pages, ses notes et ses contextes. Ordre de
+   * grandeur, non mesuré — et sans enjeu : le texte envoyé pèse moins d'un
+   * centième du prix de l'image dessinée.
+   */
+  illustratedPromptChars: 6000,
 });

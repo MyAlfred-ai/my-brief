@@ -96,3 +96,29 @@ describe('revealSetting', () => {
     expect(current).not.toBeNull();
   });
 });
+
+describe('revealSetting — réglage sous « Réglages avancés »', () => {
+  it('ouvre le repli fermé qui le contient, puis l’allume', async () => {
+    mount(`
+      <section class="sc"><h4>Sensibilité</h4></section>
+      <details><summary>Réglages avancés</summary>
+        <section class="sc"><h4>Rythme</h4></section>
+      </details>`);
+    const fold = document.querySelector('details');
+    expect(fold.open).toBe(false);
+    const card = await revealSetting('Rythme');
+    expect(fold.open).toBe(true);
+    expect(card.querySelector('h4').textContent).toBe('Rythme');
+    expect(card.classList.contains('settings-flash')).toBe(true);
+  });
+
+  it('un réglage hors du repli ne l’ouvre pas', async () => {
+    mount(`
+      <section class="sc"><h4>Sensibilité</h4></section>
+      <details><summary>Réglages avancés</summary>
+        <section class="sc"><h4>Rythme</h4></section>
+      </details>`);
+    await revealSetting('Sensibilité');
+    expect(document.querySelector('details').open).toBe(false);
+  });
+});

@@ -10,8 +10,8 @@ variables que myBrief remplace à chaque envoi.
 
 ## Étapes
 
-1. Ouvrez **Réglages → Après la réunion → Envoi d'email** pour l'**Objet du mail**, ou l'onglet **Entreposer** :
-   la carte **Nom des fichiers** est la même sur les deux onglets.
+1. Ouvrez **Réglages → Envoi d'email** pour l'**Objet du mail**, ou **Réglages → Entreposer**. La carte
+   **Nom des fichiers** est la même sur les deux écrans : dépliez **Réglages avancés**, en bas de page.
 2. Tapez le texte ; cliquez une variable pour l'insérer à l'endroit du curseur.
 3. Vérifiez l'**Aperçu**, calculé avec des valeurs d'exemple.
 4. Cliquez **Enregistrer**.

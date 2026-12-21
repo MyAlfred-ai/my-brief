@@ -11,6 +11,7 @@ import adminStatsRoutes from './stats.js';
 import adminMyBrainRoutes from './myBrain.js';
 import adminAiHelpRoutes from './aiHelp.js';
 import adminConfigChecksRoutes from './configChecks.js';
+import adminMcpRoutes from './mcp.js';
 
 export default function adminRoutes(app) {
   app.register(
@@ -23,6 +24,7 @@ export default function adminRoutes(app) {
       adminMyBrainRoutes(admin);
       adminAiHelpRoutes(admin);
       adminConfigChecksRoutes(admin);
+      adminMcpRoutes(admin);
     },
     { prefix: '/admin' },
   );

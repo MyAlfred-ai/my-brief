@@ -12,7 +12,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { uiTextData } from '../config/uiText.js';
 
 const DocumentBar = (await import('./DocumentBar.svelte')).default;
 const { tags } = await import('../stores/tags.js');
@@ -154,24 +153,58 @@ describe('DocumentBar — « Résumer » / « Nouveau résumé »', () => {
   });
 });
 
-describe('DocumentBar — tag et « Partager »', () => {
-  it('tag, « Partager », puis le bouton de résumé : le geste plein ferme la barre', () => {
-    const { container } = renderBar();
-    const names = [...container.querySelectorAll('.db-actions button, .db-cta')].map(
-      (b) => b.getAttribute('aria-label') || b.textContent.trim(),
-    );
-    expect(names).toEqual(['Tag de la réunion', 'Partager', 'Nouveau résumé']);
+describe('DocumentBar — des documents, rien d’autre', () => {
+  it('l’Aide IA n’y a plus d’onglet, même quand elle est intervenue : elle a son bouton dans l’en-tête', () => {
+    renderBar({
+      meeting: {
+        meetingId: 'm-1',
+        aiHelp: { items: [{ id: 'a'.repeat(32), kind: 'idea', title: 'Une piste' }] },
+      },
+    });
+    expect(screen.getAllByRole('tab').map((t) => t.textContent.trim())).toEqual([
+      'Transcription',
+      'Résumé 1',
+      'Résumé 2',
+    ]);
   });
+});
 
-  it('sans réunion en base : pas de tag à poser', () => {
-    renderBar({ meetingId: null });
-    expect(screen.queryByRole('button', { name: 'Tag de la réunion' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Partager' })).toBeTruthy();
-  });
+describe('DocumentBar — à côté de la zone de droite', () => {
+  /** Un ResizeObserver qu'on déclenche à la main : jsdom ne mesure rien. */
+  function withWidths(run) {
+    const observers = [];
+    const Real = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(callback) {
+        this.callback = callback;
+        observers.push(this);
+      }
+      observe(node) {
+        this.node = node;
+      }
+      disconnect() {}
+    };
+    const resize = async (width) => {
+      for (const observer of observers) {
+        Object.defineProperty(observer.node, 'offsetWidth', { configurable: true, value: width });
+        observer.callback();
+      }
+      await Promise.resolve();
+    };
+    return run(resize).finally(() => {
+      globalThis.ResizeObserver = Real;
+    });
+  }
 
-  it('chaque libellé existe en français et en anglais', () => {
-    const keys = Object.keys(uiTextData.fr.documentBar);
-    expect(Object.keys(uiTextData.en.documentBar)).toEqual(keys);
-    for (const key of keys) expect(uiTextData.en.documentBar[key]).toBeTruthy();
-  });
+  it('document rétréci par un panneau ouvert : le sélecteur prend sa ligne, les boutons la suivante', () =>
+    withWidths(async (resize) => {
+      const { container } = renderBar();
+      const bar = container.querySelector('.db');
+      await resize(960);
+      expect(bar.classList.contains('db-stack')).toBe(false);
+      await resize(556);
+      expect(bar.classList.contains('db-stack')).toBe(true);
+      await resize(960);
+      expect(bar.classList.contains('db-stack')).toBe(false);
+    }));
 });

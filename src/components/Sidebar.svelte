@@ -2,21 +2,11 @@
   import { tick } from 'svelte';
   import { uiText, currentLanguageStore } from '../store.js';
   import { auth } from '../stores/auth.js';
-  import {
-    historyItems,
-    selectedMeetingId,
-    isLoadingHistory,
-    renameMeeting,
-    meetingIdOf,
-  } from '../stores/history.js';
-  import { tags, tagsById, tagMeeting } from '../stores/tags.js';
-  import { activePanel, panelNav, selectPanelSection } from '../stores/panels.js';
-  import TagChip from './TagChip.svelte';
+  import { activePanel, panelNav, selectPanelSection, soloPage } from '../stores/panels.js';
   import CreditAvatar from './ui/CreditAvatar.svelte';
   import AccountActions from './AccountActions.svelte';
+  import SidebarMeetings from './SidebarMeetings.svelte';
   import WhatsNewBadge from './WhatsNewBadge.svelte';
-  import TagPicker from './TagPicker.svelte';
-  import { searchTags } from '../utils/tagSearch.js';
   import ConfigAlertDot from './ui/ConfigAlertDot.svelte';
   import { configChecks, refreshConfigChecks } from '../stores/configChecks.js';
   import { quota, quotaNow } from '../stores/quota.js';
@@ -26,34 +16,30 @@
   import {
     isRecordingStore as isRecording,
     isPausedStore as isPaused,
-    liveMeetingIdStore,
   } from '../stores/recording.js';
   import logoUrl from '../logo.webp';
-  import { groupHistory } from '../utils/historyGroups.js';
   // Apparence réglée dans l'administration : logo et phrase d'accueil
   // personnalisés — les valeurs intégrées restent le repli.
   import { branding, brandingTagline } from '../stores/branding.js';
   import IconSidebarToggle from '~icons/solar/sidebar-minimalistic-linear';
   import IconSearch from '~icons/solar/magnifer-linear';
-  import IconChevron from '~icons/solar/alt-arrow-right-linear';
   import IconChevronLeft from '~icons/solar/alt-arrow-left-linear';
   import IconChevronDown from '~icons/solar/alt-arrow-down-linear';
-  import IconPen from '~icons/solar/pen-linear';
-  import IconTrash from '~icons/solar/trash-bin-trash-linear';
-  import IconTag from '~icons/solar/tag-linear';
   import IconHome from '~icons/solar/home-2-linear';
+  import IconMeetings from '~icons/solar/history-linear';
+  // Mêmes icônes que les pages des réglages (SettingsPanel) qu'elles ouvrent.
+  import IconTag from '~icons/solar/tag-linear';
+  import IconTemplates from '~icons/solar/clipboard-list-linear';
   import IconExternal from '~icons/solar/square-arrow-right-up-linear';
-  import SparkleIcon from './icons/SparkleIcon.svelte';
   import { isDrawerWidth } from '../stores/sidebar.js';
   import SettingsSearchField from './settings/SettingsSearchField.svelte';
   import SettingsSearchResults from './settings/SettingsSearchResults.svelte';
   import { settingsQuery } from '../stores/settingsSearch.js';
-  import { generatingMeetingIds } from '../stores/summaryGeneration.js';
   import { fill } from '../utils/i18nFormat.js';
   export let onNewMeeting = () => {};
-  export let onSelectHistory = () => {};
-  export let onDeleteHistory = () => {};
   export let onGoToLive = () => {};
+  /** Une ligne de « Mes réunions » : App ouvre la réunion (ou revient au direct). */
+  export let onOpenMeeting = (_meetingId) => {};
   export let screen = 'welcome';
   export let isOpen = true;
   export let onToggle = () => {};
@@ -107,19 +93,25 @@
   $: capsuleTitle = $quotaNow.limited
     ? [
         `${capsuleLine}.`,
-        $quota.group
-          ? fill(quotaTexts.groupHint, {
-              group: $quota.group.name,
-              limit: formatMinutes($quota.limitMinutes, quotaTexts),
-            })
-          : '',
-        fill(quotaTexts.renewal, { month: quotaMonths.renewal }),
+        $quota.demo
+          ? fill(quotaTexts.demoHint, { limit: formatMinutes($quota.limitMinutes, quotaTexts) })
+          : $quota.group
+            ? fill(quotaTexts.groupHint, {
+                group: $quota.group.name,
+                limit: formatMinutes($quota.limitMinutes, quotaTexts),
+              })
+            : '',
+        $quota.demo ? '' : fill(quotaTexts.renewal, { month: quotaMonths.renewal }),
       ]
         .filter(Boolean)
         .join(' ')
-    : $uiText.sidebar.profile;
-
-  let search = '';
+    : $uiText.account.openUsage;
+  // La carte mène au détail, « Usage & crédits ». Son nom dit qui, ce qui
+  // reste et où elle mène : colonne repliée, le texte visible disparaît.
+  $: capsuleName = [userName ?? $uiText.account.guest, $quotaNow.limited && capsuleLine]
+    .concat($uiText.account.openUsage)
+    .filter(Boolean)
+    .join('. ');
 
   // Resize state
   const SIDEBAR_WIDTH_KEY = 'mybrief_sidebar_width';
@@ -161,104 +153,6 @@
     } catch {}
   }
 
-  // Context menu state — la cible est un meetingId, pas une position : la liste
-  // affichée ici est FILTRÉE, ses index ne veulent rien dire ailleurs.
-  let menuOpen = false;
-  let menuX = 0;
-  let menuY = 0;
-  let menuId = null;
-  // Le sélecteur de tag remplace le contenu du menu au lieu d'ouvrir un
-  // sous-menu flottant : pas de second positionnement à tenir près des bords.
-  let menuTagView = false;
-
-  // Inline rename state
-  let renamingId = null;
-  let renameValue = '';
-  let renameInput;
-
-  function openMenu(event, id) {
-    event.preventDefault();
-    menuId = id;
-    menuTagView = false;
-    // Clamp position to viewport — le sélecteur de tag est plus haut que les
-    // trois entrées de base, la réserve tient compte du plus grand des deux.
-    const menuW = 190,
-      menuH = 150;
-    // Activation clavier du bouton ⋯ : pas de coordonnées → ancrer sur le bouton.
-    let x = event.clientX,
-      y = event.clientY;
-    if (!x && !y && event.currentTarget?.getBoundingClientRect) {
-      const r = event.currentTarget.getBoundingClientRect();
-      x = r.left;
-      y = r.bottom;
-    }
-    menuX = Math.max(8, Math.min(x, window.innerWidth - menuW - 8));
-    menuY = Math.max(8, Math.min(y, window.innerHeight - menuH - 8));
-    menuOpen = true;
-  }
-
-  function closeMenu() {
-    menuOpen = false;
-    menuId = null;
-    menuTagView = false;
-  }
-
-  /** Range depuis le menu contextuel. L'échec est silencieux ici : `tagMeeting`
-   *  a déjà rétracté la pastille, et l'utilisateur voit le tag ne pas tenir. */
-  async function pickTagFromMenu(tagId) {
-    const id = menuId;
-    closeMenu();
-    if (id) await tagMeeting(id, tagId);
-  }
-
-  function manageTagsFromMenu() {
-    closeMenu();
-    onMenuAction('tags');
-  }
-
-  async function startRename() {
-    const id = menuId;
-    const item = id && filteredHistory.find((m) => meetingIdOf(m) === id);
-    if (!item) return closeMenu();
-    renamingId = id;
-    renameValue = item.title || item.name || '';
-    closeMenu();
-    await tick();
-    renameInput?.focus();
-    renameInput?.select();
-  }
-
-  function commitRename() {
-    if (!renamingId) return;
-    const trimmed = renameValue.trim();
-    if (trimmed) {
-      renameMeeting(renamingId, trimmed);
-    }
-    renamingId = null;
-    renameValue = '';
-  }
-
-  function cancelRename() {
-    renamingId = null;
-    renameValue = '';
-  }
-
-  function handleRenameKey(e) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      commitRename();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      cancelRename();
-    }
-  }
-
-  function deleteFromMenu() {
-    const id = menuId;
-    closeMenu();
-    if (id) onDeleteHistory(id);
-  }
-
   /**
    * Geste de la colonne (boutons de la carte du compte, « Se déconnecter ») :
    * c'est App qui aiguille. Plus de popover derrière le nom : l'identité, la
@@ -277,7 +171,8 @@
   // de savoir où l'on est. Le panneau enregistre sa liste dans
   // stores/panels.js ; la garde sur `owner` couvre la transition config ⇄
   // admin, où l'ancien panneau n'est pas encore démonté.
-  $: settingsNav = $activePanel && $panelNav.owner === $activePanel ? $panelNav : null;
+  $: settingsNav =
+    $activePanel && $panelNav.owner === $activePanel && !$soloPage ? $panelNav : null;
   // Les entrées LIEN (« Aide ») et GESTE (« Se déconnecter ») sortent de la
   // liste d'onglets : ni l'un ni l'autre n'est un onglet, et un lecteur
   // d'écran en compterait de trop. Leur intertitre suit la même règle, en
@@ -297,6 +192,10 @@
   // (Administration, `collapsible`) — son icône sur la rubrique, ses pages en
   // retrait dessous, comme dans MIA.
   $: navCollapsible = !!settingsNav?.collapsible;
+  // Rubriques FIXES (`fixed`) : même dessin — l'icône sur la rubrique, ses pages
+  // sous un trait — mais rien ne se replie. Replier une rubrique cache des
+  // pages ; l'Administration les montre toutes, comme « Réglages ».
+  $: navFixed = navCollapsible && !!settingsNav?.fixed;
   $: navGroups = navSections.reduce((groups, item) => {
     const key = item.groupId || item.group || '';
     const last = groups[groups.length - 1];
@@ -343,7 +242,7 @@
   // sous le doigt.
   let unfoldedFor = '';
   $: if (!navCollapsible) unfoldedFor = '';
-  $: if (navCollapsible && settingsNav.active !== unfoldedFor) {
+  $: if (navCollapsible && !navFixed && settingsNav.active !== unfoldedFor) {
     unfoldedFor = settingsNav.active;
     const rubric = navGroups.find((group) => group.items.some((item) => item.id === unfoldedFor));
     if (rubric && foldedRubrics.has(rubric.key)) {
@@ -407,115 +306,51 @@
     onMenuAction('welcome');
   }
 
-  // ── Filtre par tag ────────────────────────────────────────────────────────
-  // '' = tous · UNTAGGED = sans tag · sinon un tagId. Persisté : c'est une
-  // façon de travailler ("je suis sur le client X"), pas un geste ponctuel.
-  const TAG_FILTER_KEY = 'mybrief_tag_filter';
-  const UNTAGGED = '__untagged__';
-
-  let tagFilter = (() => {
+  // ── Navigation (hors réglages) ───────────────────────────────────────────
+  // « Accueil », puis la liste « Mes réunions » (SidebarMeetings) : un clic
+  // ouvre la réunion à droite, la liste reste. Elle se replie pendant un
+  // enregistrement — c'est ce qui en faisait « le fouillis » quand elle
+  // s'affichait partout. Rail replié : son icône déplie la colonne sur la
+  // recherche.
+  $: homeActive = screen === 'welcome' && !$activePanel;
+  let meetingsList;
+  let wantMeetingsSearch = false;
+  $: if (wantMeetingsSearch && meetingsList && isOpen) {
+    wantMeetingsSearch = false;
+    tick().then(() => meetingsList?.focusSearch());
+  }
+  function openMeetingsSearch() {
+    if (!isOpen) onToggle();
+    wantMeetingsSearch = true;
+  }
+  // « Ma bibliothèque » : « Mes tags » et « Mes templates » à un clic, sans
+  // passer par « Réglages » — deux tuiles nommées sous « Accueil », que l'on
+  // réduit en deux carrés au bout de sa ligne quand on veut toute la hauteur
+  // pour la liste (le patron des « Espaces » du volet de MIA). Les carrés
+  // seuls, d'abord livrés, ne disaient pas ce qu'ils ouvraient. Ce sont des
+  // pages des réglages, ouvertes SEULES (stores/panels.js `soloPage`) : la
+  // colonne reste, la tuile de la page ouverte s'allume.
+  $: libraryLinks = [
+    { id: 'tags', label: $uiText.buttons.myTags, icon: IconTag },
+    { id: 'templates', label: $uiText.buttons.myTemplates, icon: IconTemplates },
+  ];
+  // Réduite ou non : un choix d'habitude, gardé sur l'appareil comme la
+  // largeur de la colonne.
+  const LIBRARY_KEY = 'mybrief_sidebar_library';
+  let libraryFolded = false;
+  try {
+    libraryFolded = localStorage.getItem(LIBRARY_KEY) === 'folded';
+  } catch {}
+  let libraryFoldButton;
+  let libraryUnfoldButton;
+  async function toggleLibrary() {
+    libraryFolded = !libraryFolded;
     try {
-      return localStorage.getItem(TAG_FILTER_KEY) || '';
-    } catch {
-      return '';
-    }
-  })();
-
-  $: {
-    try {
-      if (tagFilter) localStorage.setItem(TAG_FILTER_KEY, tagFilter);
-      else localStorage.removeItem(TAG_FILTER_KEY);
+      localStorage.setItem(LIBRARY_KEY, libraryFolded ? 'folded' : 'open');
     } catch {}
-  }
-
-  /**
-   * Un tagId qui n'est plus au catalogue (tag supprimé depuis un autre onglet,
-   * filtre resté en localStorage) est traité comme « tous » : sinon la liste
-   * resterait vide sans que rien à l'écran n'explique pourquoi.
-   */
-  function filterHistory(items, query, tag, byId) {
-    const needle = query.trim().toLowerCase();
-    const active = tag === UNTAGGED || byId.has(tag) ? tag : '';
-    return items.filter((m) => {
-      if (needle && !(m.title || m.name || '').toLowerCase().includes(needle)) return false;
-      if (active === UNTAGGED) return !m.tagId;
-      if (active) return m.tagId === active;
-      return true;
-    });
-  }
-
-  $: filteredHistory = filterHistory($historyItems, search, tagFilter, $tagsById);
-  $: activeTagFilter = tagFilter === UNTAGGED || $tagsById.has(tagFilter) ? tagFilter : '';
-  $: activeTag = $tagsById.get(activeTagFilter) || null;
-
-  /**
-   * Le filtre se choisit dans un MENU, pas dans une rangée de puces : au-delà
-   * de trois tags, la rangée débordait de la colonne et se faisait couper en
-   * plein milieu d'une puce. Le bouton porte la sélection en cours — un filtre
-   * actif reste donc visible même sur l'écran le plus étroit.
-   */
-  let tagMenuOpen = false;
-  /**
-   * Recherche du menu de filtre, dès sept tags — le seuil de « Mes tags » :
-   * en dessous, le menu se lit d'un coup d'œil. Même règle que le sélecteur
-   * (utils/tagSearch.js) : un nom, ou ce que cite le contexte d'un tag.
-   */
-  const TAG_FILTER_SEARCH_FROM = 7;
-  let tagFilterQuery = '';
-  $: if (!tagMenuOpen) tagFilterQuery = '';
-  $: filterTags = tagFilterQuery.trim()
-    ? searchTags($tags, tagFilterQuery).map((r) => r.tag)
-    : $tags;
-
-  /** Recliquer la valeur déjà active revient à « Tous » — même geste qu'avant. */
-  function pickTagFilter(value) {
-    tagFilter = value && tagFilter === value ? '' : value;
-    tagMenuOpen = false;
-  }
-
-  /**
-   * Liste sous recherche mais SANS filtre de tag : c'est la base des compteurs
-   * du menu et du bandeau — chaque entrée annonce ce qu'elle laisserait à
-   * l'écran, recherche comprise.
-   */
-  $: searchScoped = filterHistory($historyItems, search, '', $tagsById);
-  $: untaggedCount = searchScoped.filter((m) => !m.tagId).length;
-  $: tagCounts = searchScoped.reduce((acc, m) => {
-    if (m.tagId) acc.set(m.tagId, (acc.get(m.tagId) || 0) + 1);
-    return acc;
-  }, new Map());
-
-  /**
-   * Combien de réunions le TAG seul retire — la recherche est exclue du compte :
-   * elle est visible dans son champ, contrairement au filtre.
-   *
-   * Le filtre par tag est persisté : rouvert des jours plus tard (app native,
-   * PWA — leurs localStorage sont distincts), il tronque la liste sans geste
-   * récent qui l'explique. Une réunion neuve naissant sans tag, elle
-   * n'apparaît jamais — « je ne récupère pas mes dernières réunions ». Le
-   * bandeau annonce ce que le filtre masque et porte la sortie en un clic.
-   */
-  $: hiddenByTag = activeTagFilter ? searchScoped.length - filteredHistory.length : 0;
-
-  // Groupes par ancienneté, dans la langue du lecteur (utils/historyGroups.js) :
-  // le `weekLabel` de /history est rédigé en français.
-  $: weekGroups = groupHistory(filteredHistory, $currentLanguageStore, $uiText.sidebar);
-
-  /**
-   * Réunion dont l'enregistrement tourne — sa ligne s'affiche en italique.
-   *
-   * L'identifiant seul ne suffit pas : il reste posé le temps que l'arrêt se
-   * termine côté réseau. C'est la conjonction avec l'état d'enregistrement qui
-   * fait foi, sinon une ligne resterait en italique après la fin de la réunion.
-   */
-  $: liveId = $isRecording || $isPaused ? $liveMeetingIdStore : null;
-
-  // Indexé sur la CLÉ du groupe, pas son libellé : un groupe replié le reste
-  // au changement de langue.
-  let openWeeks = {};
-  function toggleWeek(key) {
-    const current = openWeeks[key] !== false; // open by default
-    openWeeks = { ...openWeeks, [key]: !current };
+    // Le bouton cliqué vient de disparaître : le focus passe à son pendant.
+    await tick();
+    (libraryFolded ? libraryUnfoldButton : libraryFoldButton)?.focus();
   }
 </script>
 
@@ -579,16 +414,6 @@
         shortcut={searchShortcut}
         onPicked={afterSettingPick}
       />
-    {:else}
-      <div class="sb-search">
-        <IconSearch width="14" height="14" class="sb-search-icon" />
-        <input
-          bind:value={search}
-          placeholder={$uiText.sidebar.searchPlaceholder}
-          class="sb-search-input"
-          aria-label={$uiText.ariaLabels.searchMeeting}
-        />
-      </div>
     {/if}
   </div>
 
@@ -661,8 +486,15 @@
             <!-- Une entrée SANS rubrique (le tableau de bord de l'administration)
                reste une entrée simple, avec son icône, au-dessus des rubriques. -->
             {@const rubric = navCollapsible && !!group.key}
-            {@const folded = rubric && foldedRubrics.has(group.key)}
-            {#if rubric}
+            {@const folded = rubric && !navFixed && foldedRubrics.has(group.key)}
+            {#if rubric && navFixed}
+              <div class="sb-nav-rubric sb-nav-rubric-fixed">
+                <span class="sb-nav-icon" aria-hidden="true">
+                  <svelte:component this={group.icon} width="16" height="16" />
+                </span>
+                <span class="sb-nav-label">{group.label}</span>
+              </div>
+            {:else if rubric}
               <button
                 class="sb-nav-rubric"
                 aria-expanded={!folded}
@@ -697,6 +529,7 @@
               class="sb-nav-sub"
               class:sb-nav-sub-rubric={rubric}
               class:sb-nav-sub-folded={folded}
+              class:sb-nav-sub-fixed={rubric && navFixed}
               role={rubric ? 'group' : 'none'}
               aria-label={rubric ? group.label : undefined}
             >
@@ -789,233 +622,135 @@
       {/if}
     </nav>
   {:else}
-    <!-- Filtre par tag — masqué tant qu'aucun tag n'existe : un filtre vide
-       n'apprend rien et vole une ligne à l'historique. Menu déroulant plutôt
-       qu'une rangée de puces : elle débordait de la colonne dès trois tags. -->
-    {#if $tags.length > 0}
-      <div class="sb-tagbar">
-        <button
-          class="sb-tagmenu-btn"
-          class:sb-tagmenu-btn-on={!!activeTagFilter}
-          class:sb-tagmenu-btn-open={tagMenuOpen}
-          on:click|stopPropagation={() => (tagMenuOpen = !tagMenuOpen)}
-          aria-haspopup="menu"
-          aria-expanded={tagMenuOpen}
-          aria-label={$uiText.sidebar.filterLabel}
-        >
-          {#if activeTag}
-            <TagChip tag={activeTag} />
-          {:else if activeTagFilter === UNTAGGED}
-            <IconTag width="14" height="14" aria-hidden="true" />
-            <span class="sb-tagmenu-current">{$uiText.sidebar.filterUntagged}</span>
-          {:else}
-            <IconTag width="14" height="14" aria-hidden="true" />
-            <span class="sb-tagmenu-current">{$uiText.sidebar.filterLabel}</span>
-          {/if}
-          <IconChevronDown width="13" height="13" class="sb-tagmenu-caret" aria-hidden="true" />
-        </button>
-
-        {#if tagMenuOpen}
-          <div class="sb-tagmenu" on:click|stopPropagation role="menu">
-            {#if $tags.length >= TAG_FILTER_SEARCH_FROM}
-              <label class="sb-tagmenu-search">
-                <IconSearch width="14" height="14" aria-hidden="true" />
-                <input
-                  type="search"
-                  bind:value={tagFilterQuery}
-                  placeholder={$uiText.sidebar.tagSearch}
-                  aria-label={$uiText.sidebar.tagSearch}
-                  autocomplete="off"
-                />
-              </label>
-            {/if}
-            <button
-              class="sb-tagmenu-item"
-              class:sb-tagmenu-on={!activeTagFilter}
-              role="menuitemradio"
-              aria-checked={!activeTagFilter}
-              on:click={() => pickTagFilter('')}
-            >
-              <span class="sb-tagmenu-label">{$uiText.sidebar.filterAll}</span>
-              <span class="sb-tagmenu-count">{searchScoped.length}</span>
-            </button>
-            {#each filterTags as tag (tag.id)}
+    <!-- Hors réglages : « Accueil », « Ma bibliothèque » (deux tuiles, ou
+         deux carrés sur la ligne d'« Accueil » une fois réduite), puis la
+         liste des réunions. Rail replié : une icône par entrée, « Mes
+         réunions » déplie la colonne sur la recherche. -->
+    <nav class="sb-nav sb-main-nav" aria-label={$uiText.sidebar.navLabel}>
+      <div class="sb-nav-items">
+        <div class="sb-home-row">
+          <button
+            class="sb-nav-item"
+            class:sb-nav-item-active={homeActive}
+            aria-current={homeActive ? 'page' : undefined}
+            title={$uiText.sidebar.home}
+            on:click={goWelcome}
+          >
+            <span class="sb-nav-icon" aria-hidden="true"><IconHome width="16" height="16" /></span>
+            <span class="sb-nav-label">{$uiText.sidebar.home}</span>
+          </button>
+          {#if isOpen && libraryFolded}
+            {#each libraryLinks as link (link.id)}
               <button
-                class="sb-tagmenu-item"
-                class:sb-tagmenu-on={activeTagFilter === tag.id}
-                role="menuitemradio"
-                aria-checked={activeTagFilter === tag.id}
-                on:click={() => pickTagFilter(tag.id)}
+                type="button"
+                class="sb-square"
+                class:sb-square-on={$soloPage === link.id}
+                aria-label={link.label}
+                aria-current={$soloPage === link.id ? 'page' : undefined}
+                title={link.label}
+                on:click={() => menuAction(link.id)}
               >
-                <TagChip {tag} />
-                <span class="sb-tagmenu-count">{tagCounts.get(tag.id) || 0}</span>
+                <svelte:component this={link.icon} width="17" height="17" aria-hidden="true" />
               </button>
-            {:else}
-              <span class="sb-tagmenu-empty">{$uiText.sidebar.tagNoMatch}</span>
             {/each}
-            <div class="sb-tagmenu-sep"></div>
             <button
-              class="sb-tagmenu-item"
-              class:sb-tagmenu-on={activeTagFilter === UNTAGGED}
-              role="menuitemradio"
-              aria-checked={activeTagFilter === UNTAGGED}
-              on:click={() => pickTagFilter(UNTAGGED)}
+              bind:this={libraryUnfoldButton}
+              type="button"
+              class="sb-lib-open"
+              aria-expanded="false"
+              aria-label={$uiText.sidebar.libraryUnfold}
+              title={$uiText.sidebar.libraryUnfold}
+              on:click={toggleLibrary}
             >
-              <span class="sb-tagmenu-label">{$uiText.sidebar.filterUntagged}</span>
-              <span class="sb-tagmenu-count">{untaggedCount}</span>
+              <IconChevronDown width="13" height="13" aria-hidden="true" />
             </button>
+          {/if}
+        </div>
+        {#if isOpen && !libraryFolded}
+          <div class="sb-lib">
+            <button
+              bind:this={libraryFoldButton}
+              type="button"
+              class="sb-lib-head"
+              aria-expanded="true"
+              title={$uiText.sidebar.libraryFold}
+              on:click={toggleLibrary}
+            >
+              <span>{$uiText.config.groupLibrary}</span>
+              <IconChevronDown width="13" height="13" aria-hidden="true" />
+            </button>
+            <div class="sb-lib-grid">
+              {#each libraryLinks as link (link.id)}
+                <button
+                  type="button"
+                  class="sb-tile"
+                  class:sb-tile-on={$soloPage === link.id}
+                  aria-current={$soloPage === link.id ? 'page' : undefined}
+                  on:click={() => menuAction(link.id)}
+                >
+                  <span class="sb-tile-icon" aria-hidden="true"
+                    ><svelte:component this={link.icon} width="16" height="16" /></span
+                  >
+                  <span class="sb-tile-label">{link.label}</span>
+                </button>
+              {/each}
+            </div>
           </div>
         {/if}
-      </div>
-    {/if}
-
-    <!-- Bandeau de filtre actif : dit ce que le filtre masque et porte la
-       sortie en un clic — le bouton du menu, lui, ne dit pas les conséquences. -->
-    {#if activeTagFilter && hiddenByTag > 0}
-      <div class="sb-filterbar">
-        <span class="sb-filterbar-text">
-          {hiddenByTag === 1
-            ? $uiText.sidebar.filterHiddenOne
-            : ($uiText.sidebar.filterHiddenMany ?? '').replace('{n}', String(hiddenByTag))}
-        </span>
-        <button class="sb-filterbar-reset" on:click={() => (tagFilter = '')}>
-          {$uiText.sidebar.filterReset}
-        </button>
-      </div>
-    {/if}
-
-    <!-- Meeting list -->
-    <div class="sb-list">
-      {#if $isLoadingHistory && $historyItems.length === 0}
-        <div class="sb-loading" role="status" aria-live="polite">
-          <div class="sb-spinner" aria-hidden="true"></div>
-          <span>{$uiText.sidebar.loading}</span>
-        </div>
-      {:else if weekGroups.length === 0}
-        <div class="sb-empty">
-          {activeTagFilter ? $uiText.sidebar.noMeetingsForTag : $uiText.sidebar.noMeetings}
-        </div>
-      {:else}
-        {#each weekGroups as { key, label, meetings } (key)}
-          <div class="sb-week">
-            <button class="sb-week-btn" on:click={() => toggleWeek(key)}>
-              <IconChevron
-                width="11"
-                height="11"
-                class="sb-chevron {openWeeks[key] !== false ? 'sb-chevron-open' : ''}"
-              />
-              <span class="sb-week-label">{label}</span>
-              <div class="sb-week-line"></div>
+        {#if !isOpen}
+          <button
+            class="sb-nav-item"
+            title={$uiText.sidebar.meetings}
+            on:click={openMeetingsSearch}
+          >
+            <span class="sb-nav-icon" aria-hidden="true"
+              ><IconMeetings width="16" height="16" /></span
+            >
+            <span class="sb-nav-label">{$uiText.sidebar.meetings}</span>
+          </button>
+          {#each libraryLinks as link (link.id)}
+            <button
+              class="sb-nav-item"
+              class:sb-nav-item-active={$soloPage === link.id}
+              aria-current={$soloPage === link.id ? 'page' : undefined}
+              title={link.label}
+              on:click={() => menuAction(link.id)}
+            >
+              <span class="sb-nav-icon" aria-hidden="true"
+                ><svelte:component this={link.icon} width="16" height="16" /></span
+              >
+              <span class="sb-nav-label">{link.label}</span>
             </button>
-            {#if openWeeks[key] !== false}
-              <div class="sb-week-items">
-                {#each meetings as item (meetingIdOf(item) || filteredHistory.indexOf(item))}
-                  {@const id = meetingIdOf(item)}
-                  {@const writing = id != null && $generatingMeetingIds.has(id)}
-                  <div
-                    class="sb-item"
-                    class:sb-item-selected={id != null && $selectedMeetingId === id}
-                    class:sb-item-live={id != null && id === liveId}
-                    class:sb-item-writing={writing}
-                    on:click={() => {
-                      if (renamingId !== id) onSelectHistory(id);
-                    }}
-                    on:contextmenu={(e) => openMenu(e, id)}
-                    on:keydown={(e) => {
-                      if ((e.key === 'Enter' || e.key === ' ') && renamingId !== id)
-                        onSelectHistory(id);
-                    }}
-                    role="button"
-                    tabindex="0"
-                  >
-                    {#if renamingId != null && renamingId === id}
-                      <input
-                        class="sb-item-rename"
-                        bind:this={renameInput}
-                        bind:value={renameValue}
-                        on:keydown={handleRenameKey}
-                        on:blur={commitRename}
-                        on:click|stopPropagation
-                        maxlength="120"
-                      />
-                    {:else}
-                      {#if item.tagId && $tagsById.has(item.tagId)}
-                        <span class="sb-item-tag">
-                          <TagChip tag={$tagsById.get(item.tagId)} compact />
-                        </span>
-                      {/if}
-                      <!-- Jamais `item.name` en repli : c'est le nom du COMPTE, et
-                           toutes les réunions sans titre porteraient le même
-                           libellé. Le titre arrive déjà replié sur « Réunion
-                           JJ-MM-AAAA HH:MM » (stores/history.js →
-                           resolveHistoryTitle). -->
-                      <span
-                        class="sb-item-name"
-                        title={writing
-                          ? `${item.title || ''} — ${$uiText.sidebar.summaryWriting}`
-                          : item.title || ''}
-                        >{item.title || $uiText.sidebar.defaultMeetingTitle}</span
-                      >
-                      {#if writing}
-                        <!-- Compte rendu en cours de rédaction : le reflet qui
-                             traverse le titre (CSS) ne se lit pas — ce libellé,
-                             hors écran, le dit aux lecteurs d'écran. -->
-                        <span class="sb-item-writing-label">{$uiText.sidebar.summaryWriting}</span>
-                      {/if}
-                      {#if item.titlePending}
-                        <!-- Titre en cours de génération (« Enregistrer » sans
-                             résumé, ou compte rendu en cours) : la même
-                             étincelle que l'onglet de résumé en attente. Le
-                             libellé daté reste lisible dessous, le vrai titre le
-                             remplace à la chute du drapeau (pollHistoryUntilMeetingReady). -->
-                        <span
-                          class="sb-item-naming"
-                          role="img"
-                          aria-label={$uiText.sidebar.titlePending}
-                          title={$uiText.sidebar.titlePending}
-                        >
-                          <SparkleIcon />
-                        </span>
-                      {/if}
-                    {/if}
-                    <span class="sb-item-date">{item.date || ''}</span>
-                    <!-- Tactile : renommer/tag/supprimer n'existent qu'au clic droit
-                       et au survol — ce bouton ouvre le même menu au doigt. -->
-                    <button
-                      type="button"
-                      class="sb-item-menu"
-                      on:click|stopPropagation={(e) => openMenu(e, id)}
-                      aria-label={$uiText.ariaLabels.openMenu}
-                    >
-                      ⋯
-                    </button>
-                    <button
-                      type="button"
-                      class="sb-item-delete"
-                      on:click|stopPropagation={() => onDeleteHistory(id)}
-                      aria-label={$uiText.ariaLabels.deleteThisMeeting}
-                    >
-                      <IconTrash width="13" height="13" style="color: rgb(210,60,60)" />
-                    </button>
-                  </div>
-                {/each}
-              </div>
-            {/if}
-          </div>
-        {/each}
+          {/each}
+        {/if}
+      </div>
+      {#if isOpen}
+        <SidebarMeetings
+          bind:this={meetingsList}
+          onOpen={onOpenMeeting}
+          folded={$isRecording || $isPaused}
+        />
       {/if}
-    </div>
+    </nav>
   {/if}
 
   <!-- Carte du compte (bas de la colonne) : l'avatar cerclé du crédit de
-       temps, le nom, ce qu'il reste du mois — puis les deux boutons qui mènent
-       aux deux espaces, « Réglages » et « Admin » (AccountActions). La carte
-       elle-même ne s'ouvre pas : ce qu'elle déroulait (identité, langue, mot
-       de passe, « Ce mois-ci ») est devenu des pages des réglages. Sur
+       temps et son étiquette, le nom, ce qu'il reste du mois — puis les deux
+       boutons qui mènent aux deux espaces, « Réglages » et « Admin »
+       (AccountActions). L'avatar et le nom mènent au détail du crédit,
+       « Usage & crédits » : on clique là où on lit ce qui reste. Ce que la
+       carte déroulait autrefois (identité, langue, mot de passe) est devenu
+       des pages des réglages. Sur
        téléphone (≤ 768 px), masquée : la barre d'app (MobileAppBar) porte
        l'avatar et les mêmes boutons, le tiroir ne garde que la navigation. -->
   <div class="sb-user">
-    <div class="sb-user-details" title={capsuleTitle}>
+    <button
+      type="button"
+      class="sb-user-details"
+      title={capsuleTitle}
+      aria-label={capsuleName}
+      on:click={() => menuAction('stats')}
+    >
       <CreditAvatar
         initials={me.initials}
         picture={me.picture}
@@ -1029,7 +764,7 @@
           <span class="sb-user-line" class:sb-user-line-out={creditOut}>{capsuleLine}</span>
         {/if}
       </span>
-    </div>
+    </button>
     <AccountActions onAction={menuAction} {configAlert} {adminAlert} compact={!isOpen} />
   </div>
 
@@ -1057,50 +792,7 @@
   {/if}
 </aside>
 
-<svelte:window
-  on:click={() => {
-    if (menuOpen) closeMenu();
-    if (tagMenuOpen) tagMenuOpen = false;
-  }}
-  on:keydown={(e) => {
-    if (e.key === 'Escape') {
-      if (menuOpen) closeMenu();
-      if (tagMenuOpen) tagMenuOpen = false;
-    }
-    onSearchShortcut(e);
-  }}
-/>
-
-{#if menuOpen}
-  <div class="ctx-menu" style="left:{menuX}px;top:{menuY}px" on:click|stopPropagation role="menu">
-    {#if menuTagView}
-      <button class="ctx-item ctx-item-back" on:click={() => (menuTagView = false)}>
-        <IconChevron width="12" height="12" class="ctx-chevron-back" />
-        {$uiText.sidebar.tagBack}
-      </button>
-      <div class="ctx-sep"></div>
-      <TagPicker
-        selectedId={$historyItems.find((m) => meetingIdOf(m) === menuId)?.tagId ?? null}
-        onPick={pickTagFromMenu}
-        onManage={manageTagsFromMenu}
-      />
-    {:else}
-      <button class="ctx-item" on:click={startRename}>
-        <IconPen width="14" height="14" />
-        {$uiText.sidebar.rename}
-      </button>
-      <button class="ctx-item" on:click={() => (menuTagView = true)}>
-        <IconTag width="14" height="14" />
-        {$uiText.sidebar.tagMenu}
-        <IconChevron width="12" height="12" class="ctx-chevron" />
-      </button>
-      <button class="ctx-item ctx-item-danger" on:click={deleteFromMenu}>
-        <IconTrash width="14" height="14" />
-        {$uiText.sidebar.delete}
-      </button>
-    {/if}
-  </div>
-{/if}
+<svelte:window on:keydown={onSearchShortcut} />
 
 <style>
   .sb {
@@ -1130,8 +822,7 @@
 
   /* Rail replié : toggle en haut, avatar + réglages en bas — reste masqué */
   .sb-closed .sb-pillstack,
-  .sb-closed .sb-active-wrap,
-  .sb-closed .sb-list {
+  .sb-closed .sb-active-wrap {
     display: none;
   }
 
@@ -1273,7 +964,8 @@
 
   .sb-closed .sb-user-details {
     flex: none;
-    padding: 2px;
+    width: auto;
+    padding: 2px 2px 6px;
   }
 
   .sb-closed .sb-user-text {
@@ -1422,41 +1114,6 @@
     display: flex;
     flex-direction: column;
     padding: 14px 18px 0;
-  }
-
-  .sb-search {
-    position: relative;
-    height: 40px;
-    margin-top: -1px;
-    border-radius: 0 0 var(--mb-radius-pill) var(--mb-radius-pill);
-    background: rgba(255, 255, 255, 0.48);
-    border: 1px solid rgba(162, 162, 162, 0.2);
-    display: flex;
-    align-items: center;
-    padding-left: 34px;
-  }
-
-  .sb-search :global(.sb-search-icon) {
-    position: absolute;
-    left: 12px;
-    pointer-events: none;
-    color: var(--mb-text-placeholder);
-  }
-
-  .sb-search-input {
-    background: transparent;
-    border: none;
-    outline: none;
-    font-family: 'Lexend', sans-serif;
-    font-weight: 300;
-    font-size: 14px;
-    color: #000;
-    width: 100%;
-  }
-
-  .sb-search-input::placeholder {
-    color: var(--mb-text-placeholder);
-    font-weight: 300;
   }
 
   .sb-new-btn {
@@ -1655,6 +1312,30 @@
   .sb-nav-rubric:hover {
     background: rgb(var(--brand-rgb) / 0.06);
   }
+  /* Rubrique fixe : un titre, pas un bouton — ni survol ni curseur. Ses pages
+     se resserrent d'un cran (pointeur fin seulement) : quatorze pages et cinq
+     rubriques tiennent alors dans une fenêtre de 900 px de haut. */
+  .sb-nav-rubric-fixed {
+    cursor: default;
+    font-weight: 600;
+  }
+  .sb-nav-rubric-fixed:hover {
+    background: none;
+  }
+  @media (pointer: fine) {
+    .sb:not(.sb-closed) .sb-nav-rubric-fixed {
+      min-height: 26px;
+      margin-top: 1px;
+    }
+    .sb:not(.sb-closed) .sb-nav-sub-fixed {
+      gap: 0;
+      margin-bottom: 2px;
+    }
+    .sb:not(.sb-closed) .sb-nav-sub-fixed .sb-nav-item {
+      min-height: 26px;
+      font-size: 13px;
+    }
+  }
   .sb-nav-rubric :global(.sb-nav-chevron) {
     flex-shrink: 0;
     color: var(--mb-text-muted);
@@ -1813,547 +1494,173 @@
     }
   }
 
-  .sb-list {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px 20px 20px;
-    scrollbar-width: thin;
+  /* Hors réglages : « Accueil », puis la liste des réunions, qui défile
+     seule (SidebarMeetings) — la colonne, elle, ne défile pas. */
+  .sb-main-nav {
+    padding-top: 12px;
+    padding-bottom: 0;
+    overflow: hidden;
   }
-
-  .sb-empty {
-    font-family: 'Lexend', sans-serif;
-    font-size: 12px;
-    color: rgb(180, 180, 180);
-    text-align: center;
-    padding-top: 24px;
-  }
-
-  .sb-loading {
+  /* « Accueil » prend la ligne ; bibliothèque réduite, « Mes tags » et « Mes
+     templates » sont au bout, en carrés à icône seule, puis le chevron qui
+     rend les tuiles. */
+  .sb-home-row {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .sb:not(.sb-closed) .sb-home-row > .sb-nav-item {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+  .sb-square {
+    flex: none;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    padding-top: 32px;
-    font-family: 'Lexend', sans-serif;
-    font-size: 12px;
-    color: color-mix(in srgb, var(--brand-secondary) 15%, #575757);
-  }
-  .sb-spinner {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 2px solid color-mix(in srgb, var(--brand-secondary) 25.7%, #dadada);
-    border-top-color: var(--brand);
-    animation: sb-spin 0.8s linear infinite;
-  }
-  @keyframes sb-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  .sb-week {
-    margin-bottom: 8px;
-  }
-
-  .sb-week-btn {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 4px 0;
-    margin-bottom: 4px;
-  }
-
-  .sb-week-btn :global(.sb-chevron) {
-    flex-shrink: 0;
-    transition: transform 0.2s;
-    transform: rotate(0deg);
-    color: var(--mb-text-placeholder);
-  }
-
-  .sb-week-btn :global(.sb-chevron-open) {
-    transform: rotate(90deg);
-  }
-
-  .sb-week-label {
-    font-family: 'Lexend', sans-serif;
-    font-size: 10px;
-    font-weight: 400;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--mb-border-card);
+    border-radius: 8px;
+    background: var(--mb-bg-surface);
     color: var(--mb-orange);
-    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
   }
-
-  .sb-week-line {
-    flex: 1;
-    height: 1px;
-    background: var(--mb-border-default);
+  .sb-square:hover {
+    background: rgb(var(--brand-rgb) / 0.06);
+    border-color: rgb(var(--brand-rgb) / 0.4);
   }
-
-  .sb-week-items {
+  .sb-square:focus-visible,
+  .sb-tile:focus-visible,
+  .sb-lib-head:focus-visible,
+  .sb-lib-open:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  /* La page ouverte : le fond et le bord de l'entrée active de la colonne. */
+  .sb-square-on,
+  .sb-square-on:hover,
+  .sb-tile-on,
+  .sb-tile-on:hover {
+    background: var(--mb-bg-tabs);
+    border-color: var(--mb-border-card);
+  }
+  .sb-lib-open {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .sb-lib-open:hover,
+  .sb-lib-head:hover {
+    background: rgb(var(--brand-rgb) / 0.06);
+  }
+  /* Ma bibliothèque, en grand : un intertitre qui la réduit (même encre que
+     ceux de la liste des réunions), puis deux tuiles sur deux colonnes. */
+  .sb-lib {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
+    margin-top: 6px;
   }
-
-  .sb-item {
-    width: 100%;
-    height: 34px;
+  .sb-lib-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 8px;
-    border-radius: 6px;
-    border: none;
-    cursor: pointer;
-    background: transparent;
-    transition: background 0.15s;
-  }
-
-  .sb-item:hover {
-    background: rgb(var(--brand-rgb) / 0.06);
-  }
-
-  .sb-item-selected {
-    background: var(--mb-bg-tabs) !important;
-    border-radius: 10px !important;
-  }
-
-  .sb-item-name {
-    font-family: 'Lexend', sans-serif;
-    font-size: 13px;
-    color: #000;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    text-align: left;
-    flex: 1;
-  }
-
-  /* Réunion en cours d'enregistrement : titre en italique. Le seul signal —
-     pas de couleur ni de pastille sur la ligne : la pastille « Réunion en
-     cours » en haut de colonne porte déjà l'alerte, et le point rouge répété
-     ici ferait deux fois le même message. */
-  .sb-item-live .sb-item-name {
-    font-style: italic;
-  }
-
-  /* Compte rendu en cours de rédaction : un reflet de la couleur de marque
-     traverse le titre, de gauche à droite, et recommence — la ligne « écrit ».
-     Posé sur le texte lui-même (background-clip) : rien ne s'ajoute à la ligne,
-     le titre garde sa place et sa coupe. Le libellé hors écran
-     (.sb-item-writing-label) porte le sens pour les lecteurs d'écran.
-     La boîte se resserre sur le texte (max-content) : avec `flex: 1`, le
-     dégradé se mesurait sur toute la ligne et le reflet passait l'essentiel du
-     cycle au-dessus du vide, à droite d'un titre court — mesuré au harnais. La
-     marge auto rend ce vide, la date reste à sa place. */
-  .sb-item-writing .sb-item-name {
-    max-width: max-content;
-    margin-right: auto;
-    color: transparent;
-    background-image: linear-gradient(
-      100deg,
-      #000 0%,
-      #000 35%,
-      var(--mb-orange) 50%,
-      #000 65%,
-      #000 100%
-    );
-    background-size: 240% 100%;
-    background-repeat: no-repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
-    animation: sb-writing 2.4s linear infinite;
-  }
-
-  @keyframes sb-writing {
-    from {
-      background-position: 100% 0;
-    }
-    to {
-      background-position: 0% 0;
-    }
-  }
-
-  .sb-item-writing-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .sb-item-writing .sb-item-name {
-      animation: none;
-      background-image: none;
-      color: var(--mb-orange);
-    }
-  }
-
-  /* Étincelle « titre en cours » : ancre positionnée pour l'icône (.tab-sparkle
-     est en position absolue, cf. style.css), largeur fixe pour ne pas faire
-     sauter la date. */
-  .sb-item-naming {
-    position: relative;
-    display: inline-flex;
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-    color: var(--mb-orange);
-  }
-
-  /* Pastille de tag devant le titre : largeur fixe, et 6 px avant le titre —
-     l'écart pastille-libellé de TagChip, et de l'aperçu « Dans l'historique »
-     du formulaire de tag (TagForm). Collée, elle se lisait comme une lettre
-     du titre. */
-  .sb-item-tag {
-    display: inline-flex;
-    align-items: center;
-    width: 12px;
-    margin-right: 6px;
-    flex-shrink: 0;
-  }
-
-  /* ── Filtre par tag ──────────────────────────────────────────────────────
-     Menu déroulant plutôt qu'une rangée de puces : elle débordait de la
-     colonne dès trois tags, coupée en pleine puce, et 20 tags en défilement
-     caché rendaient les derniers introuvables.
-     Bouton PLEINE LARGEUR aligné sur les pills du dessus : la version
-     mini-chip se perdait entre la recherche et l'historique. */
-  .sb-tagbar {
-    position: relative;
-    display: flex;
-    align-items: center;
-    padding: 10px 18px 2px;
-    flex-shrink: 0;
-  }
-  .sb-closed .sb-tagbar {
-    display: none;
-  }
-  .sb-tagmenu-btn {
-    display: flex;
+    gap: 6px;
     width: 100%;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    min-height: 38px;
-    padding: 6px 12px;
-    border: 1px solid var(--mb-border-default);
+    height: 26px;
+    padding: 0 5px 0 10px;
+    border: none;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.65);
-    cursor: pointer;
-    font-family: 'Lexend', sans-serif;
-    font-size: 12.5px;
-    font-weight: 500;
+    background: none;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
     color: var(--ink-muted);
-    transition:
-      border-color 0.15s,
-      background 0.15s,
-      color 0.15s;
+    text-align: left;
+    cursor: pointer;
   }
-  .sb-tagmenu-btn:hover {
-    border-color: var(--mb-orange-20);
-    background: #fff;
-    color: var(--ink);
+  .sb-lib-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
-  .sb-tagmenu-btn-on {
-    border-color: var(--brand);
-    background: var(--brand-secondary-soft-08);
-    color: var(--brand-text);
-  }
-  .sb-tagmenu-current {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .sb-tagmenu-btn :global(.sb-tagmenu-caret) {
-    flex-shrink: 0;
-    margin-left: auto;
-    opacity: 0.6;
-    transition: transform 0.18s;
-  }
-  .sb-tagmenu-btn-open :global(.sb-tagmenu-caret) {
-    transform: rotate(180deg);
-  }
-  /* Le TagChip du bouton doit pouvoir rétrécir pour que l'ellipse joue. */
-  .sb-tagmenu-btn :global(.tag-chip) {
+  .sb-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
     min-width: 0;
-  }
-  .sb-tagmenu {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 18px;
-    right: 18px;
-    max-height: min(52dvh, 380px);
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    background: #fff;
+    padding: 9px 10px 8px;
     border: 1px solid var(--mb-border-card);
     border-radius: 10px;
-    box-shadow:
-      var(--mb-shadow-card),
-      0 14px 36px rgba(0, 0, 0, 0.14);
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    /* Au-dessus de tout le contenu de la colonne (liste, bandeau de filtre,
-       ligne profil) — un menu ouvert ne doit jamais passer dessous. */
-    z-index: 400;
+    background: var(--mb-bg-surface);
     font-family: 'Lexend', sans-serif;
-    animation: sb-tagmenu-pop 0.14s cubic-bezier(0.5, 0, 0.2, 1.2);
-    transform-origin: top center;
-  }
-  @keyframes sb-tagmenu-pop {
-    from {
-      opacity: 0;
-      transform: scale(0.97) translateY(-3px);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1) translateY(0);
-    }
-  }
-  .sb-tagmenu-search {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    gap: 7px;
-    height: 34px;
-    margin-bottom: 4px;
-    padding: 0 10px;
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    color: var(--ink-faint);
-    cursor: text;
-  }
-  .sb-tagmenu-search:focus-within {
-    border-color: var(--brand);
-    box-shadow: 0 0 0 3px var(--brand-soft-15);
-  }
-  .sb-tagmenu-search input {
-    flex: 1;
-    min-width: 0;
-    padding: 0;
-    border: none;
-    outline: none;
-    background: transparent;
-    font-family: inherit;
-    font-size: 13px;
-    color: var(--ink);
-  }
-  .sb-tagmenu-search input::-webkit-search-cancel-button {
-    -webkit-appearance: none;
-    appearance: none;
-  }
-  .sb-tagmenu-empty {
-    padding: 8px 10px;
-    font-size: 12px;
-    color: var(--ink-faint);
-  }
-  @media (pointer: coarse) {
-    .sb-tagmenu-search {
-      height: 40px;
-    }
-    .sb-tagmenu-search input {
-      font-size: 16px;
-    }
-  }
-  .sb-tagmenu-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-    min-height: 36px;
-    border: none;
-    background: transparent;
-    text-align: left;
-    font-family: inherit;
     font-size: 13px;
     font-weight: 500;
-    color: var(--ink);
-    padding: 7px 10px;
-    border-radius: 8px;
+    color: var(--mb-text-primary);
+    text-align: left;
     cursor: pointer;
-    transition: background 0.15s;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
   }
-  .sb-tagmenu-item:hover {
+  .sb-tile:hover {
     background: rgb(var(--brand-rgb) / 0.06);
+    border-color: rgb(var(--brand-rgb) / 0.4);
   }
-  .sb-tagmenu-on {
-    background: var(--brand-secondary-soft-08);
-    color: var(--brand-text);
+  .sb-tile-on {
     font-weight: 600;
   }
-  .sb-tagmenu-on:hover {
-    background: var(--brand-secondary-soft-15, var(--brand-secondary-soft-08));
+  .sb-tile-icon {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: rgb(var(--brand-rgb) / 0.1);
+    color: var(--mb-orange);
   }
-  .sb-tagmenu-item :global(.tag-chip) {
-    min-width: 0;
-  }
-  .sb-tagmenu-label {
+  .sb-tile-label {
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .sb-tagmenu-count {
-    flex-shrink: 0;
-    min-width: 22px;
-    text-align: center;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--mb-text-muted);
-    font-variant-numeric: tabular-nums;
-    background: rgba(0, 0, 0, 0.045);
-    border-radius: 999px;
-    padding: 2px 7px;
-  }
-  .sb-tagmenu-on .sb-tagmenu-count {
-    background: rgb(var(--brand-rgb) / 0.12);
-    color: var(--brand-text);
-  }
-  .sb-tagmenu-sep {
-    height: 1px;
-    background: var(--mb-border-subtle);
-    margin: 4px 8px;
-  }
-  /* Bandeau de filtre actif : ne défile pas, contrairement à .sb-tagbar —
-     c'est tout son intérêt. `flex-shrink: 0` pour qu'il ne soit jamais écrasé
-     par la liste, et `white-space: nowrap` sur le bouton de sortie. */
-  .sb-filterbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 8px 18px 0;
-    padding: 5px 9px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: transparent;
-    flex-shrink: 0;
-  }
-  .sb-closed .sb-filterbar {
-    display: none;
-  }
-  .sb-filterbar-text {
-    flex: 1;
-    min-width: 0;
-    font-family: 'Lexend', sans-serif;
-    font-size: 11px;
-    color: var(--ink-muted);
-  }
-  .sb-filterbar-reset {
-    border: none;
-    background: transparent;
-    padding: 0;
-    cursor: pointer;
-    font-family: 'Lexend', sans-serif;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--accent, var(--ink));
-    text-decoration: underline;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  /* Badge date dégradé (Date Background Figma) : fond chaud fondu sur le bord
-     gauche, texte orange 60 %. Le dégradé masque la fin du titre en douceur. */
-  .sb-item-date {
-    font-family: 'Lexend', sans-serif;
-    font-size: 12px;
-    color: rgb(var(--brand-rgb) / 0.6);
-    flex-shrink: 0;
-    margin-left: -14px;
-    padding: 4px 8px 4px 18px;
-    border-radius: 8px;
-    background: linear-gradient(
-      to right,
-      color-mix(in srgb, var(--mb-bg-app) 0%, transparent) 0%,
-      color-mix(in srgb, var(--mb-bg-app) 80%, transparent) 13%,
-      var(--mb-bg-app) 23%,
-      var(--mb-bg-app) 100%
-    );
-    pointer-events: none;
-  }
-
-  /* Item sélectionné : le badge date se fond dans --mb-bg-tabs au lieu du
-     crème par défaut. */
-  .sb-item-selected .sb-item-date {
-    background: linear-gradient(
-      to right,
-      color-mix(in srgb, var(--mb-bg-tabs) 0%, transparent) 0%,
-      color-mix(in srgb, var(--mb-bg-tabs) 80%, transparent) 13%,
-      var(--mb-bg-tabs) 23%,
-      var(--mb-bg-tabs) 100%
-    );
-  }
-
-  .sb-item-delete {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    margin-left: 6px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 2px;
-    border-radius: 4px;
-    line-height: 0;
-  }
-
-  .sb-item-delete:hover {
-    background: rgba(210, 60, 60, 0.1);
-  }
-
-  .sb-item:hover .sb-item-date {
-    display: none;
-  }
-
-  .sb-item:hover .sb-item-delete {
-    display: flex;
-  }
-
-  /* Bouton ⋯ : équivalent tactile du clic droit (renommer / tag / supprimer).
-     Masqué sur desktop où le survol et le clic droit couvrent déjà tout. */
-  .sb-item-menu {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    margin-left: 4px;
-    min-width: 36px;
-    min-height: 36px;
-    background: none;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 18px;
-    line-height: 1;
-    color: rgba(120, 113, 108, 0.85);
-  }
-
-  .sb-item-menu:active {
-    background: rgb(var(--brand-rgb) / 0.12);
-  }
-
-  @media (hover: none), (max-width: 768px) {
-    .sb-item-menu {
-      display: flex;
+  @media (pointer: coarse) {
+    .sb-square {
+      width: 44px;
+      height: 44px;
     }
-    /* Le survol n'existe pas au doigt : la date céderait sa place à la
-       corbeille au premier tap — on garde la date, le ⋯ porte la suppression. */
-    .sb-item:hover .sb-item-date {
-      display: inline;
+    .sb-lib-open {
+      width: 32px;
+      height: 44px;
     }
-    .sb-item:hover .sb-item-delete {
-      display: none;
+    .sb-lib-head {
+      height: 36px;
     }
+    .sb-tile {
+      padding: 11px 12px 10px;
+    }
+  }
+  /* Rail replié : la ligne n'a plus que l'icône d'« Accueil », rangée avec
+     les autres. */
+  .sb-closed .sb-home-row {
+    display: contents;
   }
 
   /* ── Carte du compte (bas de la colonne) ── */
@@ -2369,13 +1676,28 @@
     flex-shrink: 0;
   }
 
-  /* L'identité se lit, elle ne se clique pas : les deux boutons sont dessous. */
+  /* L'identité et le crédit mènent à « Usage & crédits ». Le bas garde de
+     quoi loger l'étiquette posée sous l'avatar (ui/CreditAvatar.svelte). */
   .sb-user-details {
     display: flex;
     align-items: center;
     gap: 9px;
     min-width: 0;
-    padding: 0 2px;
+    width: 100%;
+    padding: 2px 2px 4px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .sb-user-details:hover {
+    background: rgb(var(--brand-rgb) / 0.06);
+  }
+  .sb-user-details:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   .sb-user-text {
@@ -2467,95 +1789,5 @@
     .sb-resize-handle {
       display: none;
     }
-  }
-
-  /* Inline rename */
-  .sb-item-rename {
-    flex: 1;
-    min-width: 0;
-    font-family: 'Lexend', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    color: color-mix(in srgb, var(--brand-secondary) 12.8%, #000000);
-    background: white;
-    border: 1px solid color-mix(in srgb, var(--brand) 42.4%, #ffffff);
-    border-radius: 6px;
-    padding: 4px 8px;
-    outline: none;
-    box-shadow: 0 0 0 3px
-      color-mix(in srgb, color-mix(in srgb, var(--brand) 42.4%, #ffffff) 18%, transparent);
-  }
-
-  /* Context menu */
-  :global(.ctx-menu) {
-    position: fixed;
-    z-index: 9999;
-    min-width: 180px;
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 4px;
-    box-shadow:
-      0 10px 30px -8px rgb(var(--brand-rgb) / 0.25),
-      0 4px 12px -2px rgba(0, 0, 0, 0.08);
-    font-family: 'Lexend', sans-serif;
-    animation: ctx-pop 0.14s cubic-bezier(0.5, 0, 0.2, 1.2);
-    transform-origin: top left;
-  }
-  @keyframes ctx-pop {
-    from {
-      opacity: 0;
-      transform: scale(0.92);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-  :global(.ctx-item) {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 12px;
-    background: none;
-    border: none;
-    border-radius: 7px;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 13px;
-    color: color-mix(in srgb, var(--brand-secondary) 12.8%, #000000);
-    text-align: left;
-    transition:
-      background 0.12s,
-      color 0.12s;
-  }
-  :global(.ctx-item:hover) {
-    background: color-mix(in srgb, var(--brand-secondary) 6.6%, #f7f7f7);
-    color: var(--brand);
-  }
-  :global(.ctx-item-danger) {
-    color: oklch(50% 0.22 27);
-  }
-  :global(.ctx-item-danger:hover) {
-    background: oklch(96% 0.04 27);
-    color: oklch(45% 0.22 27);
-  }
-  /* Chevron « ouvre le sélecteur de tag », poussé à droite de l'entrée. */
-  .ctx-item :global(.ctx-chevron) {
-    margin-left: auto;
-    color: var(--ink-faint);
-  }
-  .ctx-item-back {
-    font-size: 12px;
-    color: var(--ink-muted);
-  }
-  .ctx-item-back :global(.ctx-chevron-back) {
-    transform: rotate(180deg);
-  }
-  .ctx-sep {
-    height: 1px;
-    background: var(--line);
-    margin: 4px 0;
   }
 </style>

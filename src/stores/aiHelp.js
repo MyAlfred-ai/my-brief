@@ -14,7 +14,9 @@
  *            lignes en cours comprises, et ne part qu'une fois la personne
  *            tue (utils/voiceRequest.js).
  *   APRÈS    les interventions restent sur la réunion, côté serveur ;
- *            `aiHelpItemsOf` les relit depuis l'historique.
+ *            l'onglet de relecture (AiHelpHistory) les lit dans l'historique,
+ *            ou dans la copie de la réunion tout juste quittée
+ *            (`aiHelpHistoryItems`, `aiHelpEnded`).
  *
  * ── Pourquoi le store tient sa propre copie de la transcription ──────────────
  * Le direct vit dans une variable d'App.svelte (plafonné : on n'y ajoute rien).
@@ -215,20 +217,54 @@ function initialState() {
 
 export const aiHelp = writable(initialState());
 
+const NO_ENDED = Object.freeze({ meetingId: '', items: [] });
+
+/**
+ * Les interventions de la réunion qu'on vient de QUITTER. Le direct les tient
+ * à jour ; l'historique, lui, n'est relu qu'à certains gestes (rangement,
+ * titre) : juste après l'arrêt, la réunion affichée pouvait n'en porter
+ * aucune, et l'onglet de l'Aide IA n'apparaître qu'au rechargement. Gardée
+ * jusqu'à la réunion suivante (`aiHelpHistoryItems`).
+ */
+export const aiHelpEnded = writable(NO_ENDED);
+
 /**
  * Le pupitre — demander, régler, relire — est-il ouvert ? Un store et non un
- * état de composant : il s'ouvre depuis la pastille du dock (ordinateur) ou la
- * barre de réunion (téléphone), et s'affiche dans la zone de transcription.
+ * état de composant : il s'ouvre depuis la barre de réunion (téléphone), une
+ * carte ou la voix, et s'affiche dans la zone de transcription. À
+ * l'ordinateur, MeetingDrawer le traduit aussitôt en « ouvrir le panneau
+ * d'Alfred » dans la zone de droite.
  */
 export const aiHelpDeskOpen = writable(false);
 
 /**
- * Ce que le pupitre montre : la conversation (`chat`), ou ses réglages
- * (`settings`). Il s'ouvre toujours sur la conversation — sauf quand on vient
- * de « Corriger » sur la carte de l'ordre du jour, qui mène droit aux réglages.
- * @type {import('svelte/store').Writable<'chat'|'settings'>}
+ * Ce que le pupitre montre : la conversation (`chat`), ses réglages
+ * (`settings`), ou l'ordre du jour (`agenda`). Il s'ouvre toujours sur la
+ * conversation — sauf quand on vient de « Corriger » sur la carte de l'ordre
+ * du jour, qui y mène droit.
+ * @type {import('svelte/store').Writable<'chat'|'agenda'|'settings'>}
  */
 export const aiHelpDeskView = writable('chat');
+
+/**
+ * La conversation est-elle affichée dans la zone de droite de la réunion
+ * (MeetingDrawer, panneau d'Alfred ouvert) ? Tant que c'est vrai, la scène du
+ * bas de la transcription (AiHelpStage) ne montre ni carte ni pupitre — ils
+ * feraient doublon — et garde seulement ce que la conversation n'a pas : la
+ * question du projet et la proposition de relier le tag. Un autre panneau
+ * ouvert, ou la zone repliée : les interventions reviennent en carte.
+ */
+export const aiHelpMargin = writable(false);
+
+/**
+ * Alfred allumé ou non pour la PROCHAINE réunion, choisi à l'accueil (« Avant
+ * de démarrer », MeetingPrepSheet). `null` : son réglage de départ (Réglages →
+ * Aide IA). Hors réunion, le réglage du store est celui de la DERNIÈRE réunion
+ * et le serveur pose le départ à l'ouverture : d'où ce brouillon, envoyé avec
+ * la première relecture de la réunion (refreshAccess), puis oublié.
+ * @type {import('svelte/store').Writable<boolean|null>}
+ */
+export const aiHelpStartDraft = writable(null);
 aiHelpDeskOpen.subscribe((open) => {
   if (!open) aiHelpDeskView.set('chat');
 });
@@ -261,7 +297,10 @@ export const aiHelpSize = writable(storedSize());
  * @param {number} delta
  */
 export function resizeAiHelp(delta) {
-  const next = Math.min(AI_HELP_SIZE_MAX, Math.max(0, read(aiHelpSize) + Math.sign(delta)));
+  return resizeTo(Math.min(AI_HELP_SIZE_MAX, Math.max(0, read(aiHelpSize) + Math.sign(delta))));
+}
+
+function resizeTo(next) {
   aiHelpSize.set(next);
   try {
     globalThis.localStorage?.setItem(SIZE_STORAGE_KEY, String(next));
@@ -269,6 +308,19 @@ export function resizeAiHelp(delta) {
     /* stockage indisponible : la taille tient jusqu'au rechargement */
   }
   return { ok: true, size: next };
+}
+
+/**
+ * Choisit directement un cran de taille (réglages du panneau : « Normal »,
+ * « Grand », « Très grand »). Un cran inconnu ne change rien.
+ * @param {number} size
+ */
+export function setAiHelpSize(size) {
+  const current = read(aiHelpSize);
+  if (!Number.isInteger(size) || size < 0 || size > AI_HELP_SIZE_MAX) {
+    return { ok: true, size: current };
+  }
+  return size === current ? { ok: true, size } : resizeTo(size);
 }
 
 /**
@@ -400,6 +452,21 @@ export function aiHelpItemsOf(historyItem) {
   return raw.items
     .filter((item) => item && typeof item.id === 'string')
     .map((item) => ({ ...item, state: states[item.id] || 'open' }));
+}
+
+/**
+ * Ce que l'onglet de l'Aide IA d'une réunion terminée affiche : ce que
+ * l'historique en garde, ou la copie de la réunion tout juste quittée quand
+ * elle en sait plus (`aiHelpEnded`). Rien ne s'y écrit mot à mot : c'est une
+ * relecture.
+ * @param {object|null} meeting - un élément de `historyItems`
+ * @param {{meetingId: string, items: object[]}} ended - `$aiHelpEnded`
+ */
+export function aiHelpHistoryItems(meeting, ended) {
+  const kept = aiHelpItemsOf(meeting);
+  const id = meeting ? meetingIdOf(meeting) : '';
+  const fresher = !!id && ended?.meetingId === id && ended.items.length > kept.length;
+  return (fresher ? ended.items : kept).map((item) => ({ ...item, fresh: false }));
 }
 
 // ── Mémoire de la réunion en cours (hors store : rien de tout cela ne s'affiche) ──
@@ -772,9 +839,11 @@ export async function loadAiHelpVoices() {
 export function resetAiHelp() {
   forgetMeeting();
   agendaDraft = false;
+  aiHelpStartDraft.set(null);
   aiHelpDeskOpen.set(false);
   clearTimeout(speakTimer);
   aiHelp.set(initialState());
+  aiHelpEnded.set(NO_ENDED);
 }
 
 // ── Réglage : avant ou pendant, un geste chacun ─────────────────────────────
@@ -1215,6 +1284,7 @@ liveMeetingIdStore.subscribe((meetingId) => {
   // ouvre une : le brouillon saisi sur l'accueil, lui, doit survivre.
   const leaving = !!state.meetingId;
   if (leaving) agendaDraft = false;
+  if (leaving) aiHelpEnded.set({ meetingId: state.meetingId, items: state.items });
   patch({
     ...(leaving ? { agenda: '' } : {}),
     meetingId: meetingId || null,
@@ -1244,12 +1314,20 @@ async function refreshAccess() {
   await loadAiHelp();
   const state = read(aiHelp);
   if (state.meetingId && state.available) {
-    await syncSession(agendaDraft ? { agenda: state.agenda } : {});
+    const body = agendaDraft ? { agenda: state.agenda } : {};
+    // « Alfred » réglé dans « Avant de démarrer » : il part avec la réunion
+    // qu'il attendait, une seule fois.
+    const draft = read(aiHelpStartDraft);
+    aiHelpStartDraft.set(null);
+    if (draft === false) Object.assign(body, { enabled: false });
+    if (draft === true)
+      Object.assign(body, { enabled: true, domains: state.preferences.start.domains });
+    await syncSession(body);
   }
 }
 
 // Un panneau se ferme — l'Administration, peut-être, où un droit vient d'être
-// donné. Sans cette relecture, la carte de l'accueil et la pastille du dock
+// donné. Sans cette relecture, la carte de l'accueil et le bouton de l'en-tête
 // n'apparaissaient qu'après un rechargement de la page : l'administrateur qui
 // venait d'ouvrir l'Aide IA à son groupe ne la voyait pas (vu en recette le
 // 2026-11-12). Même parti pris que les pastilles de configuration, relues à

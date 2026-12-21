@@ -53,10 +53,14 @@ src/
 ├── App.svelte            Layout + orchestration de la réunion (PLAFONNÉ, cf. §5)
 ├── components/
 │   ├── Dock.svelte                        composer bas (chips + record)
-│   ├── Sidebar.svelte                     historique, recherche, filtre par tag
+│   ├── Sidebar.svelte                     navigation (Accueil, Ma bibliothèque, Mes réunions), sommaire des réglages, compte
+│   ├── WelcomeScreen / MeetingPrepSheet   accueil : « Démarrer », Sur place / En visio, « Avant de démarrer »
+│   ├── SidebarMeetings.svelte             « Mes réunions », sous Accueil : recherche (titres + GET /history/search), menu des tags
 │   ├── LiveTranscript / EditableTranscript / SpeakerNamePopover
 │   ├── MarkdownEditor.svelte              éditeur TipTap du compte rendu
-│   ├── ActionsPanel / MeetingNotesPanel   colonne de droite
+│   ├── LiveHeader / MeetingHeader         en-têtes du direct et de la réunion ouverte
+│   ├── MeetingDrawer (+ Buttons)          zone de droite (ordinateur) : Actions / Notes / Alfred, un panneau à la fois, montée une fois
+│   ├── ActionsPanel / MeetingNotesPanel   ses panneaux (Alfred : aiHelp/AiHelpDesk en direct, AiHelpHistory après)
 │   ├── ResumeOverlays / MobileMeetingOverlays / MobileAppBar / PanelTabs
 │   ├── DocumentBar.svelte                 barre des documents : Transcription / Résumé n, tag, « Partager », « Résumer »
 │   ├── PostActions.svelte                 mail / dépôt / téléchargement — « Partager » et son mini-menu
@@ -114,7 +118,7 @@ recharger couperait l'enregistrement. TipTap vit dans `editor-vendor-*.js`
 | `panels.js` | quel panneau plein écran est ouvert (exclusion structurelle) |
 | `sidebar.js` | barre latérale ouverte ou repliée : tiroir jusqu'à 1100 px (rail, puis surimpression — poussée, elle écrasait le document sur tablette), colonne au-delà |
 | `extensionBridge.js` | dialogue `postMessage` avec l'extension Chrome |
-| `myBrain.js` | « Réglages → Après la réunion → MyBrain » : disponibilité, choix, derniers envois |
+| `myBrain.js` | « Réglages → MyBrain » : disponibilité, choix, derniers envois |
 | `aiHelp.js` | Aide IA d'une réunion : droits, réglage, lectures cadencées, mot d'appel, interventions — observe le direct par LiveTranscript, App.svelte n'en sait rien |
 | `toasts.js` | pile de toasts |
 | `orgContext.js`, `recordDeepLink.js`, `storeApproval.js` | vocabulaire de l'organisation, `#record`, approbation avant dépôt |
@@ -160,7 +164,7 @@ services/api/
     ├── auth/{login,session,password,recovery,sso,ssoFlow}
     ├── admin/{users,groups,settings,stats,myBrain,aiHelp,configChecks}
     ├── connect.js        relier un compte externe
-    ├── myBrain.js        « Réglages → Après la réunion → MyBrain », « Réessayer »
+    ├── myBrain.js        « Réglages → MyBrain », « Réessayer »
     ├── oauth2.js         callback Entra — HORS /api
     └── mobileAuth.js     /auth/mobile/* et /auth/verify — HORS /api
 ```
@@ -217,6 +221,8 @@ Sous le préfixe `/api`, sauf les deux dernières sections.
 | `/ai-help/item` | POST | Acquitter ou ranger une intervention |
 | `/ai-help/projects` | GET | Chercher la fiche d'un projet dans myBrain |
 | `/ai-help/tag-project` | POST | Relier un tag à la fiche d'un projet |
+| `/mcp/tokens` + `/create` `/delete` | GET/POST | « Accès MCP » : état du serveur, jetons et assistants autorisés du compte ; le jeton en clair n'est rendu qu'à la création |
+| `/mcp-oauth/request`, `/mcp-oauth/approve` | POST | Page d'autorisation d'un assistant MCP (`/mcp/authorize` du SPA) : la demande, puis l'adresse où repartir avec le code ou le refus |
 | `/auth/config` | GET | Capacités du serveur — **public** |
 | `/auth/session` | GET | État de session — **public**, ne renvoie jamais 401 |
 | `/auth/login` `/logout` `/change-password` | POST | Mot de passe |
@@ -226,8 +232,10 @@ Sous le préfixe `/api`, sauf les deux dernières sections.
 | `/admin/groups` + `/create` `/update` `/delete` `/members` | GET/POST | Groupes d'utilisateurs — **admin** (cf. AUTHENTIFICATION.md §3) |
 | `/admin/settings/auth` `/ai` `/actions` `/branding` `/org-context` `/transcript-corrections` | GET/POST | Réglages — **admin** |
 | `/admin/settings/ai/test` `/ai/test-transcription` `/ai/test-summary` | POST | Sondes réelles — **admin** |
+| `/admin/settings/ai/voice-test` | POST | Jeton éphémère du direct sur le modèle candidat, pour l'essai à la voix — **admin** |
 | `/admin/settings/mybrain` + `/test` | GET/POST | Connexion à myBrain (vérifiée), politique d'envoi — **admin** |
 | `/admin/settings/ai-help` | GET/POST | Aide IA : domaines proposés, mot d'appel, niveau d'intervention — **admin** |
+| `/admin/settings/mcp`, `/admin/mcp/tokens/delete` | GET/POST | Serveur MCP : ouverture, contenus exposés, durée des jetons ; tous les jetons, révocation — **admin** |
 | `/admin/stats` | GET | Statistiques d'usage filtrables (période, groupe, compte, template) : adoption, tableau par compte, dépenses d'IA estimées (`costs`) — **admin** |
 | `/admin/stats/prices/refresh` | POST | Relevé en ligne des tarifs d'IA et du taux de change — **admin** |
 | `/admin/stats/credits` | GET | Crédit de temps du mois, compte par compte — **admin** |
@@ -236,6 +244,16 @@ Sous le préfixe `/api`, sauf les deux dernières sections.
 
 Hors `/api` : `/oauth2/callback` (retour Entra, URI héritée du plugin),
 `/auth/mobile/start`, `/auth/mobile/exchange`, `/auth/verify`.
+
+Hors du contexte `/api` malgré son chemin : **`POST /api/mcp`**, le serveur MCP
+(`routes/mcp.js`, outils dans `lib/mcp/`). Ni cookie ni session : un jeton
+`Authorization: Bearer mbf_…` — personnel, ou obtenu par OAuth —, vérifié par
+la route elle-même. `GET`/`DELETE` répondent 405 (pas de flux SSE, pas de
+session MCP). Sa connexion OAuth (`routes/mcpOAuth.js`) l'est aussi, appelée par
+l'assistant sans cookie : `GET /.well-known/oauth-protected-resource[/api/mcp]`,
+`GET /.well-known/oauth-authorization-server`, `POST /api/mcp-oauth/register`,
+`POST /api/mcp-oauth/token` (formulaire ou JSON, limites de corps et de débit
+propres).
 
 ### 3.2 Règles du backend
 
@@ -254,9 +272,13 @@ Hors `/api` : `/oauth2/callback` (retour Entra, URI héritée du plugin),
   (`infographics` y manquait jusqu'au 2026-10-16 : les images survivaient au
   compte).
 - **Chaque route commence par `requireEmail` / `requireUser`**, sauf celles
-  qui n'ont pas d'identité à exiger (`/ping`, `/logout`, `/client-event`, les
+  qui n'ont pas d'identité à exiger (`/ping`, `/health`, `/logout`, `/client-event`, les
   routes `/auth/*` de connexion et de récupération) et les flux OAuth qui la
-  résolvent eux-mêmes (`/connect/start`, les callbacks). Le
+  résolvent eux-mêmes (`/connect/start`, les callbacks) — et `POST /api/mcp`,
+  qui résout la sienne par jeton, en `onRequest`, avant toute lecture du
+  corps, ainsi que l'enregistrement et l'échange de jetons OAuth du serveur
+  MCP (`/api/mcp-oauth/register`, `/token`), où l'identité est celle du code
+  ou du jeton de rafraîchissement présenté. Le
   routeur Traefik de la session native laisse passer toute requête qui porte un
   cookie `mybrief_sess`, valide ou non : c'est l'API qui juge. Les routes IA
   l'ont oublié jusqu'au 2026-10-16 — un cookie inventé dépensait la clé OpenAI
@@ -288,14 +310,17 @@ Hors `/api` : `/oauth2/callback` (retour Entra, URI héritée du plugin),
 |---|---|
 | `resume` | une réunion : transcription, compte rendu, versions, actions, `tagId`, `meetingId`, durée, `infographic.status`, `myBrain` (état de l'envoi), `aiHelp` (réglage et interventions de l'Aide IA — jamais lu par un compte rendu) |
 | `infographics` | le contenu (`layout`) ou l'ancienne image, **à part** : `/history` renvoie les documents entiers ; index `meetingId`, purgée avec le compte |
-| `user` | comptes, rôle (`user`/`admin`), mot de passe scrypt, état, `groupIds` (jamais vide : `default` à défaut) |
+| `user` | comptes, rôle (`user`/`admin`), mot de passe scrypt, état, `groupIds` (jamais vide : `default` à défaut), `featureNewsSeen` (nouveautés majeures déjà présentées, `routes/featureNews.js`) |
 | `userGroups` | groupes d'utilisateurs (`id`, `name`, `nameLower`, `color`, `isDefault`) ; le groupe `default` est créé au démarrage et ne se supprime pas |
 | `userTemplates` / `templates` | modèles de compte rendu (utilisateur / organisation) |
 | `userConfig` | contexte de l'utilisateur — **réécrite à zéro à chaque sauvegarde** |
 | `userTags` | tags (id, `label`, `labelLower`, `color`, `myBrainProject` : la fiche de projet reliée) |
 | `userActionSettings` | destinataires, dossiers, gabarits, approbation, règles par tag, choix d'envoi à myBrain, dernier réglage de l'Aide IA |
 | `userConnections` | comptes externes reliés (refresh token, scopes accordés, cache de dossier) |
-| `appSettings` | réglages d'organisation : `auth`, `ai`, `actions`, `branding`, `org-context`, `myBrain` (clé scellée), `aiHelp` |
+| `appSettings` | réglages d'organisation : `auth`, `ai`, `actions`, `branding`, `org-context`, `myBrain` (clé scellée), `aiHelp`, `mcp` |
+| `mcpTokens` | jetons MCP : **empreinte SHA-256 seule** (`tokenHash`, index unique), aperçu, échéance, dernier appel et client ; les accès OAuth y vivent aussi (`kind: 'oauth'`, `refreshHash`, `accessExpiresAt`, client) ; purgée avec le compte |
+| `mcpOAuthClients` | assistants inscrits d'eux-mêmes (RFC 7591) : nom, adresses de retour ; TTL 90 j sans usage |
+| `mcpOAuthCodes` | codes d'autorisation, **empreinte seule**, deux minutes (TTL), usage unique ; purgée avec le compte |
 | `actionMailLog` | piste d'audit des envois, TTL 90 j — **jamais le contenu** |
 | `deletedMeetingUsage` | minutes des réunions supprimées, comptées au quota jusqu'à la fin de leur mois (TTL) |
 | `authSession`, `authResetToken`, `authOAuthState` | sessions et jetons éphémères (décorateurs `app.sessions`, `app.resetTokens`, `app.oauthStates`) |

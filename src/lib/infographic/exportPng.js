@@ -14,6 +14,7 @@
  */
 import { tick } from 'svelte';
 import InfographicSheet from '../../components/infographic/InfographicSheet.svelte';
+import { svgRatio } from './svg.js';
 
 /** Largeur de rendu, en pixels CSS, et facteur de l'image finale. */
 export const EXPORT_WIDTH = 1080;
@@ -50,20 +51,6 @@ async function rasterize(img, scale) {
   } catch {
     // Canevas refusé (image d'un autre domaine) : on garde l'image d'origine.
   }
-}
-
-/** Proportions d'un SVG en data-URL, lues dans son viewBox — 0 si inconnues. */
-function svgRatio(src) {
-  const m = /^data:image\/svg\+xml(;base64)?[^,]*,(.*)$/s.exec(String(src || ''));
-  if (!m) return 0;
-  let text = '';
-  try {
-    text = m[1] ? atob(m[2]) : decodeURIComponent(m[2]);
-  } catch {
-    return 0;
-  }
-  const box = /viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(text);
-  return box && Number(box[2]) > 0 ? Number(box[1]) / Number(box[2]) : 0;
 }
 
 /**

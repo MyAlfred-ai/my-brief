@@ -23,37 +23,49 @@ mettre en pause, corriger un nom dans la transcription, terminer et rédiger le 
 
 **Elle est là dès que la réunion démarre.** Rien à régler avant : chaque réunion commence avec l'Aide
 IA allumée et tous ses **domaines d'intervention** — ou comme vous l'avez choisi une fois pour toutes
-dans [Régler l'Aide IA](regler-l-aide-ia.md). Pendant la réunion, vous coupez ce qui vous gêne d'un
-geste, et ce que vous coupez ne vaut que pour cette réunion.
+dans [Régler l'Aide IA](regler-l-aide-ia.md). Sur l'accueil, **Avant de démarrer** — l'icône des
+réglages sous **Démarrer** — porte un interrupteur **Alfred** : il l'allume ou la coupe pour la réunion
+qui va commencer, et pour elle seule. Pendant la réunion, vous coupez ce qui vous gêne d'un geste, et ce
+que vous coupez ne vaut que pour cette réunion.
 
 | Domaine | Ce que fait l'IA |
 |---|---|
 | **Garde-fou du projet** | Alerte quand une décision contredit l'objectif, le périmètre ou une échéance du projet de la réunion. Demande myBrain |
 | **Questions-réponses** | Répond à vos questions, à voix haute ou par écrit. Coupé, elle ne répond plus aux questions, mais fait encore ce que vous lui demandez |
-| **Ordre du jour** | Retient les points à traiter — annoncés à voix haute ou ajoutés au pupitre —, dit s'ils ont été tenus, signale ceux qu'on oublie et, à la fin, ceux qu'on n'a pas abordés |
+| **Ordre du jour** | Retient les points à traiter — annoncés à voix haute ou ajoutés dans son panneau —, dit s'ils ont été tenus, signale ceux qu'on oublie et, à la fin, ceux qu'on n'a pas abordés |
 | **Boîte à idées** | Propose une piste ou une question à se poser, une fois la réunion lancée : au plus une toutes les dix minutes, et seulement si elle apporte quelque chose de neuf. Le rythme suit les interventions spontanées choisies par votre administrateur — toutes les cinq minutes en « Soutenues », aucune en « Discrètes » |
 
 Un domaine que votre administrateur ne propose pas, ou auquel votre groupe n'a pas droit, n'apparaît
 pas.
 
-**Pendant la réunion, tout se change en un geste.** Sur ordinateur, une pastille violette rejoint la
-barre du bas : l'orbe allume ou éteint l'Aide IA, le bouton aux curseurs — **Choisir ce que suit
-l'Aide IA** — ouvre le menu de ses **Domaines d'intervention**, et **Demander** ouvre le pupitre. Dans
-ce menu, chaque domaine porte son nom, ce qu'il fait et son interrupteur ; un point sur le bouton
-signale qu'un domaine au moins est coupé. Le menu se referme d'un clic ailleurs, ou par la touche
-Échap. Sur téléphone, le bouton de l'Aide IA dans la barre de réunion ouvre le même pupitre ;
-l'interrupteur et les domaines y sont derrière l'icône des **Réglages de l'Aide IA**, en haut du
-pupitre.
+**Pendant la réunion, elle a son bouton et son panneau.** Sur ordinateur, trois boutons se suivent en
+haut de la réunion : **Actions**, **Notes** et celui de l'Aide IA, qui porte son prénom — « Alfred ».
+Chacun a sa couleur et ouvre son panneau au même endroit, à droite de la conversation : un seul à la
+fois. Un nouveau clic sur le bouton enfoncé, ou **Replier** en haut du panneau, rend toute la largeur
+à la transcription. Son bouton compte les interventions qui vous attendent.
 
-**Son prénom est écrit à côté de son orbe.** Dans la pastille, sous **Aide IA** : « Alfred, … » — le
-mot par lequel commencer votre phrase pour lui parler. Sur téléphone, il prend la place du libellé du
-bouton : « Alfred ». Il s'affiche dès que l'Aide IA est allumée : même avec les **Questions-réponses**
-coupées, il sert à lui demander un geste.
-Sur une fenêtre étroite, où la pastille se réduit à ses icônes, il reste dans l'infobulle de l'orbe. Ce
-prénom est choisi par votre administrateur ; « Alfred » est celui d'origine.
+En tête de son panneau, son prénom, ce qu'elle fait — « À l'écoute · dites « Alfred, … » », ou le
+nombre de fonctions coupées — et l'interrupteur **Aide IA pour cette réunion**, qui l'éteint ou la
+rallume. Dessous, trois onglets : **Conversation**, pour lui écrire et relire ce qu'elle a dit ;
+**Ordre du jour**, les points qu'elle suit, à compléter ou à corriger ; **Réglages**, où chaque
+domaine est une ligne à basculer, avec **Sons et voix** et la **Taille du texte**. Sur téléphone, le
+bouton de l'Aide IA, dans la barre de réunion, ouvre le même panneau.
 
-**Ses interventions arrivent au bas de la transcription, une à la fois.** Chacune porte l'orbe, le
-prénom de l'IA et son type :
+**Son prénom dit comment lui parler.** « Alfred, … » : c'est le mot par lequel commencer votre phrase.
+Il est écrit sur son bouton et dans l'en-tête de son panneau, dès qu'elle est allumée : même avec les
+**Questions-réponses** coupées, il sert à lui demander un geste. Ce prénom est choisi par votre
+administrateur ; « Alfred » est celui d'origine.
+
+**Au début de la réunion, son panneau s'ouvre de lui-même** si elle est allumée et qu'aucun autre
+n'est ouvert. Ses interventions et ses réponses s'y empilent vers le bas, la plus récente juste
+au-dessus du champ pour lui écrire — comme la transcription. Tant qu'il est ouvert, rien ne s'affiche
+au bas de la transcription, sauf la question du projet et la proposition de relier le tag. Passez à
+**Actions** ou à **Notes**, ou repliez le panneau : ses interventions arrivent alors en carte au bas
+de la transcription, une à la fois, et ses sons continuent de les annoncer. Sans l'Aide IA, il n'y a
+que deux boutons, **Actions** et **Notes**.
+
+**Sur téléphone, ses interventions arrivent au bas de la transcription, une à la fois.** Chacune
+porte l'orbe, le prénom de l'IA et son type :
 
 | Type | Ce que c'est |
 |---|---|
@@ -73,10 +85,10 @@ prénom de l'IA et son type :
 | Une courte mélodie | Le minuteur que vous lui avez demandé est arrivé à zéro |
 
 Une réponse à une question ne sonne pas : vous l'attendez. Si plusieurs interventions arrivent
-ensemble, un seul son retentit — celui de l'alerte, s'il y en a une. La cloche de la pastille — et
-celle de l'en-tête du pupitre — coupe tout pour cette réunion, sons et voix : **Son coupé**. Quels sons
-jouent, et si elle lit à voix haute, se choisit dans [Régler l'Aide IA](regler-l-aide-ia.md). Si le
-navigateur bloque le son, la cloche porte un point : un clic dans la page suffit à le rétablir.
+ensemble, un seul son retentit — celui de l'alerte, s'il y en a une. La ligne **Sons et voix**, dans
+les **Réglages** de son panneau, coupe tout pour cette réunion, sons et voix. Quels sons jouent, et si
+elle lit à voix haute, se choisit dans [Régler l'Aide IA](regler-l-aide-ia.md). Si le navigateur
+bloque le son, cette ligne le dit : un clic dans la page suffit à le rétablir.
 
 **Une seule fenêtre, une seule fermeture.** L'IA n'occupe jamais qu'une fenêtre : la carte de sa
 dernière intervention, ou la conversation. Quand d'autres interventions attendent, la carte le dit —
@@ -109,13 +121,13 @@ pour la poser.
 Atlasse » pose le tag **Atlas**, s'il est le seul à se prononcer ainsi. Elle lit aussi ce qui s'est
 dit juste avant votre question : « et lui, il en pense quoi ? » se comprend d'après la réunion.
 
-**Le pupitre est une conversation.** **Demander** ouvre un fil, comme une messagerie : votre question
+**Son panneau est d'abord une conversation.** L'onglet **Conversation** est un fil, comme une messagerie : votre question
 à droite, sa réponse à gauche, et les échanges qui s'empilent vers le bas. Tapez votre question, ou
 partez d'un des exemples — **Fais une synthèse**, **Où en est l'ordre du jour ?**, **Quelles actions
 ont été décidées ?**, **Qu'a-t-on oublié ?**, **D'autres idées ?**. Elle répond sur toute la réunion
 en cours, pas seulement sur ce qui vient d'être dit : une synthèse ou une liste d'actions arrive en
 quelques lignes, un point par ligne. Ses réponses sont mises en forme — gras, listes, liens : un
-lien vers une fiche de myBrain s'ouvre dans un nouvel onglet. Le pupitre reste ouvert tant que vous
+lien vers une fiche de myBrain s'ouvre dans un nouvel onglet. Le panneau reste ouvert tant que vous
 ne le fermez pas, et le fil garde aussi ce qu'elle a dit d'elle-même — c'est là qu'on relit une
 alerte rangée.
 
@@ -134,7 +146,7 @@ alerte rangée.
 | « Alfred, agrandis » — ou « Alfred, plus petit » | Agrandit ou réduit sa fenêtre et son texte, d'un cran |
 | « Alfred, mets la réunion en pause » | Met la réunion en pause, comme le bouton **Pause** |
 | « Reprends la réunion » — **par écrit** | Reprend la réunion, comme le bouton **Reprendre**. En pause, le micro est coupé : elle n'entend plus rien, demandez-le-lui dans le pupitre |
-| « Alfred, termine la réunion » | Arrête l'enregistrement et range la réunion dans l'historique, sans compte rendu — le geste d'**Enregistrer sans résumé** |
+| « Alfred, termine la réunion » | Arrête l'enregistrement et range la réunion dans **Mes réunions**, sans compte rendu — le geste d'**Enregistrer, rédiger plus tard** |
 | « Alfred, fais le compte rendu avec le template Réunion de décision » | Termine la réunion et rédige le compte rendu avec ce template. Sans nom de template : celui qui est déjà choisi |
 | « Alfred, à la fin, le compte rendu avec le template Brainstorming » | Retient ce template sans arrêter la réunion. Il est choisi d'avance quand vous terminez, et « Alfred, termine la réunion » rédige alors ce compte rendu |
 | « Alfred, remplace partout Durend par Durand » | Corrige la transcription : partout si vous le dites, sinon dans la prise de parole la plus récente |
@@ -157,29 +169,29 @@ transcription : un anneau qui se vide, le temps qui reste, ce à quoi il sert, e
 - **Un seul à la fois.** En demander un autre remplace celui qui tourne ; « mets le minuteur à dix
   minutes » le relance pour dix minutes.
 - **Il ne se règle qu'en le demandant.** L'écran n'a que sa croix. En pause, le micro est coupé :
-  écrivez-le dans le pupitre, ou cliquez la croix.
+  écrivez-le dans son panneau, ou cliquez la croix.
 - **Il continue quoi qu'il arrive à l'écran** : fenêtre de l'IA fermée, réunion en pause, page
   rechargée — il reprend où il en était. Il s'arrête avec la réunion.
 - **Les dix dernières secondes**, le temps bat. À zéro, la capsule se remplit, dit **Temps
   écoulé**, la mélodie joue ; elle s'efface seule au bout d'une minute, ou d'un clic sur sa croix —
   **Fermer le minuteur**.
-- **Il se lit de loin** : **A+** et **A−**, qui règlent la taille de la fenêtre de l'IA, agrandissent
-  aussi le décompte.
-- **Sa mélodie se coupe** comme ses autres sons : la cloche de sa pastille pour cette réunion,
-  **Fin du minuteur** dans **Réglages → Pendant la réunion → Aide IA** pour toutes. Le décompte, lui,
+- **Il se lit de loin** : la **Taille du texte**, dans les **Réglages** de son panneau, agrandit aussi
+  le décompte.
+- **Sa mélodie se coupe** comme ses autres sons : la ligne **Sons et voix** pour cette réunion,
+  **Fin du minuteur** dans **Réglages → Aide IA** pour toutes. Le décompte, lui,
   s'affiche toujours.
 
-**Questions-réponses coupées, elle agit sans répondre.** Le pupitre garde son champ — **Une demande :
+**Questions-réponses coupées, elle agit sans répondre.** La conversation garde son champ — **Une demande :
 un tag, une note, un minuteur, une pause…** — mais plus ses questions d'exemple. Une question ne reçoit pas de
 réponse, et elle le dit. Posée à voix haute, un bandeau au-dessus de la transcription : **Questions-réponses
 coupées : Alfred ne répond pas, mais fait ce que vous lui demandez — un tag, une note, une pause…** ; un
-clic le ferme, votre demande suivante aussi. Posée au pupitre : **C'est une question : Alfred n'y répond
+clic le ferme, votre demande suivante aussi. Posée dans son panneau : **C'est une question : Alfred n'y répond
 pas, les questions-réponses sont coupées.** C'est l'IA qui juge si c'était une question ou une demande :
 « Alfred, on fait une pause ? » est une demande.
 
 **Ce qu'elle fait de la réunion, et ce qu'elle ne fait pas.** Elle ne supprime jamais rien : ni une
 réunion, ni une prise de parole. « Termine » range la réunion avec ses notes et ses actions ; le compte
-rendu reste à un clic, depuis l'historique. Un template qu'elle ne trouve pas ne lance rien : la
+rendu reste à un clic, depuis **Mes réunions**. Un template qu'elle ne trouve pas ne lance rien : la
 réunion continue. Ces gestes ne partent que si vous les demandez nettement — « on termine bientôt »
 n'en est pas un ; dans le doute, elle vous demande de confirmer. Un compte rendu commandé « pour la
 fin » est oublié si la page est rechargée avant : redemandez-le.
@@ -193,14 +205,14 @@ main, d'un double-clic sur la ligne — voir
 
 **L'ordre du jour se dicte.** Annoncez-le en ouvrant la réunion : « À l'ordre du jour : le budget, le
 planning, le recrutement ». L'IA les retient et le dit : **J'ai noté l'ordre du jour**, avec la liste. Un point mal
-compris ? **Corriger** ouvre les réglages du pupitre : une croix retire un point, **Ajouter un point…** en ajoute
+compris ? **Corriger** ouvre l'onglet **Ordre du jour** de son panneau : une croix retire un point, **Ajouter un point…** en ajoute
 un. Un micro marque les points qu'elle a retenus d'après ce qui s'est dit. Un point que vous retirez
 n'y revient pas tout seul, même si on le redit ; demandez-le-lui pour le remettre.
 
 Vous pouvez aussi le lui dicter ou l'interroger : « Alfred, à l'ordre du jour : … », « Alfred,
 rappelle-nous l'ordre du jour », « Alfred, ajoute les questions diverses ». Le dicter marche toujours ;
 l'interroger demande les **Questions-réponses**.
-**Où en est l'ordre du jour ?** — à voix haute, ou la suggestion du pupitre — lui fait dire ce qui a
+**Où en est l'ordre du jour ?** — à voix haute, ou la suggestion de son panneau — lui fait dire ce qui a
 été traité et ce qui ne l'a pas été. La réponse porte la liste des points, chacun avec son état.
 
 **Quand la réunion se termine** — on conclut, on se remercie — et qu'un point n'a jamais été abordé,
@@ -221,11 +233,11 @@ projet » ou « notre client » : plus votre contexte dit qui vous êtes, mieux 
 | **Votre groupe n'a pas le droit « Aide IA avec myBrain »** | Votre administrateur ne l'a pas ouvert à votre groupe |
 | **La clé de myBrain n'a pas le droit « lire »** | C'est la connexion de myBrief à myBrain qui est à corriger, par un administrateur |
 
-Le pupitre le rappelle sous le champ de saisie. Sans rien de tout cela, myBrain a été consulté.
+La conversation le rappelle sous le champ de saisie. Sans rien de tout cela, myBrain a été consulté.
 
 **Le projet de la réunion** est reconnu d'après son tag, puis d'après ce qui se dit. Si l'IA ne le
 trouve pas, elle demande : **De quel projet parle cette réunion ?**, avec des fiches à choisir d'un
-geste, ou **Aucun de ceux-là**. Dans le pupitre, **Changer** le corrige à tout moment ; **Sans projet**
+geste, ou **Aucun de ceux-là**. Dans les **Réglages** de son panneau, **Changer** le corrige à tout moment ; **Sans projet**
 y renonce.
 
 **Un tag peut retenir son projet.** Une fois le projet connu, si la réunion porte un tag qui ne mène
@@ -245,13 +257,18 @@ de myBrain lui restent fermées.
 cherche chaque nom que vous avez cité — projet, client, personne — et lit jusqu'à quatre fiches de
 plus. Un nom que la transcription a écorché est cherché sous les graphies qui se prononcent pareil :
 « le projet Atlasse » retrouve la fiche **Projet Atlas**, « Durend » celle de **Durand**. Une question
-posée par écrit au pupitre est cherchée de la même façon.
+posée par écrit dans son panneau est cherchée de la même façon.
 
 **Ses interventions restent avec la réunion, mais n'entrent pas dans le compte rendu.** Ni le résumé ni
 l'envoi à myBrain ne les reprennent.
 
-**Défaut connu.** Une fois la réunion terminée, ses interventions ne se relisent pas encore depuis
-l'historique : elles sont gardées, mais aucun écran ne les montre.
+**Relire ce qu'elle a dit, après la réunion.** Une réunion où l'Aide IA est intervenue garde, en haut
+à droite, son bouton à son prénom — **Alfred** —, à côté d'**Actions** et de **Notes** : les mêmes
+trois boutons que pendant la réunion, au même endroit. Il ouvre son panneau à droite du compte rendu,
+en lecture : vos questions et ses réponses, ses idées, ses alertes, ses rappels, dans l'ordre, chacun
+à son heure. Une intervention que vous aviez écartée porte la mention **écartée**. Rien ne s'y
+change : c'est une relecture. Sur téléphone, c'est un troisième bouton en bas de l'écran, avec
+**Notes** et **Actions**. Une réunion où elle n'a rien dit n'a pas ce bouton.
 
 **Défaut connu.** Le lien d'un tag à son projet ne se voit ni ne se retire depuis **Mes tags** : il
 ne se change qu'en reliant le tag à un autre projet, pendant une réunion.
@@ -270,10 +287,14 @@ ne se change qu'en reliant le tag à un autre projet, pendant une réunion.
 
 | Où | Quoi |
 |---|---|
-| Barre du bas, pastille violette | L'allumer ou l'éteindre, couper son son, **Demander** — et chaque domaine, dans le menu **Domaines d'intervention** |
-| Pupitre | Lui parler, couper son son, et relire tout ce qu'elle a dit depuis le début |
-| Pupitre, **Réglages de l'Aide IA** | L'allumer ou l'éteindre, chaque domaine, l'**Ordre du jour** point par point, le projet de la réunion |
-| **Réglages → Pendant la réunion → Aide IA**, et le même onglet sous **Préférences IA** | Pour toutes vos réunions : comment elle démarre, ses sons, sa voix |
+| Accueil, **Avant de démarrer**, **Alfred** | L'allumer ou la couper pour la réunion qui va commencer |
+| En haut de la réunion, le bouton à son prénom | Ouvrir ou replier son panneau |
+| Son panneau, en-tête | L'allumer ou l'éteindre pour cette réunion |
+| Son panneau, **Conversation** | Lui parler, et relire tout ce qu'elle a dit depuis le début |
+| Son panneau, **Ordre du jour** | Les points qu'elle suit : en ajouter, en retirer |
+| Réunion terminée, le bouton à son prénom | Relire tout ce qu'elle a dit pendant la réunion |
+| Son panneau, **Réglages** | Chaque domaine, le projet de la réunion, **Sons et voix**, la **Taille du texte** |
+| **Réglages → Aide IA** | Pour toutes vos réunions : comment elle démarre, ses sons, sa voix |
 
 Ce que vous changez pendant une réunion ne vaut que pour elle : la suivante repart de **Réglages →
 Aide IA**. Le niveau de ses interventions spontanées se règle pour toute l'installation, par votre
@@ -308,8 +329,9 @@ s'affiche, chacun le voit en revenant. On a besoin d'un peu plus : « Alfred, aj
 **Finir sans toucher l'écran.** « Merci à tous. Alfred, fais le compte rendu avec le template Réunion
 de décision. » L'enregistrement s'arrête et le compte rendu se rédige avec ce template.
 
-**Une réunion où l'IA n'a pas sa place.** Éteignez-la d'un clic sur l'orbe, dès le début. Elle reste
-éteinte pour cette réunion ; la suivante démarre comme vos réglages le disent.
+**Une réunion où l'IA n'a pas sa place.** Coupez **Alfred** dans **Avant de démarrer**, avant de
+lancer la réunion — ou éteignez-la d'un clic sur l'orbe, dès le début. Elle reste éteinte pour cette
+réunion ; la suivante démarre comme vos réglages le disent.
 
 ## Voir aussi
 

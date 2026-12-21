@@ -1,16 +1,25 @@
 <script>
   /**
-   * Le pupitre de l'Aide IA — une CONVERSATION. Ouvert par « Demander »
-   * (pastille du dock) ou le bouton « Aide IA » de la barre du téléphone, il
-   * n'est presque que cela : le fil de ce qu'on lui a demandé et de ce qu'elle
-   * a dit, qui s'empile vers le bas ; quelques questions d'exemple ; un champ.
-   * On lui demande une synthèse, l'ordre du jour, les actions, des idées — ou
-   * n'importe quoi sur la réunion en cours.
+   * Le panneau de l'Aide IA — d'abord une CONVERSATION : le fil de ce qu'on
+   * lui a demandé et de ce qu'elle a dit, qui s'empile vers le bas ; quelques
+   * questions d'exemple ; un champ. On lui demande une synthèse, l'ordre du
+   * jour, les actions, des idées — ou n'importe quoi sur la réunion en cours.
    *
-   * Décision du 2026-11-12, contre le pupitre précédent, qui montrait d'abord
-   * ses réglages (domaines, ordre du jour, projet) et refermait à la première
-   * question : on y vient pour PARLER à l'IA. Les réglages restent à un geste,
-   * derrière l'icône de l'en-tête (AiHelpSettings).
+   * À l'ordinateur il occupe la zone de droite de la réunion (`embedded`,
+   * MeetingDrawer), ouverte par le bouton à son nom dans l'en-tête ; au
+   * téléphone, la scène (AiHelpStage) l'ouvre en fenêtre.
+   *
+   * ── Ce qui l'entoure, en toutes lettres (décision du 2026-12-16) ─────────
+   * Ses commandes étaient des icônes de 32 px sans nom, en double dans la
+   * pastille du dock et dans son en-tête (cloche, curseurs, A−/A+), et le
+   * plus gros bouton de la pastille l'éteignait sans le dire. Désormais :
+   *   - l'en-tête dit qui elle est et ce qu'elle fait (« À l'écoute · dites
+   *     « Alfred, … » », ou combien de fonctions sont coupées), avec UN
+   *     interrupteur pour l'éteindre — visible depuis les trois onglets ;
+   *   - trois onglets nommés : Conversation, Ordre du jour (AiHelpAgendaPanel,
+   *     si le compte y a droit), Réglages (AiHelpSettings) ;
+   *   - les exemples passent à la ligne : en rangée défilante, trois sur cinq
+   *     étaient hors champ sans que rien ne le dise (840 px dans 364).
    *
    * Le fil montre TOUT ce qu'elle a dit — ses réponses comme ses interventions
    * spontanées — : c'est aussi l'endroit où relire une alerte rangée. Une
@@ -25,19 +34,23 @@
     aiHelpOrb,
     aiHelpDeskView,
     aiHelpDomainOn,
-    aiHelpSize,
-    AI_HELP_SIZE_MAX,
+    AI_HELP_DOMAINS,
     askAiHelp,
     closeAiHelpCards,
-    resizeAiHelp,
     setAiHelpEnabled,
   } from '../../stores/aiHelp.js';
   import AiOrb from './AiOrb.svelte';
   import AiIcon from './AiIcon.svelte';
-  import AiHelpCard from './AiHelpCard.svelte';
+  import AiHelpMessage from './AiHelpMessage.svelte';
   import AiHelpSwitch from './AiHelpSwitch.svelte';
   import AiHelpSettings from './AiHelpSettings.svelte';
-  import AiHelpSoundButton from './AiHelpSoundButton.svelte';
+  import AiHelpAgendaPanel from './AiHelpAgendaPanel.svelte';
+
+  /** Dans la zone de la réunion (MeetingDrawer) : la zone fait le cadre, et
+   *  « Fermer » devient « Replier » — replier n'écarte rien. */
+  export let embedded = false;
+  /** Replier la zone ; `null` : pas de bouton (la zone a le sien). */
+  export let onFold = null;
 
   /** À cette distance du bas, on considère qu'on suit la conversation. */
   const NEAR_BOTTOM_PX = 48;
@@ -54,7 +67,21 @@
   // Questions-réponses coupées, le champ reste : on lui demande encore des
   // gestes. Les exemples, eux, sont des questions — ils s'effacent.
   $: answers = aiHelpDomainOn($aiHelp, 'qa');
-  $: settings = $aiHelpDeskView === 'settings';
+  // L'ordre du jour n'a son onglet que si le compte peut le faire suivre.
+  $: tabs = ['chat', ...($aiHelp.allowed.agenda ? ['agenda'] : []), 'settings'];
+  $: view = tabs.includes($aiHelpDeskView) ? $aiHelpDeskView : 'chat';
+  // Ce qu'elle fait, en une ligne : une fonction coupée se voit sans ouvrir les
+  // réglages. Un domaine auquel le compte n'a pas droit n'est pas « coupé ».
+  $: cut = AI_HELP_DOMAINS.filter(
+    (key) => $aiHelp.allowed[key] && $aiHelp.domains[key] !== true,
+  ).length;
+  $: status = !on
+    ? T.setupOff
+    : cut === 1
+      ? T.statusCutOne
+      : cut > 1
+        ? fill(T.statusCutMany, { count: cut })
+        : fill(T.statusListening, { name });
   // Un rappel n'entre dans le fil qu'une fois sonné.
   $: messages = $aiHelp.items.filter(
     (item) => !(item.kind === 'reminder' && Date.parse(item.dueAt) > Date.now()),
@@ -65,7 +92,6 @@
   // Fermer la conversation ferme TOUT : ce qui restait ouvert s'y lisait, rien
   // ne doit ressurgir en carte derrière elle.
   const close = () => closeAiHelpCards();
-  const toggleSettings = () => aiHelpDeskView.set(settings ? 'chat' : 'settings');
 
   function ask(question) {
     const text = String(question || '').trim();
@@ -99,84 +125,89 @@
   onDestroy(() => observer?.disconnect());
 </script>
 
-<section class="aidk" aria-label={fill(T.askTitle, { name })}>
+<section class="aidk" class:aidk-embedded={embedded} aria-label={fill(T.askTitle, { name })}>
   <header class="aidk-head">
-    <AiOrb state={$aiHelpOrb} size={30} />
-    <!-- Le prénom seul : l'en-tête porte quatre boutons, et un téléphone n'a pas
-         la place de « Demander à … » en plus. -->
-    <span class="aidk-title">{settings ? T.settings : name}</span>
-    <button
-      type="button"
-      class="aidk-icon-btn aidk-size-btn"
-      aria-label={T.sizeDown}
-      title={T.sizeDown}
-      disabled={$aiHelpSize <= 0}
-      on:click={() => resizeAiHelp(-1)}>A−</button
-    >
-    <button
-      type="button"
-      class="aidk-icon-btn aidk-size-btn aidk-size-up"
-      aria-label={T.sizeUp}
-      title={T.sizeUp}
-      disabled={$aiHelpSize >= AI_HELP_SIZE_MAX}
-      on:click={() => resizeAiHelp(1)}>A+</button
-    >
-    <!-- Couper le son : au téléphone, le seul endroit où le faire d'un geste. -->
-    <AiHelpSoundButton variant="desk" />
-    <button
-      type="button"
-      class="aidk-icon-btn"
-      class:aidk-icon-on={settings}
-      aria-pressed={settings}
-      aria-label={T.settings}
-      title={T.settings}
-      on:click={toggleSettings}
-    >
-      <AiIcon name="settings" size={17} />
-    </button>
-    <button type="button" class="aidk-icon-btn" aria-label={T.close} on:click={close}>
-      <AiIcon name="close" size={16} strokeWidth={2} />
-    </button>
+    <AiOrb state={$aiHelpOrb} size={36} />
+    <span class="aidk-id">
+      <span class="aidk-title">{name}</span>
+      <span class="aidk-status">{status}</span>
+    </span>
+    <AiHelpSwitch checked={on} label={T.setupSwitch} onChange={setAiHelpEnabled} />
+    {#if !embedded}
+      <button type="button" class="aidk-icon-btn" aria-label={T.close} on:click={close}>
+        <AiIcon name="close" size={17} strokeWidth={2} />
+      </button>
+    {:else if onFold}
+      <button
+        type="button"
+        class="aidk-icon-btn"
+        aria-label={T.fold}
+        title={T.fold}
+        on:click={onFold}
+      >
+        <AiIcon name="fold" size={19} strokeWidth={2} />
+      </button>
+    {/if}
   </header>
 
-  {#if settings}
-    <AiHelpSettings />
+  {#if !on}
+    <!-- Éteinte : le panneau le dit, et un geste suffit à la rallumer. -->
+    <div class="aidk-off">
+      <p class="aidk-off-title">{T.offTitle}</p>
+      <p class="aidk-muted">{T.offBody}</p>
+      <button type="button" class="aidk-chip" on:click={() => setAiHelpEnabled(true)}>
+        {T.turnOn}
+      </button>
+    </div>
   {:else}
-    <div class="aidk-thread" bind:this={thread} on:scroll={onScroll} role="log" aria-live="polite">
-      <div class="aidk-thread-inner" bind:this={inner}>
-        {#if messages.length === 0 && waiting.length === 0}
-          <p class="aidk-empty">
-            {on ? fill(answers ? T.chatEmpty : T.chatEmptyCommands, { name }) : T.setupOff}
-          </p>
-        {/if}
-        {#each messages as item (item.id)}
-          {#if item.question}
-            <p class="aidk-me">
-              {#if item.voice}<AiIcon name="voice" size={13} />{/if}{item.question}
-            </p>
-          {/if}
-          <div
-            class="aidk-ai"
-            class:aidk-ai-strong={item.kind === 'alert' ||
-              item.kind === 'reminder' ||
-              item.event === 'closing'}
-          >
-            <AiHelpCard chat {name} {item} myBrainUrl={$aiHelp.myBrainUrl} />
-          </div>
-        {/each}
-        {#each waiting as wait (wait.key)}
-          <p class="aidk-me">
-            {#if wait.voice}<AiIcon name="voice" size={13} />{/if}{wait.question}
-          </p>
-          <div class="aidk-ai" role="status">
-            <AiHelpCard chat thinking {name} item={{ kind: 'answer' }} />
-          </div>
-        {/each}
-        {#if errorText}<p class="aidk-error" role="alert">{errorText}</p>{/if}
-      </div>
+    <div class="aidk-tabs" role="tablist" aria-label={name}>
+      {#each tabs as key (key)}
+        <button
+          type="button"
+          role="tab"
+          class="aidk-tab"
+          aria-selected={view === key}
+          on:click={() => aiHelpDeskView.set(key)}
+        >
+          {T.tabs[key]}
+        </button>
+      {/each}
     </div>
 
-    {#if on}
+    {#if view === 'settings'}
+      <AiHelpSettings />
+    {:else if view === 'agenda'}
+      <AiHelpAgendaPanel />
+    {:else}
+      <div
+        class="aidk-thread"
+        bind:this={thread}
+        on:scroll={onScroll}
+        role="log"
+        aria-live="polite"
+      >
+        <div class="aidk-thread-inner" bind:this={inner}>
+          {#if messages.length === 0 && waiting.length === 0}
+            <p class="aidk-empty">
+              {fill(answers ? T.chatEmpty : T.chatEmptyCommands, { name })}
+            </p>
+          {/if}
+          {#each messages as item (item.id)}
+            <AiHelpMessage {item} {name} myBrainUrl={$aiHelp.myBrainUrl} />
+          {/each}
+          {#each waiting as wait (wait.key)}
+            <AiHelpMessage
+              thinking
+              {name}
+              item={{ kind: 'answer' }}
+              question={wait.question}
+              voice={wait.voice}
+            />
+          {/each}
+          {#if errorText}<p class="aidk-error" role="alert">{errorText}</p>{/if}
+        </div>
+      </div>
+
       {#if answers}
         <div class="aidk-suggestions">
           {#each T.suggestions as suggestion (suggestion)}
@@ -204,12 +235,6 @@
           <AiIcon name="send" size={17} strokeWidth={2.2} />
         </button>
       </form>
-    {:else}
-      <!-- Éteinte : un geste suffit à la rallumer, sans passer par les réglages. -->
-      <div class="aidk-off">
-        <span class="aidk-muted">{T.setupSwitch}</span>
-        <AiHelpSwitch checked={on} label={T.setupSwitch} onChange={setAiHelpEnabled} />
-      </div>
     {/if}
   {/if}
 </section>
@@ -230,22 +255,84 @@
     font-family: 'Lexend', sans-serif;
     text-align: left;
   }
+  /* Dans la zone de la réunion : elle fait le cadre, le panneau en prend la hauteur. */
+  .aidk.aidk-embedded {
+    height: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
   .aidk-head {
     flex: none;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
   }
-  .aidk-title {
+  /* Son nom, et dessous ce qu'elle fait : la ligne d'état remplace le mot
+     d'appel qui s'écrivait dans la pastille du dock. */
+  .aidk-id {
     flex: 1;
     min-width: 0;
-    font-size: calc(14.5px * var(--ai-scale, 1));
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .aidk-title {
+    font-size: calc(15.5px * var(--ai-scale, 1));
     font-weight: 600;
+    line-height: 1.2;
     color: var(--ai-ink);
   }
+  .aidk-status {
+    font-size: calc(12px * var(--ai-scale, 1));
+    line-height: 1.3;
+    /* Étroit, elle tient en deux lignes égales plutôt qu'en une et trois signes. */
+    text-wrap: balance;
+    color: var(--mb-text-secondary);
+  }
+  /* Trois onglets nommés : celui qu'on regarde est en relief. */
+  .aidk-tabs {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--ai-soft);
+  }
+  /* Largeur selon le nom, le reste partagé : « Conversation » ne tenait pas
+     dans un tiers de la zone à 1 024 px. Agrandis, ils passent à la ligne. */
+  .aidk-tab {
+    flex: 1 1 auto;
+    min-height: 38px;
+    padding: 0 4px;
+    white-space: nowrap;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--mb-text-secondary);
+    font-family: inherit;
+    font-size: calc(12.5px * var(--ai-scale, 1));
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .aidk-tab:hover {
+    color: var(--ai-ink);
+  }
+  .aidk-tab[aria-selected='true'] {
+    background: var(--surface);
+    color: var(--ai-ink);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgb(var(--ai-rgb) / 0.22);
+  }
   .aidk-icon-btn {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
     flex: none;
     display: inline-flex;
     align-items: center;
@@ -259,25 +346,6 @@
   }
   .aidk-icon-btn:hover {
     background: var(--ai-soft);
-  }
-  .aidk-icon-on {
-    background: var(--ai-soft-strong);
-    color: var(--ai-ink);
-  }
-  .aidk-size-btn {
-    font-family: inherit;
-    font-size: calc(11.5px * var(--ai-scale, 1));
-    font-weight: 600;
-  }
-  .aidk-size-up {
-    font-size: calc(14.5px * var(--ai-scale, 1));
-  }
-  .aidk-icon-btn:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-  .aidk-icon-btn:disabled:hover {
-    background: transparent;
   }
 
   /* Le fil : c'est lui qui prend la place, et lui seul qui défile. */
@@ -306,37 +374,7 @@
     text-align: center;
     color: var(--mb-text-secondary);
   }
-  /* Ce qu'on lui a demandé : à droite, dans la teinte pleine. */
-  .aidk-me {
-    align-self: flex-end;
-    max-width: 86%;
-    margin: 4px 0 0;
-    padding: 8px 12px;
-    border-radius: 16px 16px 4px 16px;
-    background: var(--ai);
-    color: #fff;
-    font-size: calc(13px * var(--ai-scale, 1));
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-    animation: aidk-in 0.25s ease both;
-  }
-  .aidk-me :global(svg) {
-    margin-right: 5px;
-    vertical-align: -2px;
-    opacity: 0.85;
-  }
-  /* Ce qu'elle a dit : à gauche, sur fond clair. */
-  .aidk-ai {
-    align-self: flex-start;
-    max-width: 94%;
-    padding: 9px 12px;
-    border-radius: 16px 16px 16px 4px;
-    background: var(--ai-soft);
-    animation: aidk-in 0.25s ease both;
-  }
-  .aidk-ai-strong {
-    box-shadow: inset 3px 0 0 var(--ai);
-  }
+  /* Les bulles du fil : AiHelpMessage, partagé avec l'onglet de relecture. */
   .aidk-muted {
     margin: 0;
     font-size: calc(12px * var(--ai-scale, 1));
@@ -360,30 +398,33 @@
     clip-path: inset(50%);
   }
   .aidk-off {
-    flex: none;
+    flex: 1;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 10px;
+    padding: 0 12px;
+    text-align: center;
+  }
+  .aidk-off-title {
+    margin: 0;
+    font-size: calc(14.5px * var(--ai-scale, 1));
+    font-weight: 600;
+    color: var(--ink);
   }
 
-  /* Les exemples : une seule rangée, qui défile de côté plutôt que de manger
-     la hauteur du fil. */
+  /* Les exemples : ils passent à la ligne, tous visibles. En une rangée
+     défilante, trois sur cinq restaient hors champ sans que rien ne le dise. */
   .aidk-suggestions {
     flex: none;
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -14px;
-    padding: 0 14px;
-  }
-  .aidk-suggestions::-webkit-scrollbar {
-    display: none;
   }
   .aidk-chip {
     flex: none;
-    min-height: 30px;
+    min-height: 34px;
     padding: 0 12px;
     border: 1.5px solid var(--ai-line);
     border-radius: 15px;
@@ -452,22 +493,21 @@
     outline-offset: 2px;
   }
 
-  @keyframes aidk-in {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
   /* Téléphone : le clavier prend la moitié de l'écran — le pupitre s'en tient
      à ce qu'il reste. */
   @media (max-width: 768px) {
     .aidk {
       height: min(calc(48vh + 12vh * var(--ai-scale, 1)), calc(520px * var(--ai-scale, 1)));
+    }
+    /* Les exemples à la ligne prennent de la hauteur au fil : plus serrés, ils
+       tiennent à deux par rangée. */
+    .aidk-suggestions .aidk-chip {
+      padding: 0 10px;
+      font-size: calc(11.5px * var(--ai-scale, 1));
+    }
+    .aidk-empty {
+      font-size: calc(12.5px * var(--ai-scale, 1));
+      line-height: 1.5;
     }
   }
   @media (pointer: coarse) {
@@ -476,19 +516,16 @@
       width: 44px;
       height: 44px;
     }
+    .aidk-tab {
+      min-height: 44px;
+    }
     .aidk-chip {
-      min-height: 38px;
+      min-height: 40px;
     }
     .aidk-form input {
       height: 46px;
       /* 16 px : en dessous, Safari iOS zoome sur le champ à la saisie. */
       font-size: calc(16px * var(--ai-scale, 1));
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .aidk-me,
-    .aidk-ai {
-      animation: none;
     }
   }
 </style>

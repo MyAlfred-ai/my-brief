@@ -16,7 +16,7 @@
  * Les effets de bord de fermeture (recharger templates/statut mail) restent
  * dans App.svelte — le store ne connaît que la navigation.
  */
-import { writable } from 'svelte/store';
+import { writable, derived, get } from 'svelte/store';
 
 /** @typedef {'config'|'admin'} PanelName */
 
@@ -63,6 +63,13 @@ export const activePanel = writable(null);
  */
 export function openPanel(name, section = '', sub = '') {
   if (!PANEL_HASHES[name]) return;
+  // Ouverte depuis l'extérieur des réglages (ou depuis une autre page seule),
+  // une page de SOLO_SECTIONS s'affiche SEULE — cf. soloPage.
+  const solo =
+    name === 'config' &&
+    SOLO_SECTIONS.includes(section) &&
+    (get(activePanel) !== 'config' || !!get(soloPage));
+  soloSection.set(solo ? section : '');
   activePanel.set(name);
   if (section) {
     panelNav.update((nav) =>
@@ -71,7 +78,8 @@ export function openPanel(name, section = '', sub = '') {
         : { ...nav, active: section, sub },
     );
   }
-  window.location.hash = PANEL_HASHES[name];
+  // Une page seule garde SON adresse (#my-tags) : recharger la rouvre seule.
+  window.location.hash = (solo && hashOfSection(section)) || PANEL_HASHES[name];
 }
 
 /**
@@ -81,6 +89,7 @@ export function openPanel(name, section = '', sub = '') {
  */
 export function closePanel() {
   activePanel.set(null);
+  soloSection.set('');
   if (panelFromHash(window.location.hash)) {
     history.replaceState(null, '', window.location.pathname + window.location.search);
   }
@@ -94,7 +103,13 @@ export function closePanel() {
 export function syncFromHash() {
   const hash = window.location.hash;
   activePanel.set(panelFromHash(hash));
-  if (SECTION_HASHES[hash]) selectPanelSection(SECTION_HASHES[hash]);
+  const section = SECTION_HASHES[hash];
+  // L'adresse d'une page qui s'ouvre seule l'ouvre seule (lien, rechargement) ;
+  // toute autre adresse de « Réglages » y met fin.
+  soloSection.set(SOLO_SECTIONS.includes(section) ? section : '');
+  // Déjà sur la page (openPanel vient de poser ce hash) : ne pas la
+  // resélectionner, l'onglet visé serait perdu.
+  if (section && get(panelNav).active !== section) selectPanelSection(section);
 }
 
 // ── Navigation de sections du panneau ouvert ─────────────────────────────────
@@ -118,12 +133,22 @@ export function syncFromHash() {
 // `collapsible` (Administration) : les groupes deviennent des RUBRIQUES qu'on
 // replie. Chaque entrée porte alors `groupId` (clé stable, la langue change le
 // libellé) et `groupIcon`.
+// `fixed` avec `collapsible` : même dessin (l'icône sur la rubrique, ses pages
+// sous un trait), mais rien ne se replie — toutes les pages restent visibles.
 //
 // `sub` désigne un onglet À L'INTÉRIEUR de la section active (« Actions » →
 // « Entreposer ») : c'est ce qui permet à un raccourci d'aboutir au bon écran
 // d'une page qui en regroupe plusieurs.
 
-const EMPTY_NAV = { owner: null, title: '', items: [], active: '', sub: '', collapsible: false };
+const EMPTY_NAV = {
+  owner: null,
+  title: '',
+  items: [],
+  active: '',
+  sub: '',
+  collapsible: false,
+  fixed: false,
+};
 
 /**
  * @type {import('svelte/store').Writable<{
@@ -134,6 +159,7 @@ const EMPTY_NAV = { owner: null, title: '', items: [], active: '', sub: '', coll
  *   active: string,
  *   sub: string,
  *   collapsible: boolean,
+ *   fixed: boolean,
  * }>}
  */
 export const panelNav = writable(EMPTY_NAV);
@@ -154,7 +180,10 @@ export const panelNav = writable(EMPTY_NAV);
  * En revanche un changement de panneau (config → admin) repart sur la section
  * par défaut du nouveau : ses identifiants n'ont rien à voir.
  */
-export function registerPanelNav(owner, { title, items, active, collapsible = false }) {
+export function registerPanelNav(
+  owner,
+  { title, items, active, collapsible = false, fixed = false },
+) {
   panelNav.update((nav) => {
     const kept = !!nav.active && (nav.owner === owner || nav.owner === null);
     return {
@@ -164,6 +193,7 @@ export function registerPanelNav(owner, { title, items, active, collapsible = fa
       active: kept ? nav.active : active,
       sub: kept ? nav.sub : '',
       collapsible,
+      fixed,
     };
   });
 }
@@ -174,6 +204,9 @@ export function registerPanelNav(owner, { title, items, active, collapsible = fa
  * onglet — y compris quand on y revient depuis la colonne.
  */
 export function selectPanelSection(id, sub = '') {
+  // Quitter la page ouverte seule, c'est entrer dans les réglages : y revenir
+  // par leur menu ne doit pas la rouvrir seule.
+  if (id !== get(soloSection)) soloSection.set('');
   panelNav.update((nav) => ({ ...nav, active: id, sub }));
 }
 
@@ -186,3 +219,42 @@ export function selectPanelSection(id, sub = '') {
 export function clearPanelNav(owner) {
   panelNav.update((nav) => (nav.owner === owner ? EMPTY_NAV : nav));
 }
+
+// ── Pages ouvertes seules ────────────────────────────────────────────────────
+//
+// « Mes tags » et « Mes templates » sont des pages des réglages, mais on y va
+// depuis la colonne de gauche (ses deux tuiles), depuis « Gérer les tags… » ou
+// depuis le choix d'un template : en plein travail, pas pour régler son
+// compte. Ouvertes de là, elles s'affichent SEULES — la colonne garde
+// « Accueil » et la liste des réunions au lieu de devenir le menu des
+// réglages, où leur entrée était la dernière, sous la carte du compte, et d'où
+// la liste avait disparu. Leur tuile est allumée ; « Accueil », une réunion
+// ou Échap en font sortir.
+//
+// Depuis le menu des réglages, elles restent des pages comme les autres : la
+// valeur n'est posée que par openPanel(), jamais par selectPanelSection().
+// Alternative écartée : les sortir des réglages — leurs adresses (#my-tags,
+// #my-templates), la recherche de réglages et la documentation y mènent.
+
+/** Les pages des réglages qui s'ouvrent seules. */
+export const SOLO_SECTIONS = ['tags', 'templates'];
+
+/** L'adresse propre d'une page (#my-tags), si elle en a une. */
+const hashOfSection = (section) =>
+  Object.keys(SECTION_HASHES).find((hash) => SECTION_HASHES[hash] === section) || '';
+
+/** La page demandée seule — à lire par `soloPage`, qui vérifie qu'elle l'est encore. */
+const soloSection = writable('');
+
+/**
+ * La page des réglages affichée seule (`'tags'`, `'templates'`), ou `''`.
+ * Vraie seulement tant que « Réglages » est ouvert SUR cette page : changer
+ * de page, par le déroulant du téléphone ou un lien de la page, y met fin.
+ */
+export const soloPage = derived(
+  [activePanel, panelNav, soloSection],
+  ([$activePanel, $panelNav, $soloSection]) =>
+    $activePanel === 'config' && $soloSection && $panelNav.active === $soloSection
+      ? $soloSection
+      : '',
+);

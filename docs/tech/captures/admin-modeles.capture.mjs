@@ -11,7 +11,7 @@ export default {
 
   async preparer(page) {
     await ouvrirAdministration(page, 'Modèles');
-    await page.getByText('Comptes rendus', { exact: true }).first().click();
-    await page.getByText('En service', { exact: true }).first().waitFor();
+    await page.getByText('Comptes rendus', { exact: true }).filter({ visible: true }).first().click();
+    await page.getByText('En service', { exact: true }).filter({ visible: true }).first().waitFor();
   },
 };

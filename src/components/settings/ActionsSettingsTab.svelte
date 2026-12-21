@@ -41,6 +41,7 @@
   import TagChip from '../TagChip.svelte';
   import ConnectionStatusBanner from './ConnectionStatusBanner.svelte';
   import SettingsCard from '../ui/SettingsCard.svelte';
+  import AdvancedFold from '../ui/AdvancedFold.svelte';
   import StatusBadge from '../ui/StatusBadge.svelte';
   import ToggleSwitch from '../ui/ToggleSwitch.svelte';
   import StorageLogo from '../icons/StorageLogo.svelte';
@@ -616,23 +617,26 @@
            la pièce jointe, le document déposé et le fichier téléchargé. Le
            reléguer sur une seule des deux pages le rendrait introuvable pour
            qui n'utilise que l'autre action. Même champ, même valeur — les deux
-           écrans écrivent dans le même brouillon. -->
+           écrans écrivent dans le même brouillon. Replié sous « Réglages
+           avancés » : un gabarit de nom se règle une fois. -->
       <!-- ── Nom du fichier (vaut aussi pour « Télécharger ») ──────────────── -->
-      <SettingsCard title={a.filenameCardTitle} hint={a.filenameCardHint} icon={IconText}>
-        <TemplateField
-          id="sa-filename"
-          bind:value={$actionDraft.filenameTemplate}
-          label={a.filenameLabel}
-          placeholder={state.defaults?.filenameTemplate || a.filenamePlaceholder}
-          hint={a.templateHint}
-          {variables}
-          variablesLabel={a.variablesLabel}
-          previewLabel={a.previewLabel}
-          {sample}
-          mode="filename"
-          disabled={saving}
-        />
-      </SettingsCard>
+      <AdvancedFold label={$uiText.config.advancedTitle} detail={a.advancedDetail}>
+        <SettingsCard title={a.filenameCardTitle} hint={a.filenameCardHint} icon={IconText}>
+          <TemplateField
+            id="sa-filename"
+            bind:value={$actionDraft.filenameTemplate}
+            label={a.filenameLabel}
+            placeholder={state.defaults?.filenameTemplate || a.filenamePlaceholder}
+            hint={a.templateHint}
+            {variables}
+            variablesLabel={a.variablesLabel}
+            previewLabel={a.previewLabel}
+            {sample}
+            mode="filename"
+            disabled={saving}
+          />
+        </SettingsCard>
+      </AdvancedFold>
 
       <!-- ── Après le premier résumé ─────────────────────────────────────────
            Sur les deux écrans, comme le nom du fichier : la fenêtre « Et

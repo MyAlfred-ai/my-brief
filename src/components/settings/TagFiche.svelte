@@ -138,6 +138,16 @@
   export let onLogoRemove = () => {};
 
   export let onBack = () => {};
+  /** Le retour « Mes tags » du téléphone — absent quand la fiche est seule
+   *  dans un panneau (TagQuickEdit), qui a sa propre croix. */
+  export let showBack = true;
+  /**
+   * Ce que la fiche montre d'abord quand on l'ouvre de l'extérieur (menu du
+   * clic droit) : `'context'` met le focus dans « Que doit savoir l'IA ? »,
+   * `'rename'` ouvre le nom en saisie. Rejoué à chaque `startSeq` nouveau.
+   */
+  export let startWith = '';
+  export let startSeq = 0;
   /** Le formulaire complet : motifs, couleur libre. */
   export let onEdit = () => {};
   export let onDelete = () => {};
@@ -264,6 +274,23 @@
 
   onDestroy(() => clearTimeout(pauseTimer));
 
+  // Déclaré APRÈS la remise à zéro par tag (plus haut) : une fiche qui
+  // s'ouvre sur un autre tag remet `renaming` à faux, puis le rouvre ici.
+  let contextField;
+  let startSeen = 0;
+  $: if (startSeq && startSeq !== startSeen) {
+    startSeen = startSeq;
+    begin(startWith);
+  }
+
+  async function begin(what) {
+    if (what === 'rename') return void startRename();
+    if (what !== 'context') return;
+    await tick();
+    contextField?.focus({ preventScroll: true });
+    contextField?.scrollIntoView?.({ block: 'center' });
+  }
+
   $: contextCount = texts.contextCount
     .replace('{n}', String(draft.length))
     .replace('{max}', String(contextMax));
@@ -287,10 +314,12 @@
   aria-labelledby="tgfi-title"
   style="--tag-dot: {vars.dot}; --tag-soft: {vars.soft}; --tag-fill: {vars.fill}; --tag-shape: {clip}"
 >
-  <button type="button" class="tgfi-back" on:click={onBack}>
-    <IconBack width="18" height="18" aria-hidden="true" />
-    {texts.back}
-  </button>
+  {#if showBack}
+    <button type="button" class="tgfi-back" on:click={onBack}>
+      <IconBack width="18" height="18" aria-hidden="true" />
+      {texts.back}
+    </button>
+  {/if}
 
   <header class="tgfi-head">
     <!-- Le logo du tag s'il en a un — sur fond blanc, entier ; sinon sa
@@ -384,6 +413,7 @@
 
     <div class="tgfi-ctx">
       <textarea
+        bind:this={contextField}
         class="tgfi-ctx-field"
         aria-labelledby="tgfi-ctx-q"
         rows="7"

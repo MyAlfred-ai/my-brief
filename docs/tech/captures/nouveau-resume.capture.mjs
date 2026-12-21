@@ -17,8 +17,8 @@ export default {
   },
 
   async preparer(page) {
-    await page.locator('.sb-user-name', { hasText: 'Camille Martin' }).waitFor();
-    await page.locator('aside.sb .sb-item', { hasText: 'Comité de pilotage' }).click();
+    await page.locator('.sb-user-details', { hasText: 'Camille Martin' }).waitFor();
+    await page.locator('aside.sb button.sm-open', { hasText: 'Comité de pilotage' }).click();
     await page.locator('.resume-text-area', { hasText: 'Informations' }).waitFor();
     await page.getByRole('button', { name: 'Nouveau résumé' }).click();
     await page.getByRole('button', { name: /Générer/ }).waitFor();

@@ -71,7 +71,8 @@ Supprimer un template ne touche pas aux comptes rendus déjà produits avec lui.
 
 ## Ce que vous pouvez régler
 
-- **Mes templates** : cinq au maximum, dans **Réglages → Mes templates**. Vous les créez,
+- **Mes templates** : cinq au maximum, dans **Réglages → Mes templates** — ou d'un clic, par la
+  tuile **Mes templates** de la colonne de gauche, sous **Accueil**. Vous les créez,
   les modifiez et les supprimez à tout moment.
 - Au moment de générer, des **Instructions supplémentaires** orientent un seul résumé sans toucher au
   template — voir [Générer un résumé](../resumes/generer-un-resume.md).

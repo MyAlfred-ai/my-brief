@@ -46,6 +46,7 @@
     aiHelpOpenItems,
     aiHelpDeskOpen,
     aiHelpDeskView,
+    aiHelpMargin,
     aiHelpDomainOn,
     aiHelpEdits,
     aiHelpLineKey,
@@ -142,11 +143,11 @@
     { label: T.tagLinkYes, onPick: linkAiHelpTag },
     { label: T.tagLinkNo, quiet: true, onPick: skipAiHelpTagLink },
   ];
-  // « J'ai noté l'ordre du jour » : un clic mène au pupitre, où l'on retire le
-  // point que l'IA aurait mal compris.
+  // « J'ai noté l'ordre du jour » : un clic mène à l'onglet Ordre du jour de
+  // la conversation, où l'on retire le point que l'IA aurait mal compris.
   function openAgenda() {
     aiHelpDeskOpen.set(true);
-    aiHelpDeskView.set('settings');
+    aiHelpDeskView.set('agenda');
   }
   // D'autres interventions attendent : elles se lisent dans la conversation,
   // pas en cartes à fermer l'une après l'autre.
@@ -164,19 +165,27 @@
         ]
       : []),
   ];
+  // Dans la zone de droite (MeetingDrawer), la conversation s'affiche sur le côté : ni
+  // pupitre ni carte ici, seulement ce qu'elle ne montre pas.
   $: view = !active
     ? 'none'
-    : $aiHelpDeskOpen
-      ? 'desk'
-      : pending
-        ? 'pending'
-        : askProject
-          ? 'project'
-          : current
-            ? 'card'
-            : tagLink
-              ? 'tagLink'
-              : 'none';
+    : $aiHelpMargin
+      ? askProject
+        ? 'project'
+        : tagLink
+          ? 'tagLink'
+          : 'none'
+      : $aiHelpDeskOpen
+        ? 'desk'
+        : pending
+          ? 'pending'
+          : askProject
+            ? 'project'
+            : current
+              ? 'card'
+              : tagLink
+                ? 'tagLink'
+                : 'none';
 
   // Le bandeau peut venir SEUL : une question dictée, réponses coupées, ne
   // laisse aucune carte — la sienne « en attente » vient de s'effacer.
@@ -300,7 +309,7 @@
     flex-direction: column;
     gap: 8px;
   }
-  /* La carte surgit du bas, vers la pastille du dock où vit l'orbe. */
+  /* La carte surgit du bas, comme une bulle qui monte de la conversation. */
   .ais-in {
     transform-origin: 75% 100%;
     animation: ais-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;

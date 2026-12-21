@@ -15,11 +15,24 @@ import { TITLE_RULES, titleUserMessage, sanitizeTitle, UNTITLED_MEETING } from '
 import { sanitizeDuration, durationFromSummary } from '../lib/meetingDuration.js';
 import { legacyVersionOf } from '../lib/legacyVersion.js';
 import {
+  foldedPattern,
+  searchHit,
+  SEARCH_LIMIT,
+  SEARCH_MAX_CHARS,
+  SEARCH_MIN_CHARS,
+} from '../lib/meetingSearch.js';
+import {
   composeInfographicLayout,
   generateAndSaveInfographic,
   INFOGRAPHICS_COLLECTION,
   saveInfographic,
 } from '../lib/infographic.js';
+import {
+  generateAndSaveIllustrated,
+  ILLUSTRATED_FIELD,
+  INFOGRAPHIC_IMAGES_COLLECTION,
+  reportTextOf,
+} from '../lib/infographicIllustrated.js';
 import { feedMeetingToMyBrain } from '../lib/myBrain/feed.js';
 import { summaryClient } from '../lib/summaryModels.js';
 import {
@@ -299,6 +312,24 @@ async function infographicVerdict(app, req, email) {
   return infographic ? 'allowed' : 'infographic_not_allowed';
 }
 
+/**
+ * Qui peut générer une infographie ILLUSTRÉE (lib/infographicIllustrated.js) :
+ * tout ce qu'exige l'infographie, ET l'interrupteur « Proposer aussi
+ * l'infographie illustrée » de l'administration. Pas de droit de groupe à
+ * part : qui peut créer une infographie peut créer les deux.
+ * @returns {Promise<'allowed'|'infographic_disabled'|'infographic_not_allowed'|'infographic_illustrated_disabled'>}
+ */
+async function illustratedVerdict(app, req, email) {
+  const verdict = await infographicVerdict(app, req, email);
+  if (verdict !== 'allowed') return verdict;
+  return (await app.settings.infographicIllustratedEnabled())
+    ? 'allowed'
+    : 'infographic_illustrated_disabled';
+}
+
+/** `kind` d'une demande d'infographie : `illustrated`, ou celle en gabarit. */
+const isIllustrated = (kind) => kind === 'illustrated';
+
 export default function meetingsRoutes(app) {
   /**
    * Génération du compte-rendu — le cœur de l'app.
@@ -331,8 +362,15 @@ export default function meetingsRoutes(app) {
     // son temps s'ajoutait à celui du compte rendu. Si la rédaction échoue,
     // la réponse part en erreur et cette écriture s'achève sans rien
     // enregistrer — suivie par app.background, jamais orpheline.
+    //
+    // `infographicKind: 'illustrated'` demande l'AUTRE infographie, dessinée par
+    // le modèle d'image à partir du compte rendu : elle ne peut partir qu'une
+    // fois celui-ci écrit (plus bas), et celle en gabarit n'est pas composée.
+    const wantsIllustrated = body.infographic === true && isIllustrated(body.infographicKind);
     const infographicCompose =
-      body.infographic === true && (await infographicVerdict(app, req, email)) === 'allowed'
+      body.infographic === true &&
+      !wantsIllustrated &&
+      (await infographicVerdict(app, req, email)) === 'allowed'
         ? composeInfographicLayout({ app, email, meetingId: idOf(body.meetingId), body })
         : null;
     if (infographicCompose) app.background.track(infographicCompose.catch(() => {}));
@@ -493,12 +531,44 @@ export default function meetingsRoutes(app) {
       );
     }
 
+    // Infographie illustrée : même contrat (drapeau avant la réponse, dessin en
+    // tâche de fond), mais elle part du compte rendu qu'on vient d'écrire. Sans
+    // le droit, ou interrupteur éteint : le compte rendu part sans elle.
+    let illustratedPending = false;
+    if (wantsIllustrated && (await illustratedVerdict(app, req, email)) === 'allowed') {
+      illustratedPending = true;
+      await app.db.collection('resume').updateOne(ownerFilter(email, { meetingId }), {
+        $set: { [ILLUSTRATED_FIELD]: { status: 'pending', updatedAt: new Date().toISOString() } },
+      });
+      app.background.track(
+        generateAndSaveIllustrated({
+          app,
+          log: req.log,
+          email,
+          meetingId,
+          materials: {
+            report: reportTextOf({ resume: resumeHtml }),
+            notes: body.notes,
+            language: body.language,
+            // Le contexte du tag est relu en base : le corps ne porte que l'id.
+            tagId: idOf(body.tagId),
+          },
+        }).catch((err) =>
+          req.log.error(
+            { err: err.message, meetingId },
+            '/resume : infographie illustrée non sauvegardée',
+          ),
+        ),
+      );
+    }
+
     return {
       resume: resumeHtml,
       meetingId,
       versionId: body.versionId,
       ...(pageReport ? { pages: pageReport.requested, measuredPages: pageReport.final } : {}),
       ...(infographicPending ? { infographic: 'pending' } : {}),
+      ...(illustratedPending ? { infographicIllustrated: 'pending' } : {}),
     };
   });
 
@@ -509,19 +579,36 @@ export default function meetingsRoutes(app) {
    * il est prêt — c'est elle que le frontend interroge pendant la génération.
    * Contenu : `layout` (gabarit, cf. lib/infographicLayout.js) ou, pour une
    * infographie d'avant les gabarits, `dataUrl` (l'image d'origine).
+   * `?kind=illustrated` sert l'AUTRE infographie de la réunion, celle que le
+   * modèle d'image a dessinée (lib/infographicIllustrated.js) : toujours un
+   * `dataUrl`.
    */
   app.get('/infographic', async (req, reply) => {
     const email = requireEmail(req, reply);
     if (!email) return;
     const meetingId = String(req.query?.meetingId || '').slice(0, 64);
     if (!meetingId) return fail(reply, 400, 'meeting_id_required');
+    const illustrated = isIllustrated(req.query?.kind);
+    const field = illustrated ? ILLUSTRATED_FIELD : 'infographic';
     const doc = await app.db
       .collection('resume')
-      .findOne(ownerFilter(email, { meetingId }), { projection: { infographic: 1 } });
+      .findOne(ownerFilter(email, { meetingId }), { projection: { [field]: 1 } });
     if (!doc) return fail(reply, 404, 'meeting_not_found');
-    const status = doc.infographic?.status || 'none';
-    const updatedAt = doc.infographic?.updatedAt || null;
+    const status = doc[field]?.status || 'none';
+    const updatedAt = doc[field]?.updatedAt || null;
     if (status !== 'ready') return { status, updatedAt };
+    if (illustrated) {
+      const drawn = await app.db
+        .collection(INFOGRAPHIC_IMAGES_COLLECTION)
+        .findOne(ownerFilter(email, { meetingId }));
+      // Même garde que plus bas : `ready` sans image = `none`, pas un fantôme.
+      if (!drawn?.image) return { status: 'none', updatedAt };
+      return {
+        status: 'ready',
+        updatedAt,
+        dataUrl: `data:${drawn.mime || 'image/png'};base64,${drawn.image}`,
+      };
+    }
     const img = await app.db
       .collection(INFOGRAPHICS_COLLECTION)
       .findOne(ownerFilter(email, { meetingId }));
@@ -546,6 +633,9 @@ export default function meetingsRoutes(app) {
    * les textes de remplacement d'autrefois (« À définir ») : ils sont retirés.
    * Même contrat que la génération initiale : `pending` posé avant la réponse,
    * image en tâche de fond, `ready`/`error` dans tous les cas.
+   * `kind: 'illustrated'` (re)dessine l'infographie illustrée, à partir du
+   * compte rendu courant — c'est aussi la route de sa PREMIÈRE création depuis
+   * l'onglet Résumé.
    */
   app.post('/infographic/regenerate', async (req, reply) => {
     const email = requireEmail(req, reply);
@@ -557,6 +647,52 @@ export default function meetingsRoutes(app) {
     // case de /resume. 409 et jamais 403 : le client lit un 403 comme une
     // session perdue et déconnecterait l'utilisateur (cf.
     // src/utils/httpErrorHandler.js).
+    if (isIllustrated(req.body?.kind)) {
+      const verdict = await illustratedVerdict(app, req, email);
+      if (verdict !== 'allowed') return fail(reply, 409, verdict);
+      const doc = await app.db.collection('resume').findOne(ownerFilter(email, { meetingId }), {
+        projection: {
+          resume: 1,
+          versions: 1,
+          notes: 1,
+          language: 1,
+          tagId: 1,
+          [ILLUSTRATED_FIELD]: 1,
+        },
+      });
+      if (!doc) return fail(reply, 404, 'meeting_not_found');
+      const report = reportTextOf(doc);
+      // Elle illustre le compte rendu : sans lui, rien à dessiner.
+      if (!report) return fail(reply, 400, 'no_summary');
+      // Déjà en cours : pas de second dessin (double facturation).
+      if (doc[ILLUSTRATED_FIELD]?.status === 'pending') {
+        return { status: 'pending', updatedAt: doc[ILLUSTRATED_FIELD].updatedAt || null };
+      }
+      const updatedAt = new Date().toISOString();
+      await app.db.collection('resume').updateOne(ownerFilter(email, { meetingId }), {
+        $set: { [ILLUSTRATED_FIELD]: { status: 'pending', updatedAt } },
+      });
+      app.background.track(
+        generateAndSaveIllustrated({
+          app,
+          log: req.log,
+          email,
+          meetingId,
+          materials: {
+            report,
+            notes: doc.notes,
+            language: idOf(req.body?.language) || doc.language,
+            tagId: doc.tagId,
+          },
+        }).catch((err) =>
+          req.log.error(
+            { err: err.message, meetingId },
+            '/infographic/regenerate : illustrée non sauvegardée',
+          ),
+        ),
+      );
+      return { status: 'pending', updatedAt };
+    }
     const verdict = await infographicVerdict(app, req, email);
     if (verdict !== 'allowed') return fail(reply, 409, verdict);
     const doc = await app.db.collection('resume').findOne(ownerFilter(email, { meetingId }), {
@@ -617,10 +753,14 @@ export default function meetingsRoutes(app) {
     if (!email) return;
     const meetingId = String(req.body?.meetingId || '').slice(0, 64);
     if (!meetingId) return fail(reply, 400, 'meeting_id_required');
-    await app.db.collection(INFOGRAPHICS_COLLECTION).deleteMany(ownerFilter(email, { meetingId }));
+    // `kind: 'illustrated'` ne retire que l'illustrée : l'autre reste.
+    const illustrated = isIllustrated(req.body?.kind);
     await app.db
-      .collection('resume')
-      .updateOne(ownerFilter(email, { meetingId }), { $unset: { infographic: '' } });
+      .collection(illustrated ? INFOGRAPHIC_IMAGES_COLLECTION : INFOGRAPHICS_COLLECTION)
+      .deleteMany(ownerFilter(email, { meetingId }));
+    await app.db.collection('resume').updateOne(ownerFilter(email, { meetingId }), {
+      $unset: { [illustrated ? ILLUSTRATED_FIELD : 'infographic']: '' },
+    });
     return { ok: true };
   });
 
@@ -707,6 +847,31 @@ export default function meetingsRoutes(app) {
     });
     if (!doc) return fail(reply, 404, 'meeting_not_found');
     return { meetingId, title: doc.title || '', titlePending: !!doc.titlePending };
+  });
+
+  /**
+   * « Mes réunions » : ce qui a été DIT ou ÉCRIT (transcription, compte rendu),
+   * que la liste allégée ne transporte pas — lib/meetingSearch.js. Un extrait
+   * par réunion trouvée, jamais le contenu entier.
+   */
+  app.get('/history/search', async (req, reply) => {
+    const email = requireEmail(req, reply);
+    if (!email) return;
+    // Une chaîne, rien d'autre : `?q[$ne]=` donnerait un objet au filtre.
+    const query = typeof req.query?.q === 'string' ? req.query.q.trim() : '';
+    if (query.length < SEARCH_MIN_CHARS || query.length > SEARCH_MAX_CHARS) {
+      return fail(reply, 400, 'search_query_invalid');
+    }
+    const pattern = foldedPattern(query);
+    const match = { $regex: pattern, $options: 'i' };
+    const docs = await app.db
+      .collection('resume')
+      .find({ $and: [ownerFilter(email), { $or: [{ transcription: match }, { resume: match }] }] })
+      .project({ _id: 0, meetingId: 1, transcription: 1, resume: 1 })
+      .limit(SEARCH_LIMIT)
+      .toArray();
+    const re = new RegExp(pattern, 'i');
+    return { results: docs.map((doc) => searchHit(doc, re)).filter(Boolean) };
   });
 
   /**
@@ -946,6 +1111,9 @@ export default function meetingsRoutes(app) {
     // L'infographie suit sa réunion : sans cette ligne, l'image (plusieurs Mo)
     // resterait orpheline en base, invisible et impossible à purger depuis l'app.
     await app.db.collection(INFOGRAPHICS_COLLECTION).deleteMany(ownerFilter(email, { meetingId }));
+    await app.db
+      .collection(INFOGRAPHIC_IMAGES_COLLECTION)
+      .deleteMany(ownerFilter(email, { meetingId }));
     return { ok: true };
   });
 

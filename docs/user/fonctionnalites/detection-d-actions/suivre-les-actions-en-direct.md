@@ -7,22 +7,34 @@ sidebar:
 
 ## Où les voir
 
-Dans le panneau **Actions détectées**, en haut de la colonne de droite, dès le démarrage de
-l'enregistrement. Sur téléphone, le bouton **Actions** — dans la barre du bas pendant la réunion, en
-bas à droite après — ouvre la liste ; il affiche le nombre d'actions et clignote à chaque nouvelle.
+Dans le panneau **Actions détectées**, dès le démarrage de l'enregistrement.
+
+**Sur ordinateur**, le bouton **Actions** est en haut de la réunion, à côté de **Notes**. Il affiche
+le nombre d'actions, et s'allume un bref instant quand une action est détectée ou précisée : pas
+besoin d'ouvrir la liste pour voir que la détection travaille. Un clic ouvre le panneau à droite,
+dans la couleur du bouton.
+
+- **Pour le replier** : **Replier**, en haut du panneau, la touche Échap, ou un nouveau clic sur
+  **Actions**.
+- **Un panneau à la fois.** **Notes** et l'[Aide IA](../aide-ia/index.md) ouvrent le leur au même
+  endroit, à la place de celui-ci ; un clic sur **Actions** le ramène.
+- **Laissé ouvert, vous le retrouvez ouvert** à la réunion suivante, sur cet appareil.
+- **La transcription se range à gauche** pour lui faire de la place. Sur une fenêtre étroite, il se
+  pose par-dessus.
+
+**Sur téléphone**, le bouton **Actions** — dans la barre du bas pendant la réunion, en bas à droite
+après — ouvre la liste ; il affiche le nombre d'actions et clignote à chaque nouvelle.
 
 ## Ce qui s'affiche
 
 | Ce que vous voyez | Ce que ça veut dire |
 |---|---|
 | Un point qui pulse, « À l'écoute des actions… » | Aucune action pour l'instant |
-| Une étincelle animée dans l'en-tête | Une analyse est en cours |
+| Une étincelle animée à côté du titre **Actions détectées** | Une analyse est en cours |
 | Une carte qui glisse dans la liste | Une nouvelle action |
 | Une carte dont le titre pulse et un champ qui s'éclaire | Une action précisée par la suite de la conversation |
 | « Actions : 4 visibles · 1 masquées » | Le compte des actions affichées et masquées ; les masquées attendent sous **Actions masquées**, en bas de la liste |
-
-Le bouton **Réduire les actions** replie le panneau, et **Afficher les actions** le rouvre ; myBrief s'en
-souvient sur ce navigateur. Replié, il garde un **+** pour ajouter une action.
+| Le bouton **Actions** qui s'allume un instant, panneau replié | Une action nouvelle, ou précisée |
 
 ## Faire apparaître une action
 

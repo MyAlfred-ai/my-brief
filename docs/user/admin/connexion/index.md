@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-La page **Administration → Organisation → Authentification** décide de ce que propose la page de
+La page **Administration → Les personnes → Connexion** décide de ce que propose la page de
 connexion de myBrief : **Email et mot de passe**, **Continuer avec Google**, **Continuer avec
 Microsoft**, et le **SSO historique** s'il existe encore. Elle porte aussi les identifiants Google et
 Microsoft, et la liste des **domaines autorisés**.
@@ -59,12 +59,12 @@ pas encore enregistré ; **Annuler** rend les réglages enregistrés.
 
 | Réglage | Où | Effet | Page |
 |---|---|---|---|
-| Pastilles **Affiché** / **Masqué**, **Proposer sur la page de connexion**, **Tester** | Authentification → Page de connexion | Les modes proposés sur la page de connexion | [Choisir les modes de connexion](choisir-les-modes-de-connexion.md) |
-| Pastille **Google** : ID client, secret, URI de redirection | Authentification, et la console Google Cloud | Continuer avec Google, et les comptes Google reliés | [Activer la connexion Google](activer-la-connexion-google.md) |
-| Pastille **Microsoft** : secret, annuaire, URI de redirection | Authentification, et votre annuaire Entra | Continuer avec Microsoft, et les comptes Microsoft reliés | [Activer Microsoft Entra ID](activer-microsoft-entra-id.md) |
+| Pastilles **Affiché** / **Masqué**, **Proposer sur la page de connexion**, **Tester** | Connexion → carte Page de connexion | Les modes proposés sur la page de connexion | [Choisir les modes de connexion](choisir-les-modes-de-connexion.md) |
+| Pastille **Google** : ID client, secret, URI de redirection | Connexion, et la console Google Cloud | Continuer avec Google, et les comptes Google reliés | [Activer la connexion Google](activer-la-connexion-google.md) |
+| Pastille **Microsoft** : secret, annuaire, URI de redirection | Connexion, et votre annuaire Entra | Continuer avec Microsoft, et les comptes Microsoft reliés | [Activer Microsoft Entra ID](activer-microsoft-entra-id.md) |
 | Projet, API, scopes, audience, commandes des API | Console Google Cloud, console d'administration Google | Les droits exacts de myBrief chez Google, et ce qui peut les bloquer | [Autoriser myBrief dans Google Workspace](autoriser-mybrief-dans-google-workspace.md) |
 | Inscription d'application, autorisations Microsoft Graph, consentement | Microsoft Entra ID | Les droits exacts de myBrief chez Microsoft, et ce qui peut les bloquer | [Autoriser myBrief dans Microsoft Entra ID](autoriser-mybrief-dans-microsoft-entra-id.md) |
-| **Domaines autorisés** | Authentification | Qui obtient un compte à sa première connexion | [Restreindre aux domaines autorisés](restreindre-aux-domaines-autorises.md) |
+| **Domaines autorisés** | Connexion → carte Domaines autorisés | Qui obtient un compte à sa première connexion | [Restreindre aux domaines autorisés](restreindre-aux-domaines-autorises.md) |
 
 ## Exemples de configuration
 

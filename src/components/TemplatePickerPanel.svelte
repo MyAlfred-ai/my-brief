@@ -18,6 +18,9 @@
    *     des options de CETTE génération, assez grandes pour se voir : la
    *     petite case du pied, elle, passait inaperçue ;
    *   - les instructions, facultatives, se déplient à la demande.
+   * En tête, le TAG de la réunion (décision du 2026-12-13) : c'est lui qui règle
+   * les destinataires et le dossier du compte rendu, on doit pouvoir le choisir
+   * ou le changer au moment de rédiger, pas seulement dans la barre du document.
    * La carte s'adapte à SA largeur (container query), pas à celle de l'écran :
    * entre l'historique et la colonne Actions, sur un portable étroit, elle est
    * aussi serrée que sur un téléphone.
@@ -25,7 +28,7 @@
   import { tick } from 'svelte';
   import { slide } from 'svelte/transition';
   import { uiText } from '../store.js';
-  import { canGenerateInfographic } from '../stores/auth.js';
+  import { canGenerateInfographic, canGenerateIllustrated } from '../stores/auth.js';
   import { summaryActions } from '../config/templates.js';
   import {
     normalizePages,
@@ -35,6 +38,10 @@
     tickLabel,
   } from '../lib/pageMeter.js';
   import PageMeterSlider from './PageMeterSlider.svelte';
+  import TagSelect from './TagSelect.svelte';
+  import { historyItems, meetingIdOf } from '../stores/history.js';
+  import { openPanel } from '../stores/panels.js';
+  import { showTagError } from '../utils/tagFeedback.js';
   import ToggleSwitch from './ui/ToggleSwitch.svelte';
   import IconCheck from '~icons/solar/check-circle-bold';
   import IconAdd from '~icons/solar/add-circle-linear';
@@ -59,6 +66,8 @@
    *  l'a ouverte). Nécessaire quand elle vient du dock, qui s'efface le temps
    *  du choix : sans lui, rien à l'écran ne disait comment revenir. */
   export let onCancel = null;
+  /** Réunion visée : son tag se règle en tête de la carte. Omis = pas de ligne Tag. */
+  export let meetingId = null;
 
   let selectedTemplate = currentTemplate;
   let instructions = '';
@@ -69,6 +78,10 @@
   // Décochée à CHAQUE ouverture du panneau : chaque image coûte un appel au
   // modèle d'image, la demande doit être un geste explicite, jamais un reliquat.
   let withInfographic = false;
+  // Type d'infographie, quand l'administration propose aussi l'illustrée : en
+  // gabarit par défaut — c'est la fidèle, et la moins chère. Sans ce choix à
+  // l'écran, la demande part sans type : le serveur fait celle en gabarit.
+  let infographicKind = 'layout';
   // Cochée par défaut : la section Actions fait partie du compte rendu depuis
   // toujours, c'est l'en retirer qui est le geste.
   let withActions = true;
@@ -93,8 +106,11 @@
   // Proposée par l'administration (Administration → IA) ET permise par un des
   // groupes du compte (cf. stores/auth.js, canGenerateInfographic).
   $: infographicAvailable = $canGenerateInfographic;
+  $: kindChoice = infographicAvailable && $canGenerateIllustrated;
   $: pm = $uiText.pageMeter;
   $: card = $uiText.dockCard;
+  $: meetingTag =
+    (meetingId && $historyItems.find((it) => meetingIdOf(it) === meetingId)?.tagId) || null;
   // Sans action à lister, la tuile s'éteint et la section part avec elle :
   // l'écran ne promet pas une liste que le compte rendu remplirait d'« Aucune action ».
   $: actionsCount = summaryActions(actions).length;
@@ -143,6 +159,7 @@
       template: selectedTemplate,
       customPrompt: instructions.trim() || null,
       infographic: infographicAvailable && withInfographic,
+      ...(kindChoice && withInfographic ? { infographicKind } : {}),
       withActions: actionsOn,
       pages,
     });
@@ -164,6 +181,20 @@
         </div>
       </div>
     {:else}
+      {#if meetingId}
+        <div class="tpp-section tpp-tag">
+          <span class="tpp-tag-text">
+            <span class="tpp-section-label">{card.tagSection}</span>
+            <span class="tpp-tag-hint">{card.tagHint}</span>
+          </span>
+          <TagSelect
+            {meetingId}
+            tagId={meetingTag}
+            onError={showTagError}
+            onManage={() => openPanel('config', 'tags')}
+          />
+        </div>
+      {/if}
       {#each groups as group (group.key)}
         <div class="tpp-section">
           <span class="tpp-section-label" id="tpp-group-{group.key}">{group.label}</span>
@@ -280,6 +311,30 @@
           </div>
         {/if}
       </div>
+      <!-- Deux infographies possibles (l'administration propose l'illustrée) :
+           le choix n'apparaît qu'une fois l'option allumée. -->
+      {#if kindChoice && withInfographic}
+        <div
+          class="tpp-kinds"
+          role="radiogroup"
+          aria-label={card.infographicKindLabel}
+          transition:slide={{ duration: 160 }}
+        >
+          {#each ['layout', 'illustrated'] as kind (kind)}
+            <label class="tpp-kind" class:tpp-kind-on={infographicKind === kind}>
+              <input
+                type="radio"
+                name="tpp-infographic-kind"
+                value={kind}
+                bind:group={infographicKind}
+                disabled={isGeneratingSummary}
+              />
+              <span class="tpp-kind-title">{card.infographicKinds[kind].label}</span>
+              <span class="tpp-kind-hint">{card.infographicKinds[kind].hint}</span>
+            </label>
+          {/each}
+        </div>
+      {/if}
     </div>
 
     <div class="tpp-section">
@@ -359,6 +414,23 @@
     gap: 10px;
   }
 
+  .tpp-tag {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .tpp-tag-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .tpp-tag-hint {
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
   .tpp-section-label {
     font-family: 'Lexend', sans-serif;
     font-size: 15px;
@@ -653,6 +725,76 @@
     line-height: 1.35;
     color: var(--ink-muted);
     text-wrap: pretty; /* pas de mot seul en seconde ligne */
+  }
+
+  /* ── Type d'infographie : deux cartes, sous les tuiles ── */
+  .tpp-kinds {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .tpp-kind {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 44px;
+    padding: 10px 14px;
+    box-sizing: border-box;
+    background: var(--surface);
+    border: 1.25px solid var(--mb-border-card);
+    border-radius: 12px;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background 0.15s;
+  }
+
+  /* Le bouton radio reste au clavier et aux lecteurs d'écran ; la carte entière
+     le dessine. */
+  .tpp-kind input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tpp-kind:hover {
+    border-color: var(--mb-orange);
+  }
+
+  .tpp-kind:focus-within {
+    box-shadow: 0 0 0 3px rgb(var(--brand-rgb) / 0.2);
+  }
+
+  .tpp-kind-on {
+    background: var(--mb-orange-10);
+    border-color: var(--mb-orange);
+    box-shadow: inset 0 0 0 1px var(--mb-orange);
+  }
+
+  .tpp-kind-on:focus-within {
+    box-shadow:
+      inset 0 0 0 1px var(--mb-orange),
+      0 0 0 3px rgb(var(--brand-rgb) / 0.2);
+  }
+
+  .tpp-kind-title {
+    font-family: 'Lexend', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+
+  .tpp-kind-hint {
+    font-family: 'Lexend', sans-serif;
+    font-size: 12px;
+    font-weight: 300;
+    line-height: 1.35;
+    color: var(--ink-muted);
+    text-wrap: pretty;
   }
 
   /* ── Instructions : repliées en un bouton, dépliées sur demande ── */

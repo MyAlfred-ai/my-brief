@@ -76,15 +76,31 @@ export function resolveHistoryTitle(item, lang = 'fr') {
   if (!item) return lang === 'en' ? 'Meeting' : 'Réunion';
   if (typeof item === 'string') return item;
 
-  const title = typeof item.title === 'string' ? item.title.trim() : '';
-  const accountName = typeof item.name === 'string' ? item.name.trim() : '';
-
-  // Titre réel : présent, et ni le repli sur le nom du compte ni celui du
-  // backend en attente de génération.
-  if (title && title !== BACKEND_UNTITLED && (!accountName || title !== accountName)) return title;
-
-  return datedFallback(historyItemDate(item), lang);
+  const title = realTitle(item);
+  return title || datedFallback(historyItemDate(item), lang);
 }
+
+/**
+ * Le titre RÉEL d'une réunion, ou '' : présent, et ni le repli sur le nom du
+ * compte ni celui du backend en attente de génération.
+ * @param {Object} item
+ * @returns {string}
+ */
+function realTitle(item) {
+  const title = typeof item?.title === 'string' ? item.title.trim() : '';
+  const accountName = typeof item?.name === 'string' ? item.name.trim() : '';
+  return title && title !== BACKEND_UNTITLED && (!accountName || title !== accountName)
+    ? title
+    : '';
+}
+
+/**
+ * La réunion n'a-t-elle aucun titre à elle ? La liste de la colonne écrit alors
+ * « Réunion sans titre » : sa marge donne déjà le jour ou l'heure, le libellé
+ * daté les répéterait (« Réunion 16-12-2026 14:02 » à côté de « 16 déc. »).
+ * @param {Object} item - tel que renvoyé par /history, AVANT le repli daté
+ */
+export const isUntitledMeeting = (item) => !realTitle(item);
 
 /**
  * Titre d'une ligne d'historique dans la MODALE mobile.

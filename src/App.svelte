@@ -5,9 +5,7 @@
   import '../style.css';
   import WhatsNewBadge from './components/WhatsNewBadge.svelte';
   import logoUrl from './logo.webp';
-  import IconMicBold from '~icons/solar/microphone-2-bold';
-  import IconDownload from '~icons/solar/download-minimalistic-linear';
-  import IconPlayCircle from '~icons/solar/play-circle-linear';
+  import InterruptedMeetingModal from './components/InterruptedMeetingModal.svelte';
   import MobileAppBar from './components/MobileAppBar.svelte';
   import WelcomeScreen from './components/WelcomeScreen.svelte';
   import IconRotate from '~icons/solar/smartphone-linear';
@@ -20,7 +18,7 @@
   } from './utils/formatUtils.js';
   import { createPlatformWakeLock } from './platform/keepAwake.js';
   import { isNative, nativePlugin } from './platform/index.js';
-  import { saveFile, interceptAnchorDownload } from './platform/download.js';
+  import { saveFile } from './platform/download.js';
   import { getCachedToken, handleAppUrl, logout as nativeAuthLogout } from './platform/auth.js';
   import {
     startBackgroundRecording,
@@ -110,6 +108,8 @@
     applyTitleOverrides,
     getDeletedHistoryIds,
     deleteMeeting,
+    pendingMeetingDelete,
+    confirmMeetingDelete,
     pollHistoryUntilMeetingReady,
     loadHistoryList,
     historyItemWithContent,
@@ -118,6 +118,8 @@
   import { showToast as showGlobalToast, removeToast } from './stores/toasts.js';
   import { createRealtimeStack } from './lib/realtime/stack.js';
   import { createCaptureGuard } from './lib/recording/captureGuard.js';
+  import { createSystemPause } from './lib/recording/systemPause.js';
+  import { planInterruptedResume } from './utils/interruptedResume.js';
   import { setAudioEnabled } from './lib/recording/tracks.js';
   import {
     createLiveSessionKeeper,
@@ -137,7 +139,7 @@
   } from './stores/recording.js';
   import { quota, applyQuota, refreshQuota, confirmQuotaExhausted } from './stores/quota.js';
   import { acquireStartTempKey } from './utils/tempKeyStart.js';
-  import { periodMonths } from './utils/quotaFormat.js';
+  import { quotaRefusal } from './utils/quotaFormat.js';
   import { formatText } from './utils/i18nFormat.js';
   import { meetingTypeAsked, askMeetingType, answerMeetingType } from './stores/meetingType.js';
   import {
@@ -201,20 +203,25 @@
   import Dock from './components/Dock.svelte';
   import TemplatePickerPanel from './components/TemplatePickerPanel.svelte';
   import DocumentBar from './components/DocumentBar.svelte';
+  import TranscriptAudioDownload from './components/TranscriptAudioDownload.svelte';
   import AdminPanel from './components/lazy/AdminPanel.svelte'; // chargés à la demande
-  import TagSelect from './components/TagSelect.svelte';
+  import LiveHeader from './components/LiveHeader.svelte';
+  import MeetingHeader from './components/MeetingHeader.svelte';
+  import MeetingDrawer from './components/MeetingDrawer.svelte';
+  import TagQuickEdit from './components/TagQuickEdit.svelte';
+  import { showTagError } from './utils/tagFeedback.js';
   import ActionsPanel from './components/ActionsPanel.svelte';
   import MeetingNotesPanel from './components/MeetingNotesPanel.svelte';
   import ConfirmDeleteModal from './components/ConfirmDeleteModal.svelte';
   import SettingsPanel from './components/lazy/SettingsPanel.svelte';
   import BrowserAudioNotice from './components/BrowserAudioNotice.svelte';
   import { buildAudioConstraints } from './utils/audioConstraints.js';
+  import { isInstalledMode } from './utils/installedMode.js';
   import { currentAudioCaptureSupport } from './utils/browserAudioSupport.js';
   import { audioDevices } from './stores/audioDevices.js';
   import { acquireSystemAudio, systemAudioPath } from './lib/audio/systemAudio.js';
   import { recordingStartErrorKey, startCancelledError } from './utils/recordingErrors.js';
-  import MarkdownEditor from './components/lazy/MarkdownEditor.svelte';
-  import SummarySaveStatus from './components/SummarySaveStatus.svelte';
+  import SummaryDocument from './components/SummaryDocument.svelte';
   import AiErrorNotice from './components/AiErrorNotice.svelte';
   import ResumeOverlays from './components/ResumeOverlays.svelte';
   import SignInScreen from './components/auth/SignInScreen.svelte';
@@ -264,7 +271,6 @@
   // Notes libres tapées pendant la réunion (panneau sous les actions) : jointes
   // à /resume — contenu du résumé + référence d'orthographe des noms/sigles.
   let meetingNotes = '';
-  let notesExpanded = false;
 
   // Analyse relancée à chaque segment finalisé, un seul appel à la fois.
   // Le rythme vient de l'administration et est lu À CHAQUE FOIS, jamais capturé :
@@ -344,32 +350,8 @@
   // 'remote' et affiché en violet. Best-effort : son échec ne casse pas le micro.
   let wsAudioProcessorSys = null;
   let canResumeSession = false;
+  let autoResumeS = 0; // décompte de la reprise d'office (utils/interruptedResume.js)
   let liveTranscript;
-
-  // Panneau actions : repli persistant (donne plus de place au résumé)
-  let actionsPanelCollapsed = (() => {
-    try {
-      return localStorage.getItem('mybrief_actions_collapsed') === '1';
-    } catch {
-      return false;
-    }
-  })();
-  function toggleActionsPanel() {
-    actionsPanelCollapsed = !actionsPanelCollapsed;
-    try {
-      localStorage.setItem('mybrief_actions_collapsed', actionsPanelCollapsed ? '1' : '0');
-    } catch {}
-  }
-  // Ajout depuis le rail replié : crée l'action puis déplie pour la montrer.
-  function addActionFromCollapsed() {
-    addManualAction();
-    if (actionsPanelCollapsed) {
-      actionsPanelCollapsed = false;
-      try {
-        localStorage.setItem('mybrief_actions_collapsed', '0');
-      } catch {}
-    }
-  }
 
   function handleSelectHistory(meetingId) {
     // Ligne de la réunion EN COURS : son document est encore un brouillon
@@ -385,6 +367,8 @@
     closeSidebarDrawer();
   }
 
+  // Accueil : le tag choisi dans « Avant de démarrer » attend la réunion (pendingTagId).
+  const startFromHome = (tagId) => ((pendingTagId = tagId || null), toggleRecording());
   async function handleNewMeetingMobile() {
     startNewMeeting();
     closeSidebarDrawer();
@@ -444,8 +428,9 @@
   // Reset pause when recording fully stops
   $: if (!isRecording) isPaused = false;
 
-  // ── Dock ── offert sur l'accueil, pendant la réunion et sa pause, et sur une
-  // réunion tout juste arrêtée. Jamais sur une réunion rangée, ni dès que son
+  // ── Dock ── offert pendant la réunion et sa pause, et sur une réunion tout
+  // juste arrêtée — plus sur l'accueil, dont le grand bouton « Démarrer »
+  // (WelcomeScreen) est le seul geste. Jamais sur une réunion rangée, ni dès que son
   // compte rendu existe : la barre des documents porte alors « Nouveau résumé »,
   // le « Résumer → » du dock ne ferait que le doubler (sur téléphone d'abord,
   // où il volait la place du contenu ; sur ordinateur pour la même raison).
@@ -453,10 +438,9 @@
   // temps du choix, sans que la barre gagne un bouton pendant ce temps.
   $: dockOffered =
     !generatingHere &&
-    (screen === 'welcome' ||
-      isRecording ||
+    (isRecording ||
       isPaused ||
-      !($selectedMeetingId || hasGeneratedSummary));
+      (screen !== 'welcome' && !($selectedMeetingId || hasGeneratedSummary)));
   $: dockVisible = dockOffered && !editDockOpen;
 
   // Filet : quel que soit le chemin d'arrêt (dock, Media Session, résumé,
@@ -703,7 +687,6 @@
   // PWA et Service Worker
   let serviceWorkerRegistration = null;
   let isPWA = false;
-  let silentAudioElement = null;
   let silentAudioContext = null;
 
   // Keep-alive audio : détecteur de silence (lib/audio/silenceDetector.js) et
@@ -739,7 +722,6 @@
       activeTemplateOption.value
     : activeVersion?.template || null;
   $: activeTemplateIcon = activeTemplateOption?.icon || '';
-  $: recLabel = isPaused ? $uiText.meetingBar.pausedShort : $uiText.nativeRecording.notifBody;
   $: actionsStatsLabel = formatMessage('actions.countsLabel', {
     visible: visibleActions.length,
     hidden: hiddenActions.length,
@@ -1166,18 +1148,6 @@
     }
   }
 
-  let pendingDeleteHistoryId = null;
-
-  function requestDeleteHistoryItem(meetingId) {
-    pendingDeleteHistoryId = meetingId || null;
-  }
-
-  async function confirmDeleteHistoryItem() {
-    const meetingId = pendingDeleteHistoryId;
-    pendingDeleteHistoryId = null;
-    await deleteMeeting(meetingId); // mémoire locale + backend + désélection
-  }
-
   /** Retour visible des autosaves : indicateur discret, toast, relecture.
       Le résumé ne toaste plus au succès (toastKey null) : l'indicateur de la
       barre d'outils suffit — un toast toutes les 1,5 s d'édition était du
@@ -1399,6 +1369,17 @@
     onNetwork: (online) => realtime.noteNetwork(online),
   });
 
+  // « Pause » du système pendant un appel : reprise seule (lib/recording/systemPause.js).
+  const systemPause = createSystemPause({
+    isPaused: () => isRecording && isPaused,
+    isInterrupted: () => captureGuard.interrupted,
+    resume: ({ durationMs }) => {
+      resumeRecording(); // le trou est écrit dans la transcription, comme après une coupure
+      const duration = markInterruption(durationMs); // un appel dure toujours plus de 8 s
+      showToast('statuses.autoResumedAfterPause', 'success', 6000, { duration });
+    },
+  });
+
   // Témoin « une réunion enregistre », réécrit toutes les 5 s : c'est lui qui
   // propose la reprise après une fermeture sans préavis (utils/liveSession.js).
   const sessionKeeper = createLiveSessionKeeper({
@@ -1420,20 +1401,8 @@
    * Détecte si l'app tourne en mode PWA (standalone)
    */
   function detectPWAMode() {
-    // App native = « installée » par définition (matchMedia standalone ne
-    // matche pas dans une WebView Capacitor).
-    isPWA =
-      isNative ||
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true ||
-      document.referrer.includes('android-app://');
-
-    if (isPWA) {
-      console.log('📱 Mode PWA détecté');
-    } else {
-      console.log('🌐 Mode navigateur web détecté');
-    }
-
+    isPWA = isInstalledMode(isNative);
+    console.log(isPWA ? '📱 Mode PWA détecté' : '🌐 Mode navigateur web détecté');
     return isPWA;
   }
 
@@ -1521,7 +1490,10 @@
       // PAUSE, pas terminée. Elle l'arrêtait, et un appui involontaire sur un
       // casque Bluetooth la clôturait en base.
       navigator.mediaSession.setActionHandler('pause', () => {
-        if (isRecording && !isPaused) pauseRecording();
+        if (isRecording && !isPaused) {
+          pauseRecording();
+          systemPause.paused(); // un appel : la réunion reprendra seule à la fin
+        }
       });
 
       navigator.mediaSession.setActionHandler('stop', () => {
@@ -1567,29 +1539,11 @@
 
       oscillator.start();
 
+      // Plus d'élément <audio> en renfort : son WAV comptait ZÉRO échantillon,
+      // et `loop` sur une durée nulle fait reboucler Chromium sans fin
+      // (~40 000 retours au début par seconde, 2,5 cœurs saturés toute la
+      // réunion en PWA Android). WebKit, lui, refusait de le lire.
       console.log('🔇 Audio silencieux PWA démarré');
-
-      // Aussi créer un élément audio HTML comme backup
-      if (!silentAudioElement) {
-        silentAudioElement = document.createElement('audio');
-        silentAudioElement.setAttribute('playsinline', '');
-        silentAudioElement.setAttribute('webkit-playsinline', '');
-        silentAudioElement.loop = true;
-        silentAudioElement.volume = 0.01;
-
-        // Créer un audio data URI silencieux (1 seconde de silence)
-        // C'est un fichier WAV minimal valide
-        const silentWav =
-          'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
-        silentAudioElement.src = silentWav;
-
-        document.body.appendChild(silentAudioElement);
-      }
-
-      // Jouer l'audio silencieux
-      silentAudioElement.play().catch((e) => {
-        console.warn("⚠️ Impossible de jouer l'audio silencieux:", e);
-      });
     } catch (error) {
       console.warn('⚠️ Erreur création audio silencieux:', error);
     }
@@ -1604,11 +1558,6 @@
         silentAudioContext.close();
         silentAudioContext = null;
       } catch (e) {}
-    }
-
-    if (silentAudioElement) {
-      silentAudioElement.pause();
-      silentAudioElement.currentTime = 0;
     }
 
     console.log('🔇 Audio silencieux PWA arrêté');
@@ -1699,7 +1648,9 @@
       transcriptionHistory = settled.history;
       for (const line of settled.added) transcriptionFullText += `\n${line}`;
       cumulativeRecordingTime = interruptedSession.elapsedS;
-      canResumeSession = transcriptionHistory.length > 0;
+      // Reprise proposée, et d'office après un décompte (utils/interruptedResume.js).
+      const plan = planInterruptedResume(interruptedSession, transcriptionHistory, audioCapture);
+      [canResumeSession, autoResumeS] = [plan.offer, plan.autoResumeS];
       if (!canResumeSession) clearLiveSession();
     }
 
@@ -1836,8 +1787,8 @@
   $: quotaBlocked = $quota.loaded && !$quota.unlimited && $quota.exhausted;
   function refuseQuotaStart() {
     isRequestingMic = false;
-    const month = periodMonths($quota.period, $currentLanguageStore).renewal;
-    showToast('quota.exhaustedToast', 'warning', 9000, { month });
+    const { key, params } = quotaRefusal($quota, $currentLanguageStore);
+    showToast(key, 'warning', 9000, params);
   }
 
   async function toggleRecording() {
@@ -3083,6 +3034,7 @@
   }
 
   function resumeRecording() {
+    systemPause.clear(); // reprise faite : plus rien à reprendre d'office
     setAudioEnabled([microphoneStream, mixedAudioStream], true);
     // Restart timer from where it stopped
     recordingStartTime = Date.now();
@@ -3097,6 +3049,7 @@
   /** « Reprendre » : même réunion en base, chronomètre et transcription à la suite. */
   async function resumeInterruptedSession() {
     canResumeSession = false;
+    autoResumeS = 0; // un échec ne relance pas le décompte : la fenêtre attend un choix
     resumeMeetingId = interruptedSession?.meetingId || currentMeetingId;
     await toggleRecording();
     resumeMeetingId = null;
@@ -3361,9 +3314,9 @@
           userContext: userContext && userContext.trim() ? userContext.trim() : null,
           tagId: tagged.tagId, // l'infographie relit son contexte en base
           notes: meetingNotes,
-          // Infographie (case du panneau de génération) : générée en tâche de
-          // fond côté serveur, suivie par stores/infographic.js via l'historique.
+          // Infographie de la carte et son type : tâche de fond (stores/infographic.js).
           infographic: opts?.infographic === true,
+          infographicKind: opts?.infographicKind,
         },
       });
       // Aucune réponse = réseau absent : même chemin que le fetch rejeté d'avant.
@@ -3570,12 +3523,6 @@
   $: currentMeetingTag = currentHistoryItem?.tagId || null;
   const currentMeetingTitle = () => (currentHistoryItem?.title || '').trim();
 
-  /** Slug d'erreur de tag → toast, avec les libellés du panneau « Mes tags ». */
-  function showTagError(slug) {
-    const errors = $uiText.tagsPanel.errors;
-    showGlobalToast(errors[slug] || errors.network, 'error', 5000);
-  }
-
   /** Tag mis en attente : posé dès que la réunion existe en base. */
   async function postPendingTag(meetingId) {
     if (!pendingTagId) return;
@@ -3665,6 +3612,7 @@
 />
 
 <ToastHost />
+<TagQuickEdit />
 <QuotaLiveAlert />
 <StoreApprovalDialog />
 <AfterSummaryDialog
@@ -3808,9 +3756,8 @@
     {screen}
     isOpen={$sidebarOpen}
     onNewMeeting={handleNewMeetingMobile}
-    onSelectHistory={handleSelectHistory}
-    onDeleteHistory={requestDeleteHistoryItem}
     onGoToLive={restoreLiveSession}
+    onOpenMeeting={handleSelectHistory}
     onToggle={toggleSidebar}
     onMenuAction={handleSidebarMenuAction}
   />
@@ -3852,29 +3799,21 @@
     class:main-area-hidden={$activePanel !== null}
   >
     {#if screen === 'welcome'}
-      <WelcomeScreen logoUrl={appLogo} userName={userInfo?.name} />
+      <WelcomeScreen busy={isRequestingMic} onStart={startFromHome} />
     {:else if screen === 'recording'}
       <!-- ── Recording ── -->
       <div class="content-layout">
         <div class="recording-screen">
-          <!-- Compact top bar -->
-          <div class="rec-topbar">
-            <div class="rec-mic-ring" class:rec-mic-paused={isPaused}>
-              <IconMicBold width="18" height="18" style="color: white" />
-            </div>
-            <span class="rec-label">{recLabel}</span>
-            <!-- Rangement DÈS l'enregistrement : tag posé en attente tant que
-                 la réunion n'a pas de meetingId (voir handleRecordingTagPick). -->
-            <TagSelect
-              meetingId={currentMeetingId}
-              tagId={currentMeetingId ? currentMeetingTag : pendingTagId}
-              onPick={handleRecordingTagPick}
-              onError={showTagError}
-            />
-            <div class="rec-timer" id="recordingTimer">
-              <span id="timerDisplay">00:00</span>
-            </div>
-          </div>
+          <LiveHeader
+            paused={isPaused}
+            title={currentHistoryItem?.title}
+            meetingId={currentMeetingId}
+            tagId={currentMeetingId ? currentMeetingTag : pendingTagId}
+            onPickTag={handleRecordingTagPick}
+            onTagError={showTagError}
+            actionsCount={visibleActions.length}
+            flash={fabFlash}
+          />
 
           <!-- Live transcript (suivi détachable : voir LiveTranscript.svelte) -->
           <LiveTranscript
@@ -3887,45 +3826,17 @@
             on:speaker={(e) => nameTranscriptSpeaker(e.detail)}
           />
         </div>
-
-        <!-- Monté dès l'enregistrement, même sans action : c'est là que
-             s'affichent l'état « à l'écoute » et l'indicateur d'analyse.
-             La colonne partage sa hauteur avec les notes (grille .side-col). -->
-        <div
-          class="side-col side-col-live"
-          class:side-col-collapsed={actionsPanelCollapsed}
-          class:notes-expanded={notesExpanded && !actionsPanelCollapsed}
-        >
-          <ActionsPanel
-            actions={visibleActions}
-            {hiddenActions}
-            countsLabel={actionsStatsLabel}
-            collapsed={actionsPanelCollapsed}
-            listening={true}
-            analysisActive={actionAnalysisInFlight}
-            uiText={$uiText}
-            {texts}
-            onToggleCollapsed={toggleActionsPanel}
-            onAddManual={addManualAction}
-            onAddFromCollapsed={addActionFromCollapsed}
-            onRemove={(a) => showAction(a, false)}
-            onRestore={(a) => showAction(a, true)}
-            onSave={saveNotesActions}
-          />
-          <MeetingNotesPanel
-            bind:notes={meetingNotes}
-            expanded={notesExpanded}
-            uiText={$uiText}
-            onToggleExpanded={() => (notesExpanded = !notesExpanded)}
-            onSave={handleNotesSave}
-            onInput={handleNotesInput}
-          />
-        </div>
       </div>
     {:else}
       <!-- ── Active: tabs + panels ── -->
       <div class="content-layout">
-        <!-- Main tab panel -->
+        <!-- L'en-tête au-dessus du document, comme en direct : ses boutons surplombent la zone. -->
+        <MeetingHeader
+          meeting={currentHistoryItem}
+          transcript={transcriptionHistory}
+          actionsCount={visibleActions.length}
+          flash={fabFlash}
+        />
         <div class="main-panel">
           <!-- Barre des documents (DocumentBar) : sélecteur Transcription /
                Résumé n, tag de la réunion, « Partager » et « Résumer » /
@@ -3977,6 +3888,7 @@
                 isGeneratingSummary={generatingHere}
                 onGenerate={handleEditGenerate}
                 onCancel={() => (editDockOpen = false)}
+                meetingId={currentMeetingId}
               />
             {:else if activeTab === 'resume'}
               <div class="tab-resume-wrap">
@@ -3994,14 +3906,13 @@
                   dismissLabel={t('aiNotice.dismiss')}
                   onDismiss={dismissAiErrorNotice}
                 />
-                <MarkdownEditor
+                <SummaryDocument
                   html={summaryText}
-                  labels={$uiText.editor}
+                  docKey={activeVersionId}
+                  saveState={saveIndicator}
                   on:update={(e) => handleSummaryUpdate(e.detail.html)}
                   on:blur={(e) => handleSummaryBlur(e.detail.html)}
-                >
-                  <SummarySaveStatus slot="status" state={saveIndicator} labels={$uiText.editor} />
-                </MarkdownEditor>
+                />
               </div>
             {:else}
               <!-- Transcription tab -->
@@ -4020,65 +3931,42 @@
                 {/if}
               </div>
               {#if transcriptionFullText && transcriptionFullText.trim() && recordedAudioUrl}
-                <div class="transcript-footer">
-                  <a
-                    class="transcript-download-btn"
-                    href={recordedAudioUrl}
-                    download={recordedFilename || 'mybrief-recording.webm'}
-                    title={$uiText.buttons.downloadAudio}
-                    on:click={(e) =>
-                      interceptAnchorDownload(
-                        e,
-                        recordedAudioUrl,
-                        recordedFilename || 'mybrief-recording.webm',
-                      )}
-                  >
-                    <IconDownload width="14" height="14" aria-hidden="true" />
-                    <span>{$uiText.buttons.downloadAudio}</span>
-                  </a>
-                </div>
+                <TranscriptAudioDownload url={recordedAudioUrl} filename={recordedFilename} />
               {/if}
             {/if}
           </div>
         </div>
-
-        <!-- Actions panel — visible sur les deux onglets (résumé ET transcription).
-             Sibling persistant : ne se démonte pas au changement d'onglet (pas de
-             perte d'édition en cours). Masqué sur mobile (CSS) → FAB prend le
-             relais. Notes et actions restent éditables, gardées en base au fil de l'eau. -->
-        <div
-          class="side-col"
-          class:side-col-collapsed={actionsPanelCollapsed}
-          class:notes-expanded={notesExpanded && !actionsPanelCollapsed}
-        >
-          <ActionsPanel
-            actions={visibleActions}
-            {hiddenActions}
-            countsLabel={actionsStatsLabel}
-            collapsed={actionsPanelCollapsed}
-            uiText={$uiText}
-            {texts}
-            onToggleCollapsed={toggleActionsPanel}
-            onAddManual={addManualAction}
-            onAddFromCollapsed={addActionFromCollapsed}
-            onRemove={(a) => showAction(a, false)}
-            onRestore={(a) => showAction(a, true)}
-            onSave={saveNotesActions}
-          />
-          <MeetingNotesPanel
-            bind:notes={meetingNotes}
-            expanded={notesExpanded}
-            uiText={$uiText}
-            onToggleExpanded={() => (notesExpanded = !notesExpanded)}
-            onSave={handleNotesSave}
-            onInput={handleNotesInput}
-          />
-        </div>
       </div>
     {/if}
 
-    <!-- ── Dock ── voir dockOffered ; JAMAIS masqué sur l'accueil : sans lui,
-         plus de « Démarrer ». -->
+    <!-- Zone de droite (ordinateur) : actions, notes et Alfred — en direct comme après. -->
+    {#if screen !== 'welcome'}
+      <MeetingDrawer live={screen === 'recording'} meeting={currentHistoryItem}>
+        <ActionsPanel
+          slot="actions"
+          actions={visibleActions}
+          {hiddenActions}
+          countsLabel={actionsStatsLabel}
+          listening={screen === 'recording'}
+          analysisActive={actionAnalysisInFlight}
+          uiText={$uiText}
+          {texts}
+          onAddManual={addManualAction}
+          onRemove={(a) => showAction(a, false)}
+          onRestore={(a) => showAction(a, true)}
+          onSave={saveNotesActions}
+        />
+        <MeetingNotesPanel
+          slot="notes"
+          bind:notes={meetingNotes}
+          uiText={$uiText}
+          onSave={handleNotesSave}
+          onInput={handleNotesInput}
+        />
+      </MeetingDrawer>
+    {/if}
+
+    <!-- ── Dock ── voir dockOffered ; l'accueil a son propre « Démarrer ». -->
     {#if dockVisible}
       <div class="dock-wrapper" class:dock-recording={screen === 'recording'}>
         <Dock
@@ -4110,6 +3998,7 @@
         {texts}
         uiText={$uiText}
         {fabFlash}
+        meeting={currentHistoryItem}
         bind:notes={meetingNotes}
         removeAction={(a) => showAction(a, false)}
         restoreAction={(a) => showAction(a, true)}
@@ -4146,42 +4035,21 @@
   />
 {/if}
 
-{#if pendingDeleteHistoryId}
+{#if $pendingMeetingDelete}
   <ConfirmDeleteModal
     title={$uiText.modals.deleteMeetingTitle}
     body={$uiText.modals.deleteFromHistoryBody}
-    onCancel={() => (pendingDeleteHistoryId = null)}
-    onConfirm={confirmDeleteHistoryItem}
+    onCancel={() => pendingMeetingDelete.set(null)}
+    onConfirm={confirmMeetingDelete}
   />
 {/if}
 
 {#if canResumeSession}
-  <!-- Le fond ne décide rien : un toucher à côté des boutons ne doit pas clore la réunion. -->
-  <div
-    class="delete-modal-backdrop"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="resume-session-modal-title"
-  >
-    <div class="delete-modal">
-      <div class="delete-modal-icon">
-        <IconPlayCircle width="28" height="28" style="color: var(--mb-orange)" />
-      </div>
-      <h2 id="resume-session-modal-title" class="delete-modal-title">
-        {$uiText.modals.resumeInterruptedTitle}
-      </h2>
-      <p class="delete-modal-body">{$uiText.modals.resumeInterruptedBody}</p>
-      <div class="delete-modal-actions">
-        <button class="delete-modal-cancel" on:click={dismissResume}
-          >{$uiText.modals.endInterrupted}</button
-        >
-        <button
-          class="delete-modal-confirm resume-modal-confirm"
-          on:click={resumeInterruptedSession}>{$uiText.modals.resume}</button
-        >
-      </div>
-    </div>
-  </div>
+  <InterruptedMeetingModal
+    {autoResumeS}
+    onResume={resumeInterruptedSession}
+    onEnd={dismissResume}
+  />
 {/if}
 
 <!-- Navigateur qui ne capte pas le son de la visio (Firefox, Safari) -->
@@ -4190,7 +4058,7 @@
     onClose={() => (showBrowserWarningModal = false)}
     onConfigure={() => {
       showBrowserWarningModal = false;
-      openPanel('config', 'meeting', 'audio');
+      openPanel('config', 'audio');
     }}
   />
 {/if}

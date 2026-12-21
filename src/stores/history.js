@@ -29,8 +29,13 @@
  */
 import { writable, derived, get } from 'svelte/store';
 import { post } from '../services/apiClient.js';
-import { fetchHistoryList, fetchHistoryItem, fetchMeetingStatus } from '../services/meetingsApi.js';
-import { resolveHistoryTitle } from '../utils/historyTitle.js';
+import {
+  fetchHistoryList,
+  fetchHistoryItem,
+  fetchMeetingStatus,
+  searchMeetingContent,
+} from '../services/meetingsApi.js';
+import { resolveHistoryTitle, isUntitledMeeting } from '../utils/historyTitle.js';
 
 const TITLE_OVERRIDES_KEY = 'mybrief_title_overrides';
 const DELETED_HISTORY_KEY = 'mybrief_deleted_history_ids';
@@ -196,6 +201,10 @@ export function applyTitleOverrides(items, lang) {
     const id = meetingIdOf(it);
     const override = id && titleOverrides[id];
     if (override) return { ...it, title: override };
+    // `untitled` : le titre qui suit est un repli daté, pas un titre — la
+    // liste de la colonne l'écrit « Réunion sans titre » (SidebarMeetings).
+    if (isUntitledMeeting(it))
+      return { ...it, title: resolveHistoryTitle(it, lang), untitled: true };
     const resolved = resolveHistoryTitle(it, lang);
     return resolved === it.title ? it : { ...it, title: resolved };
   });
@@ -233,6 +242,27 @@ export async function renameMeeting(meetingId, newTitle) {
   titleOverrides[meetingId] = trimmed;
   persistTitleOverrides();
   await post('/history/rename', { meetingId, title: trimmed });
+}
+
+/**
+ * Pose le témoin d'un envoi ou d'un dépôt réussi sur la ligne de la réunion,
+ * tel que le serveur l'a écrit en base (services/api/lib/actions/delivery.js) :
+ * l'enveloppe ou le dossier coché s'allume sans recharger la liste. Le
+ * rechargement suivant relit le même champ.
+ *
+ * @param {string} meetingId
+ * @param {'email'|'storage'} channel
+ * @param {object|null|undefined} entry - `delivery` de la réponse /actions/*
+ */
+export function markDelivered(meetingId, channel, entry) {
+  if (!meetingId || !entry) return;
+  historyItems.update((list) =>
+    list.map((it) =>
+      meetingIdOf(it) === meetingId
+        ? { ...it, delivery: { ...(it.delivery || {}), [channel]: entry } }
+        : it,
+    ),
+  );
 }
 
 /**
@@ -288,4 +318,44 @@ export async function pollHistoryUntilMeetingReady(
   }
   // Abandon sur un titre toujours en cours : la liste du dernier état.
   if (!listIsFresh) await refetch();
+}
+
+/**
+ * « Mes réunions » : ce que le serveur trouve dans la transcription et le
+ * compte rendu (GET /history/search) — une table meetingId → { source, excerpt }.
+ * Le titre et le tag, eux, se cherchent dans la liste déjà chargée
+ * (utils/meetingLibrary.js). Aucun texte pour l'utilisateur ici : le slug du
+ * serveur remonte tel quel.
+ *
+ * @param {string} query
+ * @returns {Promise<{ok: true, hits: Map<string, {source: string, excerpt: object}>}
+ *   | {ok: false, error: string}>}
+ */
+export async function searchMeetings(query) {
+  const res = await searchMeetingContent(query);
+  if (!res?.ok) return { ok: false, error: res?.data?.error || 'network' };
+  const hits = new Map();
+  for (const hit of res.data?.results || []) {
+    if (hit?.meetingId != null) hits.set(String(hit.meetingId), hit);
+  }
+  return { ok: true, hits };
+}
+
+/**
+ * Suppression demandée depuis une ligne de « Mes réunions » : la réunion
+ * attend la confirmation (ConfirmDeleteModal, montée par App). L'état vivait
+ * dans App.svelte, plafonné (cliquet max-lines) ; la page n'a plus à remonter
+ * le geste par une prop.
+ * @type {import('svelte/store').Writable<string|null>}
+ */
+export const pendingMeetingDelete = writable(null);
+
+/** @param {string|null} meetingId */
+export const requestMeetingDelete = (meetingId) => pendingMeetingDelete.set(meetingId || null);
+
+/** « Supprimer » confirmé : mémoire locale, backend, désélection (deleteMeeting). */
+export async function confirmMeetingDelete() {
+  const meetingId = get(pendingMeetingDelete);
+  pendingMeetingDelete.set(null);
+  await deleteMeeting(meetingId);
 }

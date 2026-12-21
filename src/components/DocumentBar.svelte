@@ -25,6 +25,11 @@
    * s'il en reste une autre : pour supprimer une version, on l'affiche d'abord.
    * Au survol elle se révèle ; au doigt, elle est toujours là.
    *
+   * Des documents, rien d'autre : la relecture de l'Aide IA y avait un
+   * segment (« Alfred »), entre la transcription et les résumés. Elle s'ouvre
+   * désormais par son bouton de l'en-tête, comme pendant la réunion
+   * (MeetingDrawerButtons) — on ne la partage ni ne l'imprime.
+   *
    * Téléphone (≤ 768 px) : deux lignes — le sélecteur seul, puis le tag,
    * « Partager » et « Résumer » côte à côte, tous nommés : un écran tactile n'a
    * pas d'infobulle, et c'est cette ligne qui pose la question de la fin de
@@ -83,6 +88,21 @@
     return () => mq.removeEventListener('change', sync);
   });
 
+  // Document rétréci par la zone de droite (MeetingDrawer ouvert) : le sélecteur
+  // prend sa ligne, les boutons la suivante — sur une seule, « Transcription »
+  // se coupait et « Résumé 1 » sortait du rail (mesuré à 556 px). La largeur
+  // de la BARRE décide, pas celle de la fenêtre ; une requête de conteneur
+  // aurait piégé les menus du tag et de « Partager », en position fixe.
+  const STACK_BELOW = 640;
+  let bar;
+  let stack = false;
+  onMount(() => {
+    if (typeof ResizeObserver === 'undefined' || !bar) return;
+    const observer = new ResizeObserver(() => (stack = bar.offsetWidth < STACK_BELOW));
+    observer.observe(bar);
+    return () => observer.disconnect();
+  });
+
   $: T = $uiText.documentBar;
   $: hasVersions = versions.length > 0;
   $: ctaLabel = hasVersions && !narrow ? T.newSummary : T.summarize;
@@ -104,7 +124,7 @@
       ? `pending:${pendingId}`
       : activeTab === 'resume'
         ? String(activeVersionId)
-        : 'transcription';
+        : activeTab;
     if (key === shown) return;
     shown = key;
     railEl
@@ -113,7 +133,7 @@
   });
 </script>
 
-<div class="db">
+<div class="db" class:db-stack={stack} bind:this={bar}>
   <div class="db-tabs" role="tablist" aria-label={T.tabsLabel} bind:this={railEl}>
     <div class="db-tab" class:db-tab-active={activeTab === 'transcription'}>
       <button
@@ -191,9 +211,7 @@
 </div>
 
 <style>
-  /* 42 px de haut (5 + 32 + 5) : le centre de la barre, à 21 px, est celui du
-     titre du panneau Actions voisin (.ap-header / .ap-collapse-btn, style.css)
-     — les deux panneaux commencent au même bord. */
+  /* 42 px de haut (5 + 32 + 5). */
   .db {
     display: flex;
     align-items: center;
@@ -337,6 +355,11 @@
     border-radius: 10px;
     font-size: 12px;
   }
+  /* L'icône de la fiche du tag, collée au bouton : même rayon à droite. */
+  .db-actions :global(.ts-fiche) {
+    border-radius: 0 10px 10px 0;
+    padding: 0 9px;
+  }
 
   /* ── Le geste plein : « Résumer » / « Nouveau résumé » ── */
   .db-cta {
@@ -377,6 +400,24 @@
   .db-cta-open {
     background: var(--brand-strong);
     box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.2);
+  }
+
+  /* ── Document étroit (zone de droite ouverte) : deux lignes ── */
+  .db-stack {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .db-stack .db-tabs {
+    flex: 0 1 auto;
+  }
+  .db-stack .db-actions {
+    flex: 1 1 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+  .db-stack .db-actions :global(.ts) {
+    margin-right: auto;
+    min-width: 0;
   }
 
   /* ── Téléphone : deux lignes ── */

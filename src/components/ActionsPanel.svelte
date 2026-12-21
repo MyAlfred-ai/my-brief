@@ -6,9 +6,10 @@
    * d'enregistrement, une pour l'écran de relecture. Elles ne divergeaient que
    * par l'état vide — d'où la variante `listening`.
    *
-   * Pendant l'enregistrement, le panneau est monté même sans action : c'est là
-   * que se montrent l'état « à l'écoute » et l'indicateur d'analyse, qui
-   * disent aux participants que la détection tourne.
+   * Il vit dans le tiroir des actions et des notes (MeetingDrawer), ouvert
+   * depuis l'en-tête de la réunion. Pendant l'enregistrement, son état vide
+   * dit « à l'écoute », et l'indicateur d'analyse se montre pendant qu'une
+   * analyse tourne.
    *
    * La corbeille d'une carte MASQUE l'action, elle ne la supprime pas : elle
    * passe dans « Actions masquées », sous les cartes, d'où elle se rétablit
@@ -19,7 +20,6 @@
    */
   import IconClipboardCheck from '~icons/solar/clipboard-check-outline';
   import IconTrashBin from '~icons/solar/trash-bin-2-linear';
-  import IconCollapsePanel from '~icons/solar/sidebar-minimalistic-linear';
   import SparkleIcon from './icons/SparkleIcon.svelte';
   import InfoHint from './ui/InfoHint.svelte';
   import HiddenActionsList from './HiddenActionsList.svelte';
@@ -28,7 +28,6 @@
   /** Actions masquées : listées repliées sous les cartes, avec « Rétablir ». */
   export let hiddenActions = [];
   export let countsLabel = '';
-  export let collapsed = false;
   /** Écran d'enregistrement : état vide « à l'écoute » et échappée du fondu bas. */
   export let listening = false;
   /** Une analyse est en vol. */
@@ -36,19 +35,13 @@
   export let uiText;
   export let texts;
 
-  export let onToggleCollapsed = () => {};
   export let onAddManual = () => {};
-  export let onAddFromCollapsed = () => {};
   export let onRemove = () => {};
   export let onRestore = () => {};
   export let onSave = () => {};
-
-  // Libellés lus dans `uiText`, déjà reçu : les passer un à un en props
-  // alourdissait les deux montages d'App.svelte, plafonné.
-  $: toggleLabel = collapsed ? uiText.actions.expandPanel : uiText.actions.collapsePanel;
 </script>
 
-<div class="actions-panel-new" class:ap-collapsed={collapsed} class:ap-live={listening}>
+<div class="actions-panel-new" class:ap-live={listening}>
   <div class="ap-header">
     <IconClipboardCheck width="18" height="18" class="ap-title-icon" />
     <span class="ap-title">{uiText.actions.detectedTitle}</span>
@@ -64,49 +57,6 @@
       >
         <SparkleIcon />
       </span>
-    {/if}
-    <button
-      class="ap-collapse-btn"
-      on:click={onToggleCollapsed}
-      aria-label={toggleLabel}
-      aria-expanded={!collapsed}
-      title={toggleLabel}
-    >
-      <IconCollapsePanel width="18" height="18" />
-    </button>
-    {#if collapsed}
-      <button
-        class="ap-collapsed-add"
-        on:click={onAddFromCollapsed}
-        aria-label={texts.buttons.addAction}
-        title={texts.buttons.addAction}
-      >
-        <svg width="30" height="23" viewBox="0 0 35 27" fill="none" aria-hidden="true">
-          <rect
-            x="0.542725"
-            y="0.54248"
-            width="33"
-            height="25.7937"
-            rx="12.8968"
-            stroke="currentColor"
-            stroke-width="1.08525"
-            stroke-linecap="round"
-            stroke-dasharray="4.34 4.34"
-          />
-          <path
-            d="M17.0352 8.54248V18.3362"
-            stroke="currentColor"
-            stroke-width="0.979368"
-            stroke-linecap="round"
-          />
-          <path
-            d="M21.9397 13.4316L12.146 13.4316"
-            stroke="currentColor"
-            stroke-width="0.979368"
-            stroke-linecap="round"
-          />
-        </svg>
-      </button>
     {/if}
   </div>
   <div class="ap-content">

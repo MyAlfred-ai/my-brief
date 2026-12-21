@@ -572,7 +572,7 @@ describe('style graphique (réglage hérité, plus appliqué)', () => {
     await postJson(app, '/api/admin/settings/ai', { infographicStyle: STYLE }, ADMIN);
     const probe = await app.inject({ method: 'GET', url: '/api/auth/config' });
     expect(probe.body).not.toContain('Violet');
-    expect(JSON.parse(probe.body).infographic).toEqual({ enabled: true });
+    expect(JSON.parse(probe.body).infographic).toEqual({ enabled: true, illustrated: false });
   });
 });
 
@@ -896,7 +896,7 @@ describe('réglage Administration → IA', () => {
     expect(JSON.parse(initial.body).settings.infographicEnabled).toBe(true);
 
     const publicOn = await app.inject({ method: 'GET', url: '/api/auth/config' });
-    expect(JSON.parse(publicOn.body).infographic).toEqual({ enabled: true });
+    expect(JSON.parse(publicOn.body).infographic).toEqual({ enabled: true, illustrated: false });
 
     const saved = await postJson(
       app,
@@ -908,7 +908,7 @@ describe('réglage Administration → IA', () => {
     expect(JSON.parse(saved.body).settings.infographicEnabled).toBe(false);
 
     const publicOff = await app.inject({ method: 'GET', url: '/api/auth/config' });
-    expect(JSON.parse(publicOff.body).infographic).toEqual({ enabled: false });
+    expect(JSON.parse(publicOff.body).infographic).toEqual({ enabled: false, illustrated: false });
   });
 
   it('changer le réglage ne touche NI la clé NI le modèle (champ absent = inchangé)', async () => {

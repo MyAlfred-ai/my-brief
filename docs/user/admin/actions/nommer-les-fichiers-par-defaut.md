@@ -5,14 +5,15 @@ sidebar:
   order: 4
 ---
 
-**Administration → Capacités → Actions**, groupe **Réglages communs**, tuile **Nom des fichiers** : elle
-montre le format en place, ou « Format habituel » ; un clic déplie **Nom des fichiers par défaut**.
+**Administration → Après la réunion → Envoi et dépôt**, sous **Réglages communs** : **Nom des fichiers**
+est replié sous **Réglages avancés**, en bas de la page. La ligne du repli montre le format en place,
+ou « Format habituel » ; un clic la déplie sur la carte **Nom des fichiers par défaut**.
 
 ## Étapes
 
 1. Tapez le format ; cliquez une variable pour l'insérer : `{{titre}}`, `{{date}}`, `{{type}}`,
    `{{compte}}`.
-2. Cliquez **Enregistrer**.
+2. Cliquez **Enregistrer**. D'ici là, l'en-tête de la carte porte **Modifié**.
 
 Exemple : `{{date}}-{{titre}}` donne `2026-09-10-point-client-dupont.pdf`.
 

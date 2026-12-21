@@ -34,6 +34,18 @@ const saveFile = vi.fn(async () => {});
 vi.mock('../lib/infographic/exportPng.js', () => ({
   renderInfographicPng: (...args) => renderPng(...args),
 }));
+// Pas de canvas sous jsdom : la composition du bandeau de logos de
+// l'illustrée est remplacée par une fausse, qui note ce qu'on lui demande de
+// coller (le rendu réel se vérifie dans Chromium, cf. lib/infographic/logoBand.js).
+const COMPOSED = 'data:image/png;base64,COMPOSED';
+const composeBand = vi.fn(async () => COMPOSED);
+vi.mock('../lib/infographic/logoBand.js', async (importOriginal) => {
+  const real = await importOriginal();
+  return {
+    ...real,
+    createLogoBandComposer: () => real.createLogoBandComposer((...args) => composeBand(...args)),
+  };
+});
 vi.mock('../platform/download.js', () => ({
   saveFile: (...args) => saveFile(...args),
   interceptAnchorDownload: () => {},
@@ -44,6 +56,7 @@ const { auth } = await import('../stores/auth.js');
 const { historyItems } = await import('../stores/history.js');
 const { resetInfographic } = await import('../stores/infographic.js');
 const { resetCompanyLogo } = await import('../stores/companyLogo.js');
+const { tags } = await import('../stores/tags.js');
 
 const T = uiTextData.fr.infographic;
 
@@ -77,9 +90,16 @@ const READY = {
 beforeEach(() => {
   vi.clearAllMocks();
   resetInfographic();
+  tags.set([]);
   setAccess();
   historyItems.set([meetingWithSummary()]);
 });
+
+/** Ouvre le menu « ⋯ » d'une infographie et rend ses actions, par nom. */
+async function openMenu(label) {
+  await userEvent.click(await screen.findByRole('button', { name: label }));
+  return (name) => screen.queryByRole('menuitem', { name });
+}
 
 describe('ResumeOverlays — invite « Créer une infographie »', () => {
   it('visible quand un compte rendu existe sans image', () => {
@@ -131,9 +151,10 @@ describe('ResumeOverlays — invite « Créer une infographie »', () => {
     historyItems.set([meetingWithSummary({ infographic: { status: 'ready', updatedAt: 't1' } })]);
     render(ResumeOverlays, { meetingId: 'm-1' });
     expect(await screen.findByRole('button', { name: T.openAria })).toBeTruthy();
-    expect(screen.getByRole('link', { name: T.download })).toBeTruthy();
-    expect(screen.getByRole('button', { name: T.remove })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: T.regenerate })).toBeNull();
+    const action = await openMenu(T.menuLabel);
+    expect(action(T.downloadShort).tagName).toBe('A');
+    expect(action(T.removeShort)).toBeTruthy();
+    expect(action(T.regenerateShort)).toBeNull();
   });
 
   it('une image déjà là : miniature, pas d’invite', async () => {
@@ -142,6 +163,26 @@ describe('ResumeOverlays — invite « Créer une infographie »', () => {
     render(ResumeOverlays, { meetingId: 'm-1' });
     expect(await screen.findByRole('button', { name: T.openAria })).toBeTruthy();
     expect(screen.queryByRole('button', { name: T.createInvite })).toBeNull();
+  });
+
+  it('sous la miniature : son nom, et UN bouton qui ouvre ses actions nommées — plus d’icônes muettes', async () => {
+    apiGet.mockResolvedValue(READY);
+    historyItems.set([meetingWithSummary({ infographic: { status: 'ready', updatedAt: 't1' } })]);
+    const { container } = render(ResumeOverlays, { meetingId: 'm-1' });
+    await screen.findByRole('button', { name: T.openAria });
+    expect(container.querySelector('.igc-name').textContent.trim()).toBe(T.shortLabel);
+    // Fermé : la miniature et le bouton du menu, rien d'autre à deviner.
+    expect(container.querySelectorAll('.igc-card button, .igc-card a')).toHaveLength(2);
+    const action = await openMenu(T.menuLabel);
+    expect(screen.getAllByRole('menuitem').map((entry) => entry.textContent.trim())).toEqual([
+      T.view,
+      T.downloadShort,
+      T.regenerateShort,
+      T.removeShort,
+    ]);
+    // « Voir en grand » ouvre la visionneuse, comme un clic sur la miniature.
+    await userEvent.click(action(T.view));
+    expect(await screen.findByRole('dialog', { name: T.title })).toBeTruthy();
   });
 });
 
@@ -237,8 +278,9 @@ describe('ResumeOverlays — infographie en gabarit', () => {
     render(ResumeOverlays, { meetingId: 'm-1' });
     await screen.findByRole('button', { name: T.openAria });
     // Un bouton, pas un lien : l'image n'existe qu'au moment du clic.
-    expect(screen.queryByRole('link', { name: T.download })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: T.download }));
+    const action = await openMenu(T.menuLabel);
+    expect(action(T.downloadShort).tagName).toBe('BUTTON');
+    await userEvent.click(action(T.downloadShort));
     expect(renderPng).toHaveBeenCalledTimes(1);
     expect(renderPng.mock.calls[0][0].layout).toEqual(LAYOUT);
     expect(saveFile).toHaveBeenCalledWith(
@@ -251,7 +293,8 @@ describe('ResumeOverlays — infographie en gabarit', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     render(ResumeOverlays, { meetingId: 'm-1' });
     await screen.findByRole('button', { name: T.openAria });
-    await userEvent.click(screen.getByRole('button', { name: T.download }));
+    const action = await openMenu(T.menuLabel);
+    await userEvent.click(action(T.downloadShort));
     expect(saveFile).not.toHaveBeenCalled();
     error.mockRestore();
   });
@@ -286,5 +329,205 @@ describe('ResumeOverlays — longueur du résumé (Pagimètre) dans le badge du 
   it('sans Pagimètre : le badge d’avant, sans longueur', () => {
     const { container } = render(ResumeOverlays, { showTag: true, tagLabel: 'Décision' });
     expect(container.querySelector('.resume-template-tag-length')).toBeNull();
+  });
+});
+
+describe('ResumeOverlays — infographie illustrée (second bouton)', () => {
+  const TI = T.illustrated;
+  const DRAWN = {
+    ok: true,
+    status: 200,
+    data: { status: 'ready', dataUrl: 'data:image/png;base64,BBB', updatedAt: 't1' },
+  };
+  /** L'administration propose aussi l'illustrée. */
+  const allowIllustrated = (illustrated = true) =>
+    auth.update((state) => ({
+      ...state,
+      capabilities: { ...state.capabilities, infographic: { enabled: true, illustrated } },
+    }));
+
+  it('non proposée : un seul bouton, sous son nom d’avant', () => {
+    render(ResumeOverlays, { meetingId: 'm-1' });
+    expect(screen.getByRole('button', { name: T.createInvite })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: TI.createInvite })).toBeNull();
+  });
+
+  it('proposée : deux boutons, chacun dit son type', () => {
+    allowIllustrated();
+    render(ResumeOverlays, { meetingId: 'm-1' });
+    expect(screen.getByRole('button', { name: T.createInviteLayout })).toBeTruthy();
+    expect(screen.getByRole('button', { name: TI.createInvite })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: T.createInvite })).toBeNull();
+  });
+
+  it('absent sans compte rendu, et sans le droit du groupe', () => {
+    allowIllustrated();
+    historyItems.set([meetingWithSummary({ resume: '', versions: [] })]);
+    const { unmount } = render(ResumeOverlays, { meetingId: 'm-1' });
+    expect(screen.queryByRole('button', { name: TI.createInvite })).toBeNull();
+    unmount();
+
+    historyItems.set([meetingWithSummary()]);
+    auth.update((state) => ({ ...state, user: { ...state.user, rights: { infographic: false } } }));
+    render(ResumeOverlays, { meetingId: 'm-1' });
+    expect(screen.queryByRole('button', { name: TI.createInvite })).toBeNull();
+  });
+
+  it('le clic demande le dessin : son bouton cède la place à l’animation, l’autre reste', async () => {
+    allowIllustrated();
+    render(ResumeOverlays, { meetingId: 'm-1' });
+    await userEvent.click(screen.getByRole('button', { name: TI.createInvite }));
+
+    expect(apiPost).toHaveBeenCalledWith('/infographic/regenerate', {
+      meetingId: 'm-1',
+      language: 'fr',
+      kind: 'illustrated',
+    });
+    expect(await screen.findByRole('status', { name: TI.pendingLabel })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: TI.createInvite })).toBeNull();
+    expect(screen.getByRole('button', { name: T.createInviteLayout })).toBeTruthy();
+  });
+
+  it('refus du serveur : la phrase du refus, pas un échec générique', async () => {
+    allowIllustrated();
+    apiPost.mockResolvedValueOnce({ ok: false, status: 400, data: { error: 'no_summary' } });
+    const { toasts } = await import('../stores/toasts.js');
+    const { get } = await import('svelte/store');
+    render(ResumeOverlays, { meetingId: 'm-1' });
+    await userEvent.click(screen.getByRole('button', { name: TI.createInvite }));
+    await waitFor(() =>
+      expect(get(toasts).some((toast) => toast.message === T.noSummaryError)).toBe(true),
+    );
+  });
+
+  it('dessinée : sa miniature, son nom et ses gestes nommés, à côté de l’invite de l’autre', async () => {
+    allowIllustrated();
+    apiGet.mockImplementation(async (url) =>
+      url.includes('kind=illustrated')
+        ? DRAWN
+        : { ok: true, status: 200, data: { status: 'none' } },
+    );
+    historyItems.set([
+      meetingWithSummary({ infographicIllustrated: { status: 'ready', updatedAt: 't1' } }),
+    ]);
+    render(ResumeOverlays, { meetingId: 'm-1' });
+
+    const thumb = await screen.findByRole('button', { name: TI.openAria });
+    expect(thumb.querySelector('img').getAttribute('src')).toBe('data:image/png;base64,BBB');
+    expect(screen.getByText(TI.shortLabel, { selector: '.igc-name' })).toBeTruthy();
+    const action = await openMenu(TI.menuLabel);
+    expect(action(T.downloadShort).getAttribute('download')).toBe(
+      'mybrief-infographie-illustree.png',
+    );
+    expect(action(TI.regenerateShort)).toBeTruthy();
+    expect(action(T.removeShort)).toBeTruthy();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: T.createInviteLayout })).toBeTruthy();
+
+    // En grand : la visionneuse porte le titre et l'image de CETTE infographie.
+    await userEvent.click(thumb);
+    const dialog = await screen.findByRole('dialog', { name: TI.title });
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('data:image/png;base64,BBB');
+    // Ni logo d'entreprise ni tag : rien à coller, l'image du modèle telle quelle.
+    expect(composeBand).not.toHaveBeenCalled();
+  });
+
+  it('logos de l’entreprise et du tag : vignette, visionneuse et téléchargement montrent la composée', async () => {
+    const COMPANY = 'data:image/png;base64,Q09NUEFOWQ==';
+    const TAG_LOGO = 'data:image/png;base64,VEFH';
+    allowIllustrated();
+    resetCompanyLogo();
+    tags.set([{ id: 't-atlas', label: 'Atlas', color: 'blue', logoAt: 'l1' }]);
+    apiGet.mockImplementation(async (url) => {
+      if (url.startsWith('/branding/company-logo'))
+        return { ok: true, status: 200, data: { companyLogo: COMPANY } };
+      if (url.startsWith('/tags/logo'))
+        return { ok: true, status: 200, data: { dataUrl: TAG_LOGO } };
+      return url.includes('kind=illustrated')
+        ? DRAWN
+        : { ok: true, status: 200, data: { status: 'none' } };
+    });
+    historyItems.set([
+      meetingWithSummary({
+        tagId: 't-atlas',
+        infographicIllustrated: { status: 'ready', updatedAt: 't1' },
+      }),
+    ]);
+    render(ResumeOverlays, { meetingId: 'm-1' });
+
+    const thumb = await screen.findByRole('button', { name: TI.openAria });
+    await waitFor(() => expect(thumb.querySelector('img').getAttribute('src')).toBe(COMPOSED));
+    // Chaque logo part avec la légende qui dit ce qu'il est.
+    expect(composeBand).toHaveBeenLastCalledWith('data:image/png;base64,BBB', [
+      { src: COMPANY, label: TI.bandCompany, name: '' },
+      { src: TAG_LOGO, label: TI.bandTag, name: 'Atlas' },
+    ]);
+    // Le menu télécharge la composée, pas l'image brute du modèle.
+    const action = await openMenu(TI.menuLabel);
+    expect(action(T.downloadShort).getAttribute('href')).toBe(COMPOSED);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(thumb);
+    const dialog = await screen.findByRole('dialog', { name: TI.title });
+    expect(dialog.querySelector('img').getAttribute('src')).toBe(COMPOSED);
+  });
+
+  it('composition en échec : l’image du modèle reste affichée', async () => {
+    allowIllustrated();
+    resetCompanyLogo();
+    composeBand.mockRejectedValueOnce(new Error('canvas'));
+    apiGet.mockImplementation(async (url) => {
+      if (url.startsWith('/branding/company-logo'))
+        return { ok: true, status: 200, data: { companyLogo: 'data:image/png;base64,Q08=' } };
+      return url.includes('kind=illustrated')
+        ? DRAWN
+        : { ok: true, status: 200, data: { status: 'none' } };
+    });
+    historyItems.set([
+      meetingWithSummary({ infographicIllustrated: { status: 'ready', updatedAt: 't1' } }),
+    ]);
+    render(ResumeOverlays, { meetingId: 'm-1' });
+    const thumb = await screen.findByRole('button', { name: TI.openAria });
+    await waitFor(() => expect(composeBand).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(thumb.querySelector('img').getAttribute('src')).toBe('data:image/png;base64,BBB');
+  });
+
+  it('éteinte par l’administration après coup : l’image reste, sans « Redessiner »', async () => {
+    allowIllustrated(false);
+    apiGet.mockImplementation(async (url) =>
+      url.includes('kind=illustrated')
+        ? DRAWN
+        : { ok: true, status: 200, data: { status: 'none' } },
+    );
+    historyItems.set([
+      meetingWithSummary({ infographicIllustrated: { status: 'ready', updatedAt: 't1' } }),
+    ]);
+    render(ResumeOverlays, { meetingId: 'm-1' });
+    expect(await screen.findByRole('button', { name: TI.openAria })).toBeTruthy();
+    const action = await openMenu(TI.menuLabel);
+    expect(action(T.removeShort)).toBeTruthy();
+    expect(action(TI.regenerateShort)).toBeNull();
+  });
+
+  it('supprimer l’illustrée ne supprime qu’elle', async () => {
+    allowIllustrated();
+    apiGet.mockImplementation(async (url) =>
+      url.includes('kind=illustrated')
+        ? DRAWN
+        : { ok: true, status: 200, data: { status: 'none' } },
+    );
+    historyItems.set([
+      meetingWithSummary({ infographicIllustrated: { status: 'ready', updatedAt: 't1' } }),
+    ]);
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(ResumeOverlays, { meetingId: 'm-1' });
+    const action = await openMenu(TI.menuLabel);
+    await userEvent.click(action(T.removeShort));
+    expect(confirmSpy).toHaveBeenCalledWith(TI.removeConfirm);
+    expect(apiPost).toHaveBeenCalledWith('/infographic/delete', {
+      meetingId: 'm-1',
+      kind: 'illustrated',
+    });
+    confirmSpy.mockRestore();
   });
 });

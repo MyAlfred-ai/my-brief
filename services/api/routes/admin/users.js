@@ -62,7 +62,10 @@ export default function adminUsersRoutes(app) {
   app.post('/users/create', { schema: { body: adminCreateBody } }, async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const { email, name, role = 'user', mustChangePassword = true, groupIds } = req.body;
+    const demoMinutes = req.body.demoMinutes ?? null;
     const emailLower = normalizeEmail(email);
+    // Une démo ne se pose jamais sur un administrateur (cf. lib/quota.js).
+    if (demoMinutes !== null && role === 'admin') return fail(reply, 400, 'demo_admin');
 
     if (await app.users.findByEmailLower(emailLower)) return fail(reply, 409, 'email_taken');
     if (await refuseUnknownGroups(reply, groupIds)) return;
@@ -80,9 +83,10 @@ export default function adminUsersRoutes(app) {
       mustChangePassword,
       groupIds,
     });
+    const created = demoMinutes === null ? doc : await app.users.setDemo(emailLower, demoMinutes);
 
     return reply.code(201).send({
-      user: toPublicUser(doc),
+      user: toPublicUser(created),
       ...(generated ? { generatedPassword: password } : {}),
     });
   });
@@ -94,7 +98,11 @@ export default function adminUsersRoutes(app) {
     const doc = await app.users.findByEmailLower(emailLower);
     if (!doc) return fail(reply, 404, 'user_not_found');
 
-    const { name, role, disabled, groupIds } = req.body;
+    const { name, role, disabled, groupIds, demoMinutes } = req.body;
+    const nextRole = role ?? doc.role;
+    const demoAfter =
+      demoMinutes === undefined ? Number.isInteger(doc.demoMinutes) : demoMinutes !== null;
+    if (demoAfter && nextRole === 'admin') return fail(reply, 409, 'demo_admin');
     const losesAdmin = (role !== undefined && role !== 'admin') || disabled === true;
     if (losesAdmin && (await isLastActiveAdmin(app, doc))) return fail(reply, 409, 'last_admin');
     if (disabled === true && emailLower === admin.emailLower)
@@ -110,12 +118,13 @@ export default function adminUsersRoutes(app) {
         ? [groupAfterRoleChange(groupIdOf(doc.groupIds), role)]
         : groupIds;
 
-    const updated = await app.users.update(emailLower, {
+    let updated = await app.users.update(emailLower, {
       name,
       role,
       disabled,
       groupIds: nextGroupIds,
     });
+    if (demoMinutes !== undefined) updated = await app.users.setDemo(emailLower, demoMinutes);
     // Un compte désactivé ou rétrogradé ne doit pas garder de session ouverte
     // avec ses anciens droits jusqu'à sa prochaine reconnexion.
     if (disabled === true || (role !== undefined && role !== doc.role)) {

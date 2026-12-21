@@ -16,7 +16,24 @@ import { OAUTH_STATE_COOKIE } from '../lib/auth/oauthState.js';
 
 const CLIENT_ID = 'entra-client';
 const CLIENT_SECRET = 'entra-secret';
-const DISCOVERY = 'https://login.microsoftonline.test/tenant/v2.0/.well-known/openid-configuration';
+// Tenant précis par défaut ; une autorité ouverte est testée plus bas (cf. lib/auth/entraTenant.js).
+const TENANT = '11111111-2222-3333-4444-555555555555';
+const DISCOVERY = `https://login.microsoftonline.com/${TENANT}/v2.0/.well-known/openid-configuration`;
+/** id_token du tenant configuré — exigé par le LOGIN Entra, ignoré par la connexion. */
+const ID_TOKEN = [
+  { alg: 'none' },
+  {
+    aud: CLIENT_ID,
+    iss: `https://login.microsoftonline.com/${TENANT}/v2.0`,
+    tid: TENANT,
+    oid: 'oid-7',
+    sub: '7',
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  },
+]
+  .map((part) => Buffer.from(JSON.stringify(part)).toString('base64url'))
+  .concat('')
+  .join('.');
 const USER = 'simple@client.fr';
 const MS_ACCOUNT = 'simple@client.fr';
 const DRIVE_SCOPE = CONNECT_PROVIDERS.microsoft.driveScope;
@@ -57,6 +74,7 @@ function mockEntra({ refreshToken = 'rt-ms', scope = `openid email ${DRIVE_SCOPE
         status: 200,
         json: async () => ({
           access_token: 'at-ms',
+          id_token: ID_TOKEN,
           scope,
           ...(refreshToken ? { refresh_token: refreshToken } : {}),
         }),
@@ -178,6 +196,20 @@ describe('connexion d’un compte Microsoft', () => {
     expect(String(res.headers['set-cookie'] || '')).toContain('mybrief_sess=');
     expect(db.data.get('authSession')).toHaveLength(1);
     expect(db.data.get('userConnections') || []).toHaveLength(0);
+  });
+
+  it('fonctionne sur une autorité ouverte (`organizations`) : la boîte d’un autre annuaire', async () => {
+    // Instance de démonstration : un prospect relie SON Outlook, hors de tout
+    // tenant configuré (cf. lib/auth/entraTenant.js).
+    vi.stubGlobal('fetch', mockEntra());
+    const open = seed();
+    open.appSettings[0].entra.discoveryUrl = DISCOVERY.replace(TENANT, 'organizations');
+    const { app, db } = buildTestApp({ seed: open });
+    const { location, state } = await startFlow(app);
+    expect(new URL(location).searchParams.get('scope')).toContain('Mail.Send');
+
+    expect((await callback(app, { state })).headers.location).toBe('/#config');
+    expect(db.data.get('userConnections')[0].refreshToken).toBe('rt-ms');
   });
 
   it('refuse une session différente de celle qui a démarré le flux', async () => {

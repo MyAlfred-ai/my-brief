@@ -11,14 +11,25 @@
    * La couleur n'est jamais seule à le dire : la carte du compte et « Usage & crédits »
    * écrivent le reste en toutes lettres.
    *
-   * Sans quota (ou avant la réponse du serveur), pas d'anneau — mais la boîte
-   * garde sa taille : l'avatar ne saute pas quand le quota arrive.
+   * Sous le rond, une étiquette ÉCRIT ce qui reste (« 3 h 19 », « 45 min ») :
+   * l'anneau seul ne se lisait pas — un arc ambre sur un rond orange, sans
+   * chiffre, ne dit pas combien. C'est elle qui rend le quota explicite là où
+   * aucun texte n'accompagne l'avatar (barre d'app du téléphone, colonne
+   * repliée). Texte foncé sur blanc, bordée du ton : lisible quel que soit le
+   * ton ; épuisée, elle passe en rouge plein, « 0 min ». Elle prend la place
+   * de la pastille du fournisseur de connexion, qui tombait au même coin — le
+   * fournisseur reste dans l'infobulle et sur la carte du compte.
+   *
+   * Sans quota (ou avant la réponse du serveur), ni anneau ni étiquette — mais
+   * la boîte garde sa taille : l'avatar ne saute pas quand le quota arrive.
    *
    * Décoratif pour les lecteurs d'écran : le bouton qui le porte se nomme
    * lui-même.
    */
   import UserAvatar from './UserAvatar.svelte';
   import { quotaNow } from '../../stores/quota.js';
+  import { uiText } from '../../store.js';
+  import { formatMinutesShort } from '../../utils/quotaFormat.js';
 
   export let initials = '';
   export let picture = '';
@@ -34,6 +45,7 @@
   $: radius = (box - STROKE) / 2;
   $: circumference = 2 * Math.PI * radius;
   $: offset = circumference * (1 - $quotaNow.remainingRatio);
+  $: left = $quotaNow.limited ? formatMinutesShort($quotaNow.remainingMinutes, $uiText.quota) : '';
 </script>
 
 <span class="cav cav-{$quotaNow.tone || 'none'}" style="--cav-box: {box}px">
@@ -49,7 +61,10 @@
       />
     </svg>
   {/if}
-  <UserAvatar {initials} {picture} {provider} {title} {size} />
+  <UserAvatar {initials} {picture} provider={left ? '' : provider} {title} {size} />
+  {#if left}
+    <span class="cav-left" aria-hidden="true">{left}</span>
+  {/if}
 </span>
 
 <style>
@@ -101,6 +116,32 @@
   /* Un trait de longueur nulle à bouts ronds se dessine en point. */
   .cav-out .cav-fill {
     stroke-linecap: butt;
+  }
+  /* Posée à cheval sur le bas de l'anneau, centrée : elle déborde de la boîte
+     de quelques pixels, comme la pastille qu'elle remplace. */
+  .cav-left {
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    height: 15px;
+    padding: 0 4px;
+    border: 1.5px solid var(--cav-accent);
+    border-radius: 999px;
+    background: var(--mb-bg-surface);
+    color: var(--mb-text-primary);
+    font-family: 'Lexend', sans-serif;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .cav-out .cav-left {
+    background: var(--credit-out);
+    color: #fff;
   }
   @media (prefers-reduced-motion: reduce) {
     .cav-fill {

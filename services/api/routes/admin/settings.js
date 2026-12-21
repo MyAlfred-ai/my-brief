@@ -25,6 +25,7 @@ import { requireAdmin } from '../../lib/rbac.js';
 import { sanitizeDomainList } from '../../lib/auth/domains.js';
 import { mergeAuthSettings } from '../../lib/repositories/settings.js';
 import { isProviderUsable } from '../../lib/auth/providers.js';
+import { entraAuthorityOf } from '../../lib/auth/entraTenant.js';
 import { normalizeApiKey, upstreamMessage, UpstreamError } from '../../lib/openai.js';
 import { normalizeProviderKey } from '../../lib/speechProviders.js';
 import {
@@ -44,6 +45,7 @@ import {
   adminActionsSettingsBody,
   adminBrandingSettingsBody,
   adminTranscriptionTestBody,
+  adminVoiceTestBody,
   adminSummaryModelTestBody,
   adminOrgContextSettingsBody,
   adminTranscriptCorrectionsBody,
@@ -64,6 +66,18 @@ export default function adminSettingsRoutes(app) {
 
   app.post('/settings/auth', { schema: { body: adminSettingsBody } }, async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
+
+    // Autorité Entra : un tenant par son GUID, ou `organizations`, `common`,
+    // `consumers` — jamais un nom de domaine ni l'endpoint v1 (cf.
+    // lib/auth/entraTenant.js). Vide reste permis : c'est retirer l'annuaire.
+    const discoveryUrl = req.body.entra?.discoveryUrl;
+    if (
+      discoveryUrl !== undefined &&
+      String(discoveryUrl).trim() &&
+      !entraAuthorityOf(discoveryUrl)
+    ) {
+      return fail(reply, 400, 'entra_discovery_invalid');
+    }
 
     const patch = {
       google: req.body.google,
@@ -97,7 +111,8 @@ export default function adminSettingsRoutes(app) {
 
   /**
    * Prix des modèles proposés, pour choisir en connaissance de cause : une
-   * heure de transcription, un compte rendu d'une réunion d'une heure — les
+   * heure de transcription, un compte rendu d'une réunion d'une heure, une
+   * infographie illustrée — les
    * tarifs et les hypothèses de l'écran Statistiques (lib/costs), « Actualiser
    * les tarifs » compris. Des tarifs illisibles ne doivent jamais empêcher de
    * régler l'IA : `null`, et l'écran affiche les modèles sans leur prix.
@@ -108,12 +123,15 @@ export default function adminSettingsRoutes(app) {
       const models = activeModels(aiDoc, app.config.openai?.models);
       const transcription = referencePrices('transcription', { models, pricing });
       const summary = referencePrices('summary', { models, pricing });
+      // Une infographie illustrée, moteur par moteur : le prix d'UNE image.
+      const infographicImage = referencePrices('infographicIllustrated', { models, pricing });
       return {
         transcription,
         summary,
+        infographicImage,
         ...pricingProvenance(
           pricing,
-          [...transcription, ...summary].map((entry) => entry.model),
+          [...transcription, ...summary, ...infographicImage].map((entry) => entry.model),
         ),
       };
     } catch (err) {
@@ -239,6 +257,10 @@ export default function adminSettingsRoutes(app) {
 
     if (req.body.infographicEnabled !== undefined) {
       patch.infographicEnabled = req.body.infographicEnabled;
+    }
+
+    if (req.body.infographicIllustratedEnabled !== undefined) {
+      patch.infographicIllustratedEnabled = req.body.infographicIllustratedEnabled;
     }
 
     if (req.body.infographicStyle !== undefined) {
@@ -412,6 +434,58 @@ export default function adminSettingsRoutes(app) {
   });
 
   /**
+   * Ouvre une vraie session de transcription sur le modèle demandé (ou celui
+   * en service) et rend ce que le fournisseur a répondu — ou répond l'erreur
+   * et rend `null`. Partagé par le test d'accès, qui jette le jeton, et par
+   * l'essai à la voix, qui le rend à l'écran.
+   */
+  async function openTranscriptionSession(req, reply, lang = 'fr') {
+    const model =
+      req.body?.model ||
+      (await app.settings.resolveTranscriptionModel(
+        app.config.openai?.models?.transcription || '',
+      ));
+    const provider = transcriptionProvider(model);
+    const keyed = KEYED_PROVIDERS.includes(provider);
+    let key = '';
+    if (keyed) {
+      const candidate = normalizeProviderKey(req.body?.providerKey);
+      if (candidate.problem) {
+        fail(reply, 400, candidate.problem, { provider });
+        return null;
+      }
+      key = candidate.key || (await app.settings.resolveProviderKey(provider));
+      if (!key) {
+        fail(reply, 400, 'provider_key_missing', { provider });
+        return null;
+      }
+    }
+    try {
+      const data = keyed
+        ? await app.speech[provider].realtimeClientSecret(model, { key })
+        : await app.openai.realtimeClientSecret(lang, model);
+      return { model, data };
+    } catch (err) {
+      if (!(err instanceof UpstreamError)) throw err;
+      req.log?.warn({ status: err.status, model }, 'modèle de transcription refusé');
+      // Chez un tiers, un 401 accuse la clé, pas le modèle : le dire, sinon
+      // l'administrateur changerait de modèle pour rien.
+      const slug = !keyed
+        ? 'transcription_model_rejected'
+        : err.status === 401
+          ? 'provider_key_rejected'
+          : 'provider_model_rejected';
+      fail(reply, 400, slug, {
+        model,
+        ...(keyed ? { provider } : {}),
+        upstreamStatus: err.status,
+        upstreamMessage: upstreamMessage(err),
+      });
+      return null;
+    }
+  }
+
+  /**
    * Teste un modèle de transcription en OUVRANT une vraie session Realtime
    * (jeton éphémère, jamais renvoyé au client) — pas de simulacre : c'est
    * exactement l'appel que fera `/tempkey` au prochain enregistrement.
@@ -436,41 +510,38 @@ export default function adminSettingsRoutes(app) {
     { schema: { body: adminTranscriptionTestBody } },
     async (req, reply) => {
       if (!requireAdmin(req, reply)) return;
-      const model =
-        req.body?.model ||
-        (await app.settings.resolveTranscriptionModel(
-          app.config.openai?.models?.transcription || '',
-        ));
-      const provider = transcriptionProvider(model);
-      const keyed = KEYED_PROVIDERS.includes(provider);
-      let key = '';
-      if (keyed) {
-        const candidate = normalizeProviderKey(req.body?.providerKey);
-        if (candidate.problem) return fail(reply, 400, candidate.problem, { provider });
-        key = candidate.key || (await app.settings.resolveProviderKey(provider));
-        if (!key) return fail(reply, 400, 'provider_key_missing', { provider });
-      }
-      try {
-        if (keyed) await app.speech[provider].realtimeClientSecret(model, { key });
-        else await app.openai.realtimeClientSecret('fr', model);
-      } catch (err) {
-        if (!(err instanceof UpstreamError)) throw err;
-        req.log?.warn({ status: err.status, model }, 'modèle de transcription refusé');
-        // Chez un tiers, un 401 accuse la clé, pas le modèle : le dire, sinon
-        // l'administrateur changerait de modèle pour rien.
-        const slug = !keyed
-          ? 'transcription_model_rejected'
-          : err.status === 401
-            ? 'provider_key_rejected'
-            : 'provider_model_rejected';
-        return fail(reply, 400, slug, {
-          model,
-          ...(keyed ? { provider } : {}),
-          upstreamStatus: err.status,
-          upstreamMessage: upstreamMessage(err),
-        });
-      }
-      return { ok: true, model };
+      const session = await openTranscriptionSession(req, reply);
+      if (!session) return;
+      return { ok: true, model: session.model };
+    },
+  );
+
+  /**
+   * Essai À LA VOIX : la même session réelle, dont le jeton éphémère est RENDU
+   * à l'écran. Le navigateur de l'administrateur ouvre alors le direct avec
+   * son micro (src/lib/realtime/voiceTest.js) et affiche ce que le modèle
+   * écrit — « ça marche » ne dit pas si un modèle entend bien un accent ou un
+   * sigle maison.
+   *
+   * Le jeton est de la même nature que celui de /tempkey (court, à usage du
+   * direct), mais porte le modèle CANDIDAT : on écoute un modèle avant de
+   * l'enregistrer. Rien n'est écrit, ni réunion ni réglage ; l'audio ne passe
+   * pas par ce serveur. Réservé aux administrateurs : ce sont eux qui
+   * choisissent le modèle, et la minute d'essai est facturée à l'organisation
+   * — c'est l'écran qui la borne (30 s).
+   */
+  app.post(
+    '/settings/ai/voice-test',
+    { schema: { body: adminVoiceTestBody } },
+    async (req, reply) => {
+      if (!requireAdmin(req, reply)) return;
+      const session = await openTranscriptionSession(req, reply, req.body?.lang || 'fr');
+      if (!session) return;
+      // Deux formes selon le fournisseur (`value`, `client_secret.value`) : une
+      // seule sort d'ici, comme pour /tempkey.
+      const value = session.data?.value ?? session.data?.client_secret?.value;
+      if (!value) return fail(reply, 502, 'transcription_session_empty', { model: session.model });
+      return { ok: true, model: session.model, value };
     },
   );
 

@@ -683,6 +683,53 @@ describe('aiHelp — les interventions', () => {
   });
 });
 
+describe('aiHelp — relire une réunion terminée', () => {
+  const item = (n, extra = {}) => ({
+    id: String(n).repeat(32).slice(0, 32),
+    kind: 'idea',
+    at: `2026-11-25T10:0${n}:00.000Z`,
+    title: `Piste ${n}`,
+    ...extra,
+  });
+
+  it('la réunion qu’on quitte garde ses interventions, le temps que l’historique les rattrape', async () => {
+    await ready();
+    api.saveAiHelpSession.mockResolvedValue(
+      ok({ session: session({ items: [item(1), item(2)] }), candidates: [] }),
+    );
+    await openMeeting('m1');
+    expect(get(store.aiHelpEnded)).toEqual({ meetingId: '', items: [] });
+
+    liveMeetingIdStore.set(null);
+    await settle();
+    expect(get(store.aiHelpEnded)).toMatchObject({
+      meetingId: 'm1',
+      items: [{ title: 'Piste 1' }, { title: 'Piste 2' }],
+    });
+    store.resetAiHelp();
+    expect(get(store.aiHelpEnded)).toEqual({ meetingId: '', items: [] });
+  });
+
+  it('l’onglet lit l’historique ; la copie de la réunion quittée, si elle en sait plus', () => {
+    const meeting = {
+      meetingId: 'm1',
+      aiHelp: { items: [item(1)], states: { [item(1).id]: 'dismissed' } },
+    };
+    expect(store.aiHelpHistoryItems(meeting, { meetingId: '', items: [] })).toEqual([
+      { ...item(1), state: 'dismissed', fresh: false },
+    ]);
+    // Historique pas encore relu après l'arrêt : la copie du direct, sans animation.
+    const ended = { meetingId: 'm1', items: [item(1), { ...item(2), fresh: true }] };
+    expect(store.aiHelpHistoryItems(meeting, ended).map((i) => [i.title, !!i.fresh])).toEqual([
+      ['Piste 1', false],
+      ['Piste 2', false],
+    ]);
+    // La copie d'une AUTRE réunion ne prête rien.
+    expect(store.aiHelpHistoryItems({ meetingId: 'm2' }, ended)).toEqual([]);
+    expect(store.aiHelpHistoryItems(null, ended)).toEqual([]);
+  });
+});
+
 describe('aiHelp — l’ordre du jour', () => {
   const point = (label, state = 'todo', heard = false) => ({ label, state, heard });
   const sessionCalls = () => api.saveAiHelpSession.mock.calls.map(([body]) => body);
@@ -1446,6 +1493,15 @@ describe('aiHelp — une seule fenêtre, et sa taille', () => {
     expect(store.resizeAiHelp(1).size).toBe(store.AI_HELP_SIZE_MAX);
     expect(get(store.aiHelpSize)).toBe(2);
     store.aiHelpSize.set(0);
+  });
+
+  it('la taille se choisit aussi directement, par son cran — hors bornes, rien ne change', () => {
+    store.aiHelpSize.set(0);
+    expect(store.setAiHelpSize(2)).toEqual({ ok: true, size: 2 });
+    expect(get(store.aiHelpSize)).toBe(2);
+    expect(store.setAiHelpSize(7).size).toBe(2);
+    expect(store.setAiHelpSize(-1).size).toBe(2);
+    expect(store.setAiHelpSize(0).size).toBe(0);
   });
 
   it('« Alfred, agrandis », « Alfred, plus petit » : tout de suite, sans appel au modèle', async () => {

@@ -1,6 +1,7 @@
 <script>
   /**
-   * Onglet « Actions » du panneau d'administration : les boutons proposés aux
+   * Page « Envoi et dépôt » de l'administration (elle s'appelait « Actions »,
+   * comme la liste des tâches détectées en réunion) : les boutons proposés aux
    * utilisateurs à l'issue de chaque réunion (sur la transcription) et après
    * chaque génération de résumé.
    *
@@ -16,17 +17,19 @@
    * La carte d'aperçu montre les boutons tels qu'ils apparaîtront réellement,
    * garde-fous compris.
    *
-   * Le compte relié est TRANSVERSAL (mail + dépôt) : il a sa propre tuile, pas
+   * Le compte relié est TRANSVERSAL (mail + dépôt) : il a sa propre carte, pas
    * une place dans celle du dépôt, où il aurait laissé croire qu'il ne sert
    * qu'à ça.
    *
-   * TABLEAU DE BORD REPLIÉ (2026-10-28), comme les onglets IA, Configuration
-   * et Authentification : l'aperçu en tête, puis une tuile par bouton (mail,
-   * dépôt, téléchargement) et une par réglage commun (compte relié, nom des
-   * fichiers). Chaque tuile dit où son bouton apparaît et ce qui le règle ;
-   * un clic déplie son réglage sous son groupe, un seul à la fois. Un bouton
-   * activé mais inopérant (pas de relais, pas de compte) le dit sur sa tuile,
-   * sans qu'on ait à la déplier.
+   * TOUT SOUS LES YEUX (2026-12-18) : l'aperçu en tête, puis une carte par
+   * bouton (mail, dépôt, téléchargement) et le compte relié, affichées
+   * d'emblée ; seul le nom des fichiers, qu'on ne touche presque jamais, est
+   * replié sous « Réglages avancés ». Le tableau de bord replié du 2026-10-28
+   * (une tuile par réglage, un seul déplié) tenait en peu de hauteur, mais
+   * aucun réglage ne s'y voyait avant le deuxième clic. Ce que disait la
+   * tuile — « Modifié », un bouton activé mais inopérant (pas de relais, pas
+   * de compte), le résumé du réglage — se lit dans l'en-tête de la carte
+   * (`buttonTiles`, `sharedTiles`, qui en restent la source).
    */
   import { onMount } from 'svelte';
   import IconCheck from '~icons/solar/check-circle-linear';
@@ -40,7 +43,7 @@
   import GoogleLogo from '../icons/GoogleLogo.svelte';
   import MicrosoftLogo from '../icons/MicrosoftLogo.svelte';
   import DashCard from '../ui/DashCard.svelte';
-  import DashTile from '../ui/DashTile.svelte';
+  import AdvancedFold from '../ui/AdvancedFold.svelte';
   import ToggleSwitch from '../ui/ToggleSwitch.svelte';
   import ActionBarPreview from '../actions/ActionBarPreview.svelte';
   import ActionTestPanel from '../actions/ActionTestPanel.svelte';
@@ -83,7 +86,6 @@
   /** Réglages enregistrés, par groupe : la référence de « Modifié » sur les tuiles. */
   let saved = null;
   // Le réglage déplié sous les tuiles : un seul à la fois.
-  let openSection = ''; // '' | 'email' | 'storage' | 'download' | 'account' | 'naming'
 
   $: texts = $uiText.adminActions;
   $: userTexts = $uiText.adminUsers;
@@ -169,8 +171,9 @@
     saved = JSON.parse(savedSnapshot);
   }
 
-  function toggleSection(id) {
-    openSection = openSection === id ? '' : id;
+  /** « Choisir le compte relié », depuis la carte du dépôt : la carte du compte, plus bas. */
+  function showAccount() {
+    document.getElementById('ac-account-title')?.scrollIntoView?.({ block: 'center' });
   }
 
   /** Résultat de test → forme affichable. `postActions.js` rend des CLÉS. */
@@ -358,6 +361,11 @@
       changed: changed.naming,
     },
   ];
+  // Les « tuiles » ne sont plus des boutons : elles restent la source de ce
+  // que chaque carte dit dans son en-tête (icône, « Modifié », ce qui bloque).
+  $: tiles = Object.fromEntries([...buttonTiles, ...sharedTiles].map((tile) => [tile.id, tile]));
+  const flagOf = (tile) =>
+    [tile.warn || (tile.changed ? texts.tileChanged : ''), tile.sub].filter(Boolean).join(' · ');
 </script>
 
 <div class="ac-wrap">
@@ -389,286 +397,278 @@
         </div>
       </DashCard>
 
-      <!-- ── Les boutons : une tuile chacun, son réglage déplié au clic ── -->
+      <!-- ── Les boutons : une carte chacun, ses réglages sous les yeux. Des
+           tuiles à déplier les cachaient : aucun réglage ne se voyait avant
+           le deuxième clic. Ce que disait la tuile (« Modifié », ce qui
+           bloque) se lit dans l'en-tête de la carte. ── -->
       <h3 class="ac-group">{texts.groupButtons}</h3>
-      <div class="ac-tiles">
-        {#each buttonTiles as tile (tile.id)}
-          <DashTile
-            icon={tile.icon}
-            label={tile.label}
-            open={openSection === tile.id}
-            flag={tile.warn || (tile.changed ? texts.tileChanged : '')}
-            warn={!!tile.warn}
-            sub={tile.sub}
-            on:click={() => toggleSection(tile.id)}>{tile.value}</DashTile
-          >
-        {/each}
-      </div>
 
-      {#if openSection === 'email'}
-        <DashCard id="ac-email" level={5} title={texts.mailCardTitle} info={texts.mailCardIntro}>
-          <div class="ac-scopes">
-            <div class="ac-scope" class:ac-scope-on={transcription.email}>
-              <span class="ac-scope-text">{texts.meetingTitle}</span>
-              <ToggleSwitch
-                bind:checked={transcription.email}
-                label="{texts.actionEmail} — {texts.meetingTitle}"
-                disabled={saving}
-              />
-            </div>
-            <div class="ac-scope" class:ac-scope-on={summary.email}>
-              <span class="ac-scope-text">{texts.summaryTitle}</span>
-              <ToggleSwitch
-                bind:checked={summary.email}
-                label="{texts.actionEmail} — {texts.summaryTitle}"
-                disabled={saving}
-              />
-            </div>
+      <DashCard
+        id="ac-email"
+        icon={tiles.email.icon}
+        level={5}
+        title={texts.mailCardTitle}
+        info={texts.mailCardIntro}
+        meta={flagOf(tiles.email)}
+      >
+        <div class="ac-scopes">
+          <div class="ac-scope" class:ac-scope-on={transcription.email}>
+            <span class="ac-scope-text">{texts.meetingTitle}</span>
+            <ToggleSwitch
+              bind:checked={transcription.email}
+              label="{texts.actionEmail} — {texts.meetingTitle}"
+              disabled={saving}
+            />
           </div>
-          {#if emailBlocked}
-            <p class="ac-warn" role="alert">{texts.emailUnavailable}</p>
-          {/if}
+          <div class="ac-scope" class:ac-scope-on={summary.email}>
+            <span class="ac-scope-text">{texts.summaryTitle}</span>
+            <ToggleSwitch
+              bind:checked={summary.email}
+              label="{texts.actionEmail} — {texts.summaryTitle}"
+              disabled={saving}
+            />
+          </div>
+        </div>
+        {#if emailBlocked}
+          <p class="ac-warn" role="alert">{texts.emailUnavailable}</p>
+        {/if}
 
-          <!-- Politique : deux lignes de réglage de même anatomie (intitulé +
+        <!-- Politique : deux lignes de réglage de même anatomie (intitulé +
                explication à gauche, commande à droite), comme partout ailleurs
                dans l'administration. -->
-          <ul class="ac-rows">
-            <li class="ac-row">
-              <label class="ac-row-text" for="ac-max-recipients">
-                <span class="ac-row-label">{texts.maxRecipientsLabel}</span>
-                <span class="ac-row-hint">{texts.maxRecipientsHint}</span>
-              </label>
-              <!-- aria-label : le nom accessible reste l'intitulé seul, pas
+        <ul class="ac-rows">
+          <li class="ac-row">
+            <label class="ac-row-text" for="ac-max-recipients">
+              <span class="ac-row-label">{texts.maxRecipientsLabel}</span>
+              <span class="ac-row-hint">{texts.maxRecipientsHint}</span>
+            </label>
+            <!-- aria-label : le nom accessible reste l'intitulé seul, pas
                    l'intitulé suivi de son explication. -->
-              <input
-                id="ac-max-recipients"
-                class="ac-input ac-input-narrow"
-                aria-label={texts.maxRecipientsLabel}
-                type="number"
-                min="0"
-                max="20"
-                disabled={saving}
-                bind:value={mail.maxRecipients}
-              />
-            </li>
-            <li class="ac-row">
-              <span class="ac-row-text">
-                <span class="ac-row-label">{texts.allowSmtpExternalLabel}</span>
-                <span class="ac-row-hint">{texts.allowSmtpExternalHint}</span>
-                {#if !mail.allowSmtpExternal}
-                  <span class="ac-row-state">{texts.allowSmtpExternalOff}</span>
-                {/if}
-              </span>
-              <ToggleSwitch
-                bind:checked={mail.allowSmtpExternal}
-                label={texts.allowSmtpExternalLabel}
-                disabled={saving}
-              />
-            </li>
-          </ul>
+            <input
+              id="ac-max-recipients"
+              class="ac-input ac-input-narrow"
+              aria-label={texts.maxRecipientsLabel}
+              type="number"
+              min="0"
+              max="20"
+              disabled={saving}
+              bind:value={mail.maxRecipients}
+            />
+          </li>
+          <li class="ac-row">
+            <span class="ac-row-text">
+              <span class="ac-row-label">{texts.allowSmtpExternalLabel}</span>
+              <span class="ac-row-hint">{texts.allowSmtpExternalHint}</span>
+              {#if !mail.allowSmtpExternal}
+                <span class="ac-row-state">{texts.allowSmtpExternalOff}</span>
+              {/if}
+            </span>
+            <ToggleSwitch
+              bind:checked={mail.allowSmtpExternal}
+              label={texts.allowSmtpExternalLabel}
+              disabled={saving}
+            />
+          </li>
+        </ul>
 
-          <!-- Ce que vos utilisateurs peuvent faire de ce plafond : une liste par
+        <!-- Ce que vos utilisateurs peuvent faire de ce plafond : une liste par
                défaut, et une liste PAR TAG qui la remplace. Informatif — la règle
                vit côté serveur (lib/actions/recipients.js) et n'a pas
                d'interrupteur : un tag sans liste ne change rien à l'envoi. -->
-          <div class="ac-note ac-note-rule">
-            <IconTagIcon width="15" height="15" aria-hidden="true" />
-            <span>
-              <strong>{texts.tagRecipientsRuleTitle}</strong>
-              {texts.tagRecipientsRuleBody}
-            </span>
+        <div class="ac-note ac-note-rule">
+          <IconTagIcon width="15" height="15" aria-hidden="true" />
+          <span>
+            <strong>{texts.tagRecipientsRuleTitle}</strong>
+            {texts.tagRecipientsRuleBody}
+          </span>
+        </div>
+
+        <TemplateField
+          id="ac-subject-tpl"
+          bind:value={mail.subjectTemplate}
+          label={texts.subjectTemplateLabel}
+          placeholder={texts.subjectTemplatePlaceholder}
+          {variables}
+          variablesLabel={actionTexts.variablesLabel}
+          previewLabel={actionTexts.previewLabel}
+          {sample}
+          mode="subject"
+          disabled={saving}
+        />
+
+        <ActionTestPanel
+          target="email"
+          {dirty}
+          running={running === 'email'}
+          disabled={saving || !!running || !emailAvailable}
+          disabledReason={!emailAvailable ? texts.testEmailDisabled : texts.testScopeHint}
+          result={emailResult}
+          texts={{
+            ...testTexts,
+            run: texts.testEmail,
+            runDirty: actionTexts.saveAndTestEmail,
+          }}
+          on:run={() => runTest('email')}
+        />
+      </DashCard>
+      <DashCard
+        id="ac-storage"
+        icon={tiles.storage.icon}
+        meta={flagOf(tiles.storage)}
+        level={5}
+        title={texts.storageCardTitle}
+        info={texts.storageCardIntro}
+      >
+        <div class="ac-scopes">
+          <div class="ac-scope" class:ac-scope-on={transcription.storage}>
+            <span class="ac-scope-text">{texts.meetingTitle}</span>
+            <ToggleSwitch
+              bind:checked={transcription.storage}
+              label="{texts.actionStorage} — {texts.meetingTitle}"
+              disabled={saving}
+            />
           </div>
-
-          <TemplateField
-            id="ac-subject-tpl"
-            bind:value={mail.subjectTemplate}
-            label={texts.subjectTemplateLabel}
-            placeholder={texts.subjectTemplatePlaceholder}
-            {variables}
-            variablesLabel={actionTexts.variablesLabel}
-            previewLabel={actionTexts.previewLabel}
-            {sample}
-            mode="subject"
-            disabled={saving}
-          />
-
-          <ActionTestPanel
-            target="email"
-            {dirty}
-            running={running === 'email'}
-            disabled={saving || !!running || !emailAvailable}
-            disabledReason={!emailAvailable ? texts.testEmailDisabled : texts.testScopeHint}
-            result={emailResult}
-            texts={{
-              ...testTexts,
-              run: texts.testEmail,
-              runDirty: actionTexts.saveAndTestEmail,
-            }}
-            on:run={() => runTest('email')}
-          />
-        </DashCard>
-      {:else if openSection === 'storage'}
-        <DashCard
-          id="ac-storage"
-          level={5}
-          title={texts.storageCardTitle}
-          info={texts.storageCardIntro}
-        >
-          <div class="ac-scopes">
-            <div class="ac-scope" class:ac-scope-on={transcription.storage}>
-              <span class="ac-scope-text">{texts.meetingTitle}</span>
-              <ToggleSwitch
-                bind:checked={transcription.storage}
-                label="{texts.actionStorage} — {texts.meetingTitle}"
-                disabled={saving}
-              />
-            </div>
-            <div class="ac-scope" class:ac-scope-on={summary.storage}>
-              <span class="ac-scope-text">{texts.summaryTitle}</span>
-              <ToggleSwitch
-                bind:checked={summary.storage}
-                label="{texts.actionStorage} — {texts.summaryTitle}"
-                disabled={saving}
-              />
-            </div>
+          <div class="ac-scope" class:ac-scope-on={summary.storage}>
+            <span class="ac-scope-text">{texts.summaryTitle}</span>
+            <ToggleSwitch
+              bind:checked={summary.storage}
+              label="{texts.actionStorage} — {texts.summaryTitle}"
+              disabled={saving}
+            />
           </div>
-          {#if storageBlocked}
-            <p class="ac-warn" role="alert">
-              {texts.storageNotConfigured}
-              <button type="button" class="ac-link" on:click={() => (openSection = 'account')}>
-                {texts.chooseAccount}
-              </button>
-            </p>
-          {/if}
+        </div>
+        {#if storageBlocked}
+          <p class="ac-warn" role="alert">
+            {texts.storageNotConfigured}
+            <button type="button" class="ac-link" on:click={showAccount}>
+              {texts.chooseAccount}
+            </button>
+          </p>
+        {/if}
 
-          {#if storage.provider}
-            <div class="ac-field">
-              <label class="ac-label" for="ac-folder">{texts.folderLabel}</label>
-              <input
-                id="ac-folder"
-                class="ac-input"
-                type="text"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder={texts.folderPlaceholder}
-                disabled={saving}
-                bind:value={storage.folder}
-              />
-              <p class="ac-hint">{texts.folderHint}</p>
-            </div>
-            <p class="ac-note">{texts.storageNotConnected}</p>
-          {/if}
-
-          <ActionTestPanel
-            target="storage"
-            {dirty}
-            running={running === 'storage'}
-            disabled={saving || !!running || !storage.provider}
-            disabledReason={!storage.provider ? texts.testStorageDisabled : texts.testScopeHint}
-            result={storageResult}
-            texts={{
-              ...testTexts,
-              run: texts.testStorage,
-              runDirty: actionTexts.saveAndTestStorage,
-            }}
-            on:run={() => runTest('storage')}
-          />
-        </DashCard>
-      {:else if openSection === 'download'}
-        <DashCard
-          id="ac-download"
-          level={5}
-          title={texts.downloadCardTitle}
-          info={texts.downloadCardIntro}
-        >
-          <div class="ac-scopes">
-            <div class="ac-scope" class:ac-scope-on={transcription.download}>
-              <span class="ac-scope-text">{texts.meetingTitle}</span>
-              <ToggleSwitch
-                bind:checked={transcription.download}
-                label="{texts.actionDownload} — {texts.meetingTitle}"
-                disabled={saving}
-              />
-            </div>
-            <div class="ac-scope" class:ac-scope-on={summary.download}>
-              <span class="ac-scope-text">{texts.summaryTitle}</span>
-              <ToggleSwitch
-                bind:checked={summary.download}
-                label="{texts.actionDownload} — {texts.summaryTitle}"
-                disabled={saving}
-              />
-            </div>
-          </div>
-        </DashCard>
-      {/if}
-
-      <!-- ── Réglages communs : le compte relié (mail ET dépôt), le nom des fichiers ── -->
-      <h3 class="ac-group">{texts.groupShared}</h3>
-      <div class="ac-tiles ac-tiles-2">
-        {#each sharedTiles as tile (tile.id)}
-          <DashTile
-            icon={tile.icon}
-            label={tile.label}
-            open={openSection === tile.id}
-            flag={tile.changed ? texts.tileChanged : ''}
-            sub={tile.sub}
-            subLogo={tile.subLogo}
-            on:click={() => toggleSection(tile.id)}>{tile.value}</DashTile
-          >
-        {/each}
-      </div>
-
-      {#if openSection === 'account'}
-        <DashCard
-          id="ac-account"
-          level={5}
-          title={texts.providerCardTitle}
-          info={texts.providerCardIntro}
-        >
+        {#if storage.provider}
           <div class="ac-field">
-            <span class="ac-label">{texts.providerLabel}</span>
-            <div class="ac-providers" role="radiogroup" aria-label={texts.providerLabel}>
-              {#each PROVIDERS as option (option.id)}
-                <button
-                  type="button"
-                  class="ac-provider"
-                  class:ac-provider-active={storage.provider === option.id}
-                  role="radio"
-                  aria-checked={storage.provider === option.id}
-                  disabled={saving}
-                  on:click={() => {
-                    storage = { ...storage, provider: option.id };
-                  }}
-                >
-                  {#if option.logo}
-                    <svelte:component this={option.logo} size={18} />
-                  {:else}
-                    <span class="ac-provider-none" aria-hidden="true">—</span>
-                  {/if}
-                  <span>{texts[option.labelKey]}</span>
-                </button>
-              {/each}
-            </div>
+            <label class="ac-label" for="ac-folder">{texts.folderLabel}</label>
+            <input
+              id="ac-folder"
+              class="ac-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder={texts.folderPlaceholder}
+              disabled={saving}
+              bind:value={storage.folder}
+            />
+            <p class="ac-hint">{texts.folderHint}</p>
           </div>
+          <p class="ac-note">{texts.storageNotConnected}</p>
+        {/if}
 
-          <!-- Microsoft seul : Google n'a aucun scope retirable. -->
-          {#if storage.provider === 'microsoft'}
-            <div class="ac-scope" class:ac-scope-on={storage.sharepoint}>
-              <span class="ac-scope-text">{texts.sharePointScopeLabel}</span>
-              <ToggleSwitch
-                bind:checked={storage.sharepoint}
-                label={texts.sharePointScopeLabel}
+        <ActionTestPanel
+          target="storage"
+          {dirty}
+          running={running === 'storage'}
+          disabled={saving || !!running || !storage.provider}
+          disabledReason={!storage.provider ? texts.testStorageDisabled : texts.testScopeHint}
+          result={storageResult}
+          texts={{
+            ...testTexts,
+            run: texts.testStorage,
+            runDirty: actionTexts.saveAndTestStorage,
+          }}
+          on:run={() => runTest('storage')}
+        />
+      </DashCard>
+      <DashCard
+        id="ac-download"
+        icon={tiles.download.icon}
+        meta={flagOf(tiles.download)}
+        level={5}
+        title={texts.downloadCardTitle}
+        info={texts.downloadCardIntro}
+      >
+        <div class="ac-scopes">
+          <div class="ac-scope" class:ac-scope-on={transcription.download}>
+            <span class="ac-scope-text">{texts.meetingTitle}</span>
+            <ToggleSwitch
+              bind:checked={transcription.download}
+              label="{texts.actionDownload} — {texts.meetingTitle}"
+              disabled={saving}
+            />
+          </div>
+          <div class="ac-scope" class:ac-scope-on={summary.download}>
+            <span class="ac-scope-text">{texts.summaryTitle}</span>
+            <ToggleSwitch
+              bind:checked={summary.download}
+              label="{texts.actionDownload} — {texts.summaryTitle}"
+              disabled={saving}
+            />
+          </div>
+        </div>
+      </DashCard>
+
+      <!-- ── Réglages communs : le compte relié (mail ET dépôt), puis le nom
+           des fichiers, qu'on ne touche presque jamais — replié. ── -->
+      <h3 class="ac-group">{texts.groupShared}</h3>
+
+      <DashCard
+        id="ac-account"
+        icon={tiles.account.icon}
+        meta={flagOf(tiles.account)}
+        level={5}
+        title={texts.providerCardTitle}
+        info={texts.providerCardIntro}
+      >
+        <div class="ac-field">
+          <span class="ac-label">{texts.providerLabel}</span>
+          <div class="ac-providers" role="radiogroup" aria-label={texts.providerLabel}>
+            {#each PROVIDERS as option (option.id)}
+              <button
+                type="button"
+                class="ac-provider"
+                class:ac-provider-active={storage.provider === option.id}
+                role="radio"
+                aria-checked={storage.provider === option.id}
                 disabled={saving}
-              />
-            </div>
-            <p class="ac-hint">
-              {storage.sharepoint ? texts.sharePointScopeOnHint : texts.sharePointScopeOffHint}
-            </p>
-          {/if}
-        </DashCard>
-      {:else if openSection === 'naming'}
+                on:click={() => {
+                  storage = { ...storage, provider: option.id };
+                }}
+              >
+                {#if option.logo}
+                  <svelte:component this={option.logo} size={18} />
+                {:else}
+                  <span class="ac-provider-none" aria-hidden="true">—</span>
+                {/if}
+                <span>{texts[option.labelKey]}</span>
+              </button>
+            {/each}
+          </div>
+        </div>
+
+        <!-- Microsoft seul : Google n'a aucun scope retirable. -->
+        {#if storage.provider === 'microsoft'}
+          <div class="ac-scope" class:ac-scope-on={storage.sharepoint}>
+            <span class="ac-scope-text">{texts.sharePointScopeLabel}</span>
+            <ToggleSwitch
+              bind:checked={storage.sharepoint}
+              label={texts.sharePointScopeLabel}
+              disabled={saving}
+            />
+          </div>
+          <p class="ac-hint">
+            {storage.sharepoint ? texts.sharePointScopeOnHint : texts.sharePointScopeOffHint}
+          </p>
+        {/if}
+      </DashCard>
+      <AdvancedFold
+        label={$uiText.config.advancedTitle}
+        detail={`${tiles.naming.label} · ${tiles.naming.value}`}
+        open={changed.naming}
+      >
         <DashCard
           id="ac-naming"
+          icon={tiles.naming.icon}
+          meta={flagOf(tiles.naming)}
           level={5}
           title={texts.filenameCardTitle}
           info={texts.filenameCardIntro}
@@ -687,7 +687,7 @@
             disabled={saving}
           />
         </DashCard>
-      {/if}
+      </AdvancedFold>
     </div>
 
     <!-- Barre collante : même anatomie que Configuration, Authentification et IA. -->
@@ -730,14 +730,6 @@
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--ink-faint);
-  }
-  .ac-tiles {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.6rem;
-  }
-  .ac-tiles-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ac-link {
     padding: 0;
@@ -1089,11 +1081,6 @@
   }
 
   @media (max-width: 640px) {
-    .ac-tiles,
-    .ac-tiles-2 {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.45rem;
-    }
     .ac-providers {
       flex-direction: column;
       align-items: stretch;

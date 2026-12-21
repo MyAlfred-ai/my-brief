@@ -39,7 +39,13 @@ import { fail } from '../../lib/errors.js';
 import { SERVED_ACCOUNT } from '../../lib/repositories/users.js';
 import { toUserGroup } from '../../lib/repositories/groups.js';
 import { USER_ACTIONS_COLLECTION } from '../../lib/repositories/userActions.js';
-import { applyScope, computeUsageStats, statsWindow, templateCounts } from '../../lib/stats.js';
+import {
+  applyScope,
+  computeUsageStats,
+  ownerKey,
+  statsWindow,
+  templateCounts,
+} from '../../lib/stats.js';
 import { measureUsage } from '../../lib/costs/usage.js';
 import {
   activeModels,
@@ -50,7 +56,7 @@ import {
 import { effectivePricing, pricingProvenance } from '../../lib/costs/pricing.js';
 import { refreshPricing } from '../../lib/costs/refresh.js';
 import { adminStatsQuery, adminAccountStatsBody } from '../auth/schemas.js';
-import { currentPeriod, DELETED_USAGE_COLLECTION } from '../../lib/quota.js';
+import { currentPeriod, demoAllowance, DELETED_USAGE_COLLECTION } from '../../lib/quota.js';
 import { computeTeamCredits } from '../../lib/teamCredits.js';
 import { labelsByTemplate, personalStats } from '../../lib/personalStats.js';
 
@@ -70,6 +76,8 @@ const MEETING_FIELDS = {
   'versions.generatedAt': 1,
   'infographic.status': 1,
   'infographic.updatedAt': 1,
+  'infographicIllustrated.status': 1,
+  'infographicIllustrated.updatedAt': 1,
 };
 
 const USER_FIELDS = {
@@ -82,6 +90,8 @@ const USER_FIELDS = {
   createdAt: 1,
   lastConnecion: 1,
   groupIds: 1,
+  demoMinutes: 1,
+  demoStartedAt: 1,
 };
 
 /** Libellés des templates : la valeur et ses noms, jamais la consigne. */
@@ -221,7 +231,13 @@ export default function adminStatsRoutes(app) {
       app.db.collection(DELETED_USAGE_COLLECTION).find(inPeriod).project(CREDIT_FIELDS).toArray(),
       app.db.collection('resume').find({}).project(LAST_MEETING_FIELDS).toArray(),
     ]);
-    return computeTeamCredits({ users, groups, kept, deleted, history, period, now });
+    // Les comptes de démo (peu nombreux) : leur enveloppe court depuis leur
+    // début, la lecture du mois n'y suffit pas.
+    const demoStatuses = new Map();
+    for (const user of users.filter((u) => !u.disabled && demoAllowance(u) !== null)) {
+      demoStatuses.set(ownerKey(user), await app.quota.statusFor({ doc: user }, now));
+    }
+    return computeTeamCredits({ users, groups, kept, deleted, history, period, now, demoStatuses });
   });
 
   /**

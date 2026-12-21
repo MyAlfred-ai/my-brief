@@ -77,4 +77,29 @@ describe('CreditAvatar', () => {
     await tick();
     expect(avatar().className).toContain('cav-out');
   });
+
+  it('écrit ce qui reste sous le rond, et le tient à jour pendant la réunion', async () => {
+    render(CreditAvatar, { props: { initials: 'DL', provider: 'google' } });
+    // Sans quota : ni étiquette, et la pastille du fournisseur reste.
+    expect(document.querySelector('.cav-left')).toBeNull();
+    expect(document.querySelector('.ua-badge')).toBeTruthy();
+
+    applyQuota(limited(45));
+    await tick();
+    expect(document.querySelector('.cav-left').textContent).toBe('1 h 15');
+    // L'étiquette prend le coin de la pastille du fournisseur.
+    expect(document.querySelector('.ua-badge')).toBeNull();
+
+    liveElapsedStore.set(30 * 60);
+    await tick();
+    expect(document.querySelector('.cav-left').textContent).toBe('45 min');
+  });
+
+  it('épuisé : « 0 min », sur fond rouge', async () => {
+    applyQuota(limited(120));
+    render(CreditAvatar, { props: { initials: 'DL' } });
+    await tick();
+    expect(document.querySelector('.cav-left').textContent).toBe('0 min');
+    expect(avatar().className).toContain('cav-out');
+  });
 });

@@ -110,6 +110,23 @@ export const testTranscriptionModel = (model, providerKey = '') =>
   );
 
 /**
+ * Essai À LA VOIX d'un modèle de transcription : le serveur ouvre une vraie
+ * session sur ce modèle et en rend le jeton éphémère (`{model, value}`), avec
+ * lequel le navigateur ouvre le direct (lib/realtime/voiceTest.js). Sans
+ * modèle : celui en vigueur. `providerKey` : clé tierce collée, pas encore
+ * enregistrée. `lang` : la langue que la session transcrira.
+ * @param {string} [model]
+ * @param {string} [providerKey]
+ * @param {'fr'|'en'} [lang]
+ */
+export const openTranscriptionVoiceTest = (model, providerKey = '', lang = 'fr') =>
+  post('/admin/settings/ai/voice-test', {
+    ...(model ? { model } : {}),
+    ...(providerKey ? { providerKey } : {}),
+    lang,
+  });
+
+/**
  * Vérifie que le compte a bien ACCÈS à ce modèle de rédaction, chez son
  * fournisseur (OpenAI ou Mistral) : un appel de chat minuscule, pas une
  * génération de compte rendu (qui coûterait le prix d'un vrai résumé). Sans

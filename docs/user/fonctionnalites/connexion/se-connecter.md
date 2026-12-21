@@ -24,8 +24,10 @@ l'adresse et le mot de passe que votre administrateur vous a donnés.
 
 ## Résultat
 
-myBrief s'ouvre. La fenêtre de bienvenue s'affiche à la première connexion sur ce navigateur ;
-**C'est parti** la ferme.
+myBrief s'ouvre sur l'accueil : « Bonjour » suivi de votre prénom, et le grand bouton **Démarrer**. La
+fenêtre de bienvenue s'affiche à la première connexion sur ce navigateur : elle montre où démarrer
+— « Démarrer », au centre de l'accueil — et rappelle « En visio ? Choisissez « En visio » sous
+« Démarrer ». » ; **C'est parti** la ferme.
 
 En bas de la colonne de gauche, la carte du compte : votre nom et votre avatar — votre photo de profil
 Google, ou vos initiales. La petite pastille de l'avatar rappelle comment vous êtes connecté : Google,
@@ -52,6 +54,9 @@ appareil, sans confirmation.
 - **La session dure sept jours.** Ensuite, myBrief vous ramène à la page de connexion — ou affiche « Vous
   êtes déconnecté » : **Se reconnecter**.
 - **Pendant un enregistrement**, rien ne vous interrompt : la reconnexion est demandée à l'arrêt.
+- **Depuis le portail de votre organisation**, si elle l'a prévu, myBrief s'ouvre sans page de connexion
+  quand vous êtes déjà connecté à Google. Après **Se déconnecter**, la page de connexion s'affiche ;
+  un nouveau clic depuis le portail vous fait entrer de nouveau.
 - **Par Google ou Microsoft**, votre compte se crée à la première connexion si le domaine de votre
   adresse est autorisé par votre organisation.
 - **La photo de l'avatar vient de Google**, et se met à jour à chaque connexion par Google : une photo

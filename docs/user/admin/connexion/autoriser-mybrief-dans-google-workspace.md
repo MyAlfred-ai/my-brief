@@ -26,7 +26,7 @@ domaine.
 - Dans la console Google Cloud : le rôle **Propriétaire** — ou **Éditeur** — d'un projet **rattaché à
   l'organisation** de votre Google Workspace. C'est la condition du type **Interne**.
 - Dans la console d'administration Google : un **super-administrateur**.
-- Les deux URI, dans **Administration → Organisation → Authentification**, pastille **Google** de la
+- Les deux URI, dans **Administration → Les personnes → Connexion**, pastille **Google** de la
   carte **Page de connexion** : **URI de redirection autorisée** et **URI de redirection (envoi par
   mail)**.
 
@@ -104,7 +104,7 @@ pas approuvées : approuvez myBrief d'abord.
 
 ## Vérifier
 
-1. **Administration → Organisation → Authentification**, carte **Page de connexion** : dépliez la
+1. **Administration → Les personnes → Connexion**, carte **Page de connexion** : dépliez la
    pastille **Google**, puis **Tester**.
 2. Avec un compte de test : **Réglages → Comptes connectés → Connecter mon compte Google**, puis
    **Tester l'envoi** et **Tester le dépôt**.

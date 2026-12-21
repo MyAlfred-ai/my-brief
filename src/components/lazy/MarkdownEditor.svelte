@@ -1,7 +1,8 @@
 <script>
   /**
    * MarkdownEditor (TipTap), chargé à la demande (lazy/panels.js) — même
-   * contrat : props, événements `update` et `blur`, emplacement `status`.
+   * contrat : props, événements `update`, `blur` et `requestedit`,
+   * emplacements `status` et `readbar`.
    * main.js le précharge pendant un temps mort : en pratique, il est déjà là
    * quand un compte rendu s'ouvre.
    */
@@ -13,8 +14,9 @@
 </script>
 
 {#if $markdownEditor}
-  <svelte:component this={$markdownEditor} {...$$restProps} on:update on:blur>
+  <svelte:component this={$markdownEditor} {...$$restProps} on:update on:blur on:requestedit>
     <svelte:fragment slot="status"><slot name="status" /></svelte:fragment>
+    <svelte:fragment slot="readbar"><slot name="readbar" /></svelte:fragment>
   </svelte:component>
 {:else if $failed}
   <LazyFailed />

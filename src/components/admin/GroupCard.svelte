@@ -169,7 +169,7 @@
           {/if}
           {#if group.aiHelpAllowed}
             <span
-              class="gc-right"
+              class="gc-right gc-right-ai"
               title={group.aiHelpMyBrainAllowed ? texts.aiHelpMyBrainLabel : texts.aiHelpLabel}
             >
               <IconAiHelp width="13" height="13" aria-hidden="true" />
@@ -482,6 +482,11 @@
     white-space: nowrap;
     color: var(--success-text);
     background: var(--success-bg);
+  }
+  /* Le droit à l'Aide IA : la couleur d'Alfred en réunion. */
+  .gc-right-ai {
+    color: var(--ai-ink);
+    background: var(--ai-soft-strong);
   }
   .gc-quota {
     display: inline-flex;

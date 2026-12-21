@@ -14,9 +14,11 @@ import { resetActionDetection } from './actionDetection.js';
 import { resetUserCorrections } from './transcriptCorrections.js';
 import { resetInfographic } from './infographic.js';
 import { resetMyBrain } from './myBrain.js';
+import { resetMcp } from './mcp.js';
 import { resetQuota } from './quota.js';
 import { resetConfigChecks } from './configChecks.js';
 import { resetCompanyLogo } from './companyLogo.js';
+import { readSsoSignal, stripSsoSignal, silentSsoTarget } from '../utils/silentSso.js';
 
 const EMPTY_CAPABILITIES = {
   oidcEnabled: true,
@@ -45,7 +47,7 @@ const EMPTY_CAPABILITIES = {
   branding: { logo: '', tagline: '', taglineEn: '', primaryColor: '', secondaryColor: '' },
   // Infographie de compte rendu (administration → IA). Faux tant que la sonde
   // n'a pas répondu : une case qui échouerait est pire qu'une case absente.
-  infographic: { enabled: false },
+  infographic: { enabled: false, illustrated: false },
   // Formulaire de remontées (FEEDBACK_URL côté API). Vide : pas d'entrée
   // « Déclarer un bug ou une idée ».
   feedbackUrl: '',
@@ -81,7 +83,83 @@ export const canGenerateInfographic = derived(
   ($a) => $a.capabilities.infographic?.enabled === true && $a.user?.rights?.infographic === true,
 );
 
+/**
+ * Créer une infographie ILLUSTRÉE, dessinée par le modèle d'image : tout ce
+ * qu'exige l'infographie, ET l'interrupteur « Proposer aussi l'infographie
+ * illustrée » de l'administration (éteint par défaut). Pas de droit de groupe
+ * à part — qui peut créer une infographie peut créer les deux.
+ */
+export const canGenerateIllustrated = derived(
+  [auth, canGenerateInfographic],
+  ([$a, $can]) => $can && $a.capabilities.infographic?.illustrated === true,
+);
+
+/**
+ * Arrivée depuis un portail (`?sso=google`) — toute la décision est dans
+ * utils/silentSso.js, ici ne vivent que l'adresse et la navigation.
+ *
+ * `portalSignal` est lu UNE fois au démarrage et ne survit pas à la première
+ * décision : session constatée, première perte de session, ou écran de
+ * connexion affiché. Une session qui expire des heures plus tard affiche donc
+ * l'écran de connexion, comme avant — partir chez Google à ce moment-là
+ * emporterait la page et ce qu'elle porte.
+ *
+ * C'est aussi tout ce qui tient une déconnexion : RIEN n'est gardé dans le
+ * navigateur. Le signal a quitté l'adresse et la mémoire, donc « Se
+ * déconnecter » affiche l'écran de connexion et y reste — jusqu'au prochain
+ * clic sur le portail, qui est une nouvelle demande d'entrer.
+ */
+let portalSignal = '';
+/**
+ * Navigation vers Google lancée : tant qu'elle est en vol, `signedOut()` ne
+ * montre rien. L'écran de connexion aperçu une fraction de seconde se lit
+ * « on me redemande de me connecter » — ce que ce départ doit supprimer. Et
+ * ce n'est pas le seul gestionnaire de perte de session qui l'afficherait :
+ * App.init() appelle `signedOut()` lui-même quand /api/init est refusé.
+ */
+let silentStartPending = false;
+/**
+ * Filet : si la navigation n'aboutit pas, l'écran de connexion revient. Le
+ * drapeau retombe AVANT l'appel à `signedOut()`, qui sinon s'avalerait
+ * lui-même.
+ */
+const SILENT_START_TIMEOUT_MS = 10_000;
+
+/**
+ * Le signal n'est rendu que s'il a pu être retiré de l'adresse : une adresse
+ * qui le garderait le rejouerait au premier rechargement.
+ */
+function takePortalSignal() {
+  try {
+    const { pathname, search, hash } = window.location;
+    const stripped = stripSsoSignal(search);
+    if (stripped !== search) window.history.replaceState(null, '', pathname + stripped + hash);
+    return readSsoSignal(search);
+  } catch (_) {
+    return '';
+  }
+}
+
+/** @returns {boolean} vrai si la navigation vers Google est partie */
+function startSilentSso() {
+  const target = silentSsoTarget({ signal: portalSignal, capabilities: get(auth).capabilities });
+  portalSignal = '';
+  if (!target) return false;
+  silentStartPending = true;
+  setTimeout(() => {
+    silentStartPending = false;
+    signedOut();
+  }, SILENT_START_TIMEOUT_MS);
+  // `replace` : « Précédent » depuis Google ramène au portail, pas à une
+  // adresse qui relancerait le départ.
+  window.location.replace(target);
+  return true;
+}
+
 function setUser(user) {
+  // Session constatée, ou écran de connexion affiché (déconnexion comprise) :
+  // dans les deux cas le signal du portail a fait son temps pour ce chargement.
+  portalSignal = '';
   auth.update((state) => ({
     ...state,
     status: user ? 'authenticated' : 'signed_out',
@@ -99,6 +177,9 @@ function setUser(user) {
  * détection : le rythme du compte précédent régirait la réunion du suivant.
  */
 export function signedOut() {
+  // Départ sans clic en vol (dix secondes au plus, cf. startSilentSso) : la
+  // page s'en va chez Google, personne n'est connecté, il n'y a rien à purger.
+  if (silentStartPending) return;
   setUser(null);
   resetActionSettings();
   resetActionDetection();
@@ -109,6 +190,8 @@ export function signedOut() {
   resetInfographic();
   // Même raison : les derniers envois à myBrain portent des titres de réunion.
   resetMyBrain();
+  // Les noms et dates d'usage des jetons MCP sont ceux du compte qui part.
+  resetMcp();
   // Le compteur de minutes est celui d'un compte : il ne survit pas au suivant.
   resetQuota();
   // Les pastilles nomment les dossiers et les tags du compte précédent.
@@ -138,10 +221,16 @@ export function setUserFromInit(userData) {
  *
  * `registerAuthFailureHandler` est consulté par l'intercepteur fetch ET en tête
  * de `forceReauth()` : un seul point à brancher.
+ *
+ * Une exception, demandée par le lien d'arrivée et par lui seul : le signal
+ * d'un portail (`?sso=google`, cf. utils/silentSso.js). La première perte de
+ * session part alors chez Google par UNE navigation, sans écran de connexion.
  */
 export function initAuth() {
+  portalSignal = takePortalSignal();
   registerAuthFailureHandler((reason) => {
     console.warn('[auth] session perdue:', reason);
+    if (silentStartPending || startSilentSso()) return;
     signedOut();
   });
 }
@@ -174,6 +263,7 @@ export async function bootstrapAuth() {
     : { ...EMPTY_CAPABILITIES };
 
   const user = sessionRes.ok && sessionRes.data.authenticated ? sessionRes.data.user : null;
+  if (user) portalSignal = '';
   auth.set({ status: user ? 'authenticated' : 'unknown', user, capabilities });
   return !!user;
 }

@@ -19,10 +19,11 @@ Le résumé se génère depuis la barre du bas, en terminant la réunion.
 ## Étapes
 
 1. Cliquez **Terminer**, dans la barre du bas — pendant l'enregistrement ou en pause.
-2. Cliquez **Résumer maintenant**. **L'enregistrement s'arrête définitivement** : vous ne pourrez plus
-   le reprendre. Si la réunion n'est pas finie, cliquez plutôt **Annuler**.
-3. La carte de génération s'ouvre. Cliquez la carte du template voulu : elle se met en surbrillance
-   et se coche.
+2. Cliquez **Enregistrer et rédiger le compte rendu**. **L'enregistrement s'arrête définitivement** : vous ne pourrez plus
+   le reprendre. Si la réunion n'est pas finie, cliquez plutôt **Continuer la réunion**.
+3. La carte de génération s'ouvre. En tête, **Tag** : choisissez ou changez le tag de la réunion —
+   c'est lui qui règle les destinataires et le dossier du compte rendu. Puis cliquez la carte du
+   template voulu : elle se met en surbrillance et se coche.
 4. Si le template propose le **Pagimètre** — pastille **1 p.** sur sa carte, comme **Standard** —,
    réglez la longueur du résumé, de ¼ de page à 10 pages, sous les templates — voir
    [Régler la longueur du résumé](regler-la-longueur.md).
@@ -42,12 +43,12 @@ Un onglet **Résumé 1** apparaît, avec une étincelle animée, et le voile « 
 zone. Le compte rendu s'affiche ensuite dans l'éditeur ; le nom du template est rappelé en haut, avec
 la longueur obtenue quand le Pagimètre était réglé (« · ≈ 1 page »).
 
-Pendant que le résumé s'écrit, le titre de la réunion s'anime d'un reflet dans la colonne de gauche, et
-les autres réunions restent ouvertes : cliquez-en une, elle s'affiche normalement, se lit et se partage.
-Une notification « Le résumé de … est prêt » vous prévient ; la réunion montre son résumé à sa
-réouverture.
+Pendant que le résumé s'écrit, la ligne de la réunion affiche « Résumé en cours de rédaction… » dans
+**Mes réunions**, et les autres réunions restent ouvertes : ouvrez-en une, elle s'affiche normalement,
+se lit et se partage. Une notification « Le résumé de … est prêt » vous prévient ; la réunion montre son
+résumé à sa réouverture.
 
-Dans la colonne de gauche, la réunion reçoit son titre : une étincelle signale « Titre en cours de
+Dans **Mes réunions**, la réunion reçoit son titre : une étincelle, à côté, signale « Titre en cours de
 rédaction… », puis le titre s'affiche.
 
 Après le **premier** résumé d'une réunion, la fenêtre **Votre résumé est prêt** s'ouvre : choisir le tag,

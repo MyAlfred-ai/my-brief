@@ -1,7 +1,8 @@
 /**
- * Routes cœur : /init, /ping, /logout.
+ * Routes cœur : /init, /ping, /health, /logout.
  */
 import { requireEmail } from '../lib/identity.js';
+import { checkDatabase } from '../lib/health.js';
 import { normalizeEmail, SERVED_ACCOUNT } from '../lib/repositories/users.js';
 import { DEFAULT_GROUP_ID } from '../lib/repositories/groups.js';
 import { clearSessionCookie } from '../lib/auth/cookies.js';
@@ -99,6 +100,39 @@ export default function coreRoutes(app) {
    * la perte de session (exclue du gestionnaire d'échec, cf. httpErrorHandler).
    */
   app.get('/ping', async () => ({ ok: true }));
+
+  /**
+   * Santé pour la supervision (myMonitor) : la base répond-elle ? Format du
+   * brouillon IETF `application/health+json` ; 503 quand elle ne répond pas,
+   * avec un corps exploitable — la supervision lit le corps, pas le code.
+   *
+   * PUBLIQUE et avare : ni identité exigée (un superviseur n'a pas de compte),
+   * ni cause détaillée — l'erreur du pilote nommerait l'hôte interne de la
+   * base. Elle part dans le journal de l'API, pas dans la réponse.
+   *
+   * Ce n'est PAS le HEALTHCHECK Docker, qui reste sur /ping : Traefik retire
+   * les conteneurs « unhealthy » de ses routes, et une base en panne ferait
+   * alors tomber tout /api sur le catch-all du SPA (du HTML en 200).
+   */
+  app.get('/health', async (req, reply) => {
+    const db = await checkDatabase(app.db);
+    reply.header('cache-control', 'no-store').type('application/health+json; charset=utf-8');
+    const mongo = { status: db.status, observedValue: db.ms, observedUnit: 'ms' };
+    if (db.status === 'pass') {
+      return { status: 'pass', checks: { 'mongo:responseTime': [mongo] } };
+    }
+    req.log.warn(
+      { err: db.err, reason: db.reason, ms: db.ms },
+      'santé : la base ne répond pas (/api/health)',
+    );
+    const output = db.reason === 'timeout' ? 'base muette' : 'base injoignable';
+    reply.code(503);
+    return {
+      status: 'fail',
+      error: 'db_unavailable',
+      checks: { 'mongo:responseTime': [{ ...mongo, output }] },
+    };
+  });
 
   /**
    * Logo de l'ENTREPRISE, pour l'en-tête des infographies — à tout compte

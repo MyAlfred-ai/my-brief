@@ -33,6 +33,13 @@
    * sur un écran tactile, le clavier surgirait et recouvrirait le menu.
    *
    * Le champ vit HORS du `role="menu"` : un menu ne contient que des entrées.
+   *
+   * ── La fiche d'un tag, depuis la liste ───────────────────────────────────
+   * Avec `onFiche`, chaque ligne porte au bout une icône qui ouvre la FICHE de
+   * ce tag (panneau latéral, stores/tagQuickEdit.js) au lieu de le poser :
+   * on voit « Client X » dans la liste, on corrige son contexte sans passer
+   * par « Mes tags ». Discrète à la souris (pleine au survol de la ligne),
+   * toujours visible au doigt, où il n'y a pas de survol.
    */
   import { onMount } from 'svelte';
   import { tags, tagsById, tagsMax, tagColors, upsertTag } from '../stores/tags.js';
@@ -45,6 +52,8 @@
   import IconSettings from '~icons/solar/settings-linear';
   import IconSearch from '~icons/solar/magnifer-linear';
   import IconAdd from '~icons/solar/add-circle-linear';
+  import IconTuning from '~icons/solar/tuning-2-linear';
+  import { fill } from '../utils/i18nFormat.js';
 
   /** Tag actuellement posé sur la conversation. */
   export let selectedId = null;
@@ -54,6 +63,8 @@
   export let onManage = null;
   /** Création à la volée depuis la recherche. */
   export let allowCreate = true;
+  /** @type {((tagId: string) => void)|null} Ouvre la fiche d'un tag. Omis = pas d'icône. */
+  export let onFiche = null;
 
   /** Nombre de tags à partir duquel les récents passent en tête. */
   const RECENT_FROM = 6;
@@ -157,28 +168,42 @@
           {#if entry.cap}
             <div class="tp-cap" role="presentation">{entry.cap}</div>
           {:else}
-            <button
-              class="tp-item"
-              class:tp-item-active={selectedId === entry.tag.id}
-              role="menuitemradio"
-              aria-checked={selectedId === entry.tag.id}
-              on:click={() => onPick(entry.tag.id)}
-            >
-              <span class="tp-found">
-                <TagChip tag={entry.tag} />
-                {#if entry.snippet}
-                  <span class="tp-snippet"
-                    >{entry.snippet.before}<mark>{entry.snippet.match}</mark>{entry.snippet
-                      .after}</span
-                  >
-                {/if}
-              </span>
-              {#if selectedId === entry.tag.id}<IconCheck
-                  width="13"
-                  height="13"
-                  class="tp-check"
-                />{/if}
-            </button>
+            <div class="tp-row">
+              <button
+                class="tp-item"
+                class:tp-item-active={selectedId === entry.tag.id}
+                role="menuitemradio"
+                aria-checked={selectedId === entry.tag.id}
+                on:click={() => onPick(entry.tag.id)}
+              >
+                <span class="tp-found">
+                  <TagChip tag={entry.tag} />
+                  {#if entry.snippet}
+                    <span class="tp-snippet"
+                      >{entry.snippet.before}<mark>{entry.snippet.match}</mark>{entry.snippet
+                        .after}</span
+                    >
+                  {/if}
+                </span>
+                {#if selectedId === entry.tag.id}<IconCheck
+                    width="13"
+                    height="13"
+                    class="tp-check"
+                  />{/if}
+              </button>
+              {#if onFiche}
+                <button
+                  type="button"
+                  class="tp-fiche"
+                  role="menuitem"
+                  title={fill($uiText.tagQuick.ficheOf, { tag: entry.tag.label })}
+                  aria-label={fill($uiText.tagQuick.ficheOf, { tag: entry.tag.label })}
+                  on:click={() => onFiche(entry.tag.id)}
+                >
+                  <IconTuning width="14" height="14" aria-hidden="true" />
+                </button>
+              {/if}
+            </div>
           {/if}
         {/each}
       </div>
@@ -317,6 +342,44 @@
   .tp-item:hover:not(:disabled) {
     background: var(--brand-secondary-soft-08);
   }
+  /* Ligne d'un tag : l'entrée qui le pose, puis l'icône de sa fiche. */
+  .tp-row {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 2px;
+  }
+  .tp-row .tp-item {
+    flex: 1;
+    min-width: 0;
+  }
+  .tp-fiche {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--ink-faint);
+    cursor: pointer;
+    opacity: 0.55;
+    transition:
+      opacity 0.12s,
+      background 0.12s,
+      color 0.12s;
+  }
+  .tp-row:hover .tp-fiche,
+  .tp-fiche:focus-visible {
+    opacity: 1;
+  }
+  .tp-fiche:hover {
+    background: var(--brand-secondary-soft-08);
+    color: var(--brand-text);
+  }
   .tp-item-active {
     color: var(--ink);
   }
@@ -407,6 +470,11 @@
     }
     .tp-item {
       min-height: 40px;
+    }
+    .tp-fiche {
+      width: 40px;
+      height: 40px;
+      opacity: 1;
     }
   }
 </style>

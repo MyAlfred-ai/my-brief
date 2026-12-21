@@ -2,8 +2,8 @@
  * « Terminer la réunion ? » — trois fins expliquées, une sortie sans effet.
  *
  * Ce qui compte ici : chaque choix relaie SON callback et lui seul ;
- * « Enregistrer sans résumé » n'existe que si la réunion est en base
- * (`canSave`) ; « Annuler », le fond et Échap referment sans rien déclencher.
+ * « Enregistrer, rédiger plus tard » n'existe que si la réunion est en base
+ * (`canSave`) ; « Continuer la réunion », le fond et Échap referment sans rien déclencher.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
@@ -32,25 +32,29 @@ describe('EndMeetingSheet', () => {
     ).toBeTruthy();
     expect(screen.getByText('Rien n’est gardé.')).toBeTruthy();
 
-    await userEvent.click(screen.getByRole('button', { name: /Résumer maintenant/ }));
+    await userEvent.click(
+      screen.getByRole('button', { name: /Enregistrer et rédiger le compte rendu/ }),
+    );
     expect(onSummarize).toHaveBeenCalledTimes(1);
-    await userEvent.click(screen.getByRole('button', { name: /Enregistrer sans résumé/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Enregistrer, rédiger plus tard/ }));
     expect(onSave).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: /Supprimer la réunion/ }));
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
-  it('sans réunion en base (canSave false) : pas d’« Enregistrer sans résumé »', () => {
+  it('sans réunion en base (canSave false) : pas d’« Enregistrer, rédiger plus tard »', () => {
     renderSheet({ canSave: false });
-    expect(screen.queryByRole('button', { name: /Enregistrer sans résumé/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /Résumer maintenant/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Enregistrer, rédiger plus tard/ })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /Enregistrer et rédiger le compte rendu/ }),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: /Supprimer la réunion/ })).toBeTruthy();
   });
 
-  it('« Annuler », le fond et Échap referment sans rien déclencher', async () => {
+  it('« Continuer la réunion », le fond et Échap referment sans rien déclencher', async () => {
     const { container, onCancel, onSummarize, onSave, onDelete } = renderSheet();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer la réunion' }));
     await userEvent.click(container.querySelector('.mes-backdrop'));
     await userEvent.keyboard('{Escape}');
     expect(onCancel).toHaveBeenCalledTimes(3);
@@ -59,8 +63,10 @@ describe('EndMeetingSheet', () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 
-  it('le focus entre sur « Résumer maintenant », le geste principal', () => {
+  it('le focus entre sur « Enregistrer et rédiger le compte rendu », le geste principal', () => {
     renderSheet();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Résumer maintenant/ }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /Enregistrer et rédiger le compte rendu/ }),
+    );
   });
 });

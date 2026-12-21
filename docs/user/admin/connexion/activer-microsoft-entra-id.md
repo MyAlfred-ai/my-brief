@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-**Administration → Organisation → Authentification**, carte **Page de connexion** : cliquez la pastille
+**Administration → Les personnes → Connexion**, carte **Page de connexion** : cliquez la pastille
 **Microsoft**. Son détail, **Connexion avec Microsoft Entra ID**, se déplie.
 
 ## Avant de commencer
@@ -36,7 +36,7 @@ pastille déplie « Aucun identifiant Entra n'est configuré sur ce serveur. » 
   lui, vos utilisateurs voient Microsoft demander l'accord d'un administrateur. Le détail, autorisation
   par autorisation : [Autoriser myBrief dans Microsoft Entra ID](autoriser-mybrief-dans-microsoft-entra-id.md).
 - **Si votre annuaire refuse Sites.ReadWrite.All**, désactivez **Proposer les bibliothèques SharePoint**
-  dans **Administration → Capacités → Actions** : myBrief cesse de la demander, et la liaison aboutit
+  dans **Administration → Après la réunion → Envoi et dépôt** : myBrief cesse de la demander, et la liaison aboutit
   pour Outlook et OneDrive — voir [Choisir le compte relié](../actions/choisir-le-compte-relie.md). Sans
   cela, une permission refusée fait échouer la liaison entière.
 - **Le secret expire** à la date choisie dans Entra : notez-la, et remplacez-le avant.
@@ -59,5 +59,5 @@ pastille déplie « Aucun identifiant Entra n'est configuré sur ce serveur. » 
 | « Votre compte ne publie aucune adresse email exploitable. » chez un utilisateur | Son profil Entra n'a pas d'adresse email, et son nom d'utilisateur principal n'a pas la forme d'une adresse : complétez le profil dans l'annuaire. |
 | « Il manque un identifiant Entra — secret, ID client ou annuaire… », sous les pastilles | La connexion est activée sans secret enregistré : collez-le, ou basculez **Proposer sur la page de connexion**. Si l'ID client ou l'annuaire manquent, contactez MyAlfred. |
 | La connexion échoue après des mois sans souci | Le secret a expiré : créez-en un dans Entra et collez-le ici. |
-| Les bibliothèques SharePoint n'apparaissent pas chez un utilisateur | Son compte a été relié avant l'ajout de **Sites.ReadWrite.All** : il le relie à nouveau, avec **Reconnecter mon compte**. Si personne ne les voit, vérifiez **Proposer les bibliothèques SharePoint** dans **Administration → Capacités → Actions**. |
+| Les bibliothèques SharePoint n'apparaissent pas chez un utilisateur | Son compte a été relié avant l'ajout de **Sites.ReadWrite.All** : il le relie à nouveau, avec **Reconnecter mon compte**. Si personne ne les voit, vérifiez **Proposer les bibliothèques SharePoint** dans **Administration → Après la réunion → Envoi et dépôt**. |
 | Microsoft demande l'accord d'un administrateur à chaque liaison | Le consentement administrateur n'a pas été accordé : voir [Autoriser myBrief dans Microsoft Entra ID](autoriser-mybrief-dans-microsoft-entra-id.md). |

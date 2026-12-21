@@ -15,8 +15,8 @@
    * (lien `mailto:`, cf. utils/mailDraft.js), destinataires et objet comme
    * l'envoi automatique. Elle obéit à l'interrupteur « Envoyer par mail » de
    * l'administration : fermer l'envoi par mail d'un document ferme les deux
-   * façons de l'envoyer. Sur ordinateur elle reste masquée (CSS) : un
-   * `mailto:` de 20 000 caractères y dépasse ce que Windows transmet.
+   * façons de l'envoyer. Sur ordinateur elle reste masquée (CSS) : un long
+   * `mailto:` y dépasse ce que Windows transmet.
    *
    * Extrait d'App.svelte (plafonné par `max-lines`) : App garde les traitements
    * serveur (mail, dépôt, PDF). `busy` nomme l'action en cours — un envoi à la

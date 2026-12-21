@@ -25,8 +25,9 @@ démarre une réunion, d'où que vous soyez sur le web. Rien ne change dans myBr
 | Badge **REC** sur l'icône | Rouge pendant l'enregistrement, gris en pause. La durée s'affiche au survol ; elle compte les pauses, elle peut donc différer du chronomètre de myBrief. |
 | **Me rappeler quand une visio est ouverte** | Un point bleu apparaît sur l'icône dès qu'un onglet Meet, Teams, Zoom ou Webex est ouvert sans réunion myBrief. Chrome demande l'accès à l'adresse des onglets de ces seuls sites. |
 
-Le démarrage suit le même parcours que dans myBrief : le micro, puis **Quel type de réunion ?** —
-**Réunion avec visio** pour partager l'écran, voir
+Le démarrage suit le même parcours que **Nouvelle réunion** dans myBrief, sans le choix **Sur place** /
+**En visio** de l'accueil : le micro, puis **Quel type de réunion ?** — **Réunion avec visio** pour
+partager l'écran, voir
 [Enregistrer une réunion en visio](enregistrer-une-reunion-en-visio.md). L'extension ne capte
 pas le son elle-même.
 

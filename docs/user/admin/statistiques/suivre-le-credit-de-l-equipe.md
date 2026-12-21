@@ -5,9 +5,9 @@ sidebar:
   order: 3
 ---
 
-**Administration → Coûts → Crédit de temps.** Le quota, lui, se règle dans **Personnes → Groupes**. Les
-utilisateurs ne voient pas cette liste : **Réglages → Usage & crédits** ne leur montre que leur propre
-consommation.
+**Administration → Les personnes → Groupes et crédit de temps**, partie **Crédit de temps**, en bas de
+la page, sous les groupes. Le quota, lui, se règle juste au-dessus, groupe par groupe. Les utilisateurs
+ne voient pas cette liste : **Réglages → Usage & crédits** ne leur montre que leur propre consommation.
 
 ## Les compteurs
 

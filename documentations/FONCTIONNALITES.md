@@ -17,6 +17,7 @@ l'identité aussi ([AUTHENTIFICATION.md](./AUTHENTIFICATION.md)).
 - [11. Accueil, aide et « Quoi de neuf ? »](#11-accueil-aide-et--quoi-de-neuf-)
 - [12. MyBrain : nourrir le cerveau partagé](#12-mybrain--nourrir-le-cerveau-partagé)
 - [13. Aide IA : l'IA dans la réunion](#13-aide-ia--lia-dans-la-réunion)
+- [14. Serveur MCP : les réunions lues par un assistant IA](#14-serveur-mcp--les-réunions-lues-par-un-assistant-ia)
 
 ---
 
@@ -38,13 +39,13 @@ autrefois qu'à la première génération de compte rendu : une réunion en cour
 ou terminée sans résumé, n'existait nulle part — fermer l'onglet effaçait tout
 ce qui avait été dit. Désormais `stores/liveMeeting.js` ouvre la réunion au
 démarrage (`/history/start`), pousse la transcription au fil de l'eau et la
-clôt à l'arrêt (`/history/stop`). Elle apparaît **en italique** dans la sidebar
-tant qu'elle tourne.
+clôt à l'arrêt (`/history/stop`). Elle apparaît « En cours » dans « Mes
+réunions » tant qu'elle tourne.
 
 Trois points à ne pas défaire :
 
-- l'italique s'appuie sur une vérité **locale** (`liveMeetingIdStore`), jamais
-  sur un drapeau renvoyé par le backend ;
+- « En cours » s'appuie sur une vérité **locale** (`liveMeetingIdStore`, avec
+  l'état d'enregistrement), jamais sur un drapeau renvoyé par le backend ;
 - `currentMeetingId` fait partie de l'instantané `localStorage` — sans lui, un
   rechargement en pleine réunion fait disparaître le tag et **duplique** la
   conversation ;
@@ -73,6 +74,21 @@ décrire une fenêtre de partage qui ne s'ouvrira pas. Un périphérique absent 
 signalé **avant** la question : proposer une visio qu'on sait muette n'a pas de
 sens. Sans réglage, « Navigateur partiellement compatible » s'affiche à
 l'ouverture et mène au réglage ; une fois le périphérique choisi, plus jamais.
+
+**Depuis le 2026-12-13, l'accueil répond d'avance** (« Sur place / En visio »
+sous « Démarrer », `presetMeetingType`) : la question n'est plus posée — sauf
+pour ouvrir le partage d'écran. `getDisplayMedia` exige un clic RÉCENT, et
+l'accès au micro qui le précède peut prendre des secondes (autorisation) : le
+clic de l'accueil n'y suffit pas. La fenêtre s'ouvre donc en version courte,
+« Partager la visio », un bouton qui fournit le geste. **Écarté** : ouvrir le
+partage avant le micro — l'ordre micro puis partage est celui que toute la
+chaîne de nettoyage d'un échec suppose. La réponse d'avance expire au bout
+d'une minute et ne sert qu'une fois : un démarrage avorté avant la question
+(quota, micro refusé) ne doit pas répondre pour le suivant, lancé par
+« Nouvelle réunion », qui garde la question entière. Le choix n'est proposé
+que là où la visio s'entend (`systemAudioPath` ≠ `none`) : au téléphone, le
+micro est seul. Le rappel du consentement, que portait la fenêtre, est écrit
+sous le bouton.
 
 **« Annuler » passe par le `catch` de `startRecording`** (le fond et Échap
 aussi) : le micro est déjà ouvert, et le nettoyage d'un échec est exactement ce
@@ -339,7 +355,8 @@ la route est indisponible.
 
 ## 4. Notes de réunion
 
-Zone de texte libre sous le panneau Actions, dans la colonne de droite.
+Zone de texte libre, onglet « Notes » du tiroir de la réunion (ordinateur,
+§11 « L'en-tête et le tiroir ») ; feuille plein écran au téléphone.
 
 Son rôle premier n'est pas de compléter le compte rendu, c'est **l'orthographe
 des noms et des sigles** : un nom propre écorché par la transcription est
@@ -348,8 +365,8 @@ corrigé à partir des notes (consigne explicite, sigle défini, mot écorché �
 
 Les notes sont injectées dans **les deux chemins de prompt** (template et
 scaffold) — l'oublier dans l'un des deux donne un comportement qui dépend du
-modèle choisi. La hauteur est partagée par la grille de `.side-col`, pas réglée
-dans le composant ; le brouillon est sauvé au blur.
+modèle choisi. Le champ prend la hauteur du tiroir ; le brouillon est sauvé au
+blur.
 
 **Notes et actions vivent en base sans compte rendu.** Elles n'y arrivaient
 qu'avec `/resume` : une réunion close par « Enregistrer » se rouvrait sans
@@ -393,7 +410,8 @@ partirait dans la mauvaise.
 ## 5. Tags de conversation
 
 Chaque conversation se range dans **un** tag : une étiquette nommée et colorée,
-propre à l'utilisateur. La sidebar affiche une pastille et une barre de filtre.
+propre à l'utilisateur. « Mes réunions » affiche une pastille par réunion et un
+menu des tags pour filtrer.
 
 **Un classeur, pas une étiquette libre.** Une conversation en porte un seul, et
 ce n'est pas une limite d'implémentation : un tag porte des règles d'action
@@ -1030,7 +1048,7 @@ valent partout :
 ### 7.9 « Rédiger dans ma messagerie » (téléphone)
 
 Une entrée du menu « Partager », sur téléphone seulement — masquée en CSS
-sur ordinateur, où un `mailto:` de 20 000 caractères dépasse ce que Windows
+sur ordinateur, où un long `mailto:` dépasse ce que Windows
 transmet à la messagerie : un `mailto:` qui ouvre la messagerie du téléphone,
 document dans le corps (`utils/mailDraft.js`). L'envoi automatique part tel quel ; ici l'utilisateur
 relit, ajoute l'interlocuteur de passage, écrit deux mots — et c'est SA
@@ -1058,9 +1076,17 @@ messagerie qui envoie.
   (`renderSubjectTemplate`, réplique de `renderActionTemplate` sous le filet
   de `filenameTemplate.parity.test.js`). Sans lui, une organisation qui impose
   un format d'objet le verrait contourné d'un geste.
-- **Corps en texte, plafonné à 20 000 caractères** : titres et listes gardés,
-  pas de pièce jointe (un `mailto:` n'en porte pas). Au-delà, coupé avec une
-  note, et un toast le dit.
+- **Corps en texte, lien plafonné à 64 000 caractères ENCODÉS** : listes
+  gardées, pas de pièce jointe (un `mailto:` n'en porte pas). Au-delà, coupé à
+  une fin de ligne avec une note, et un toast le dit. Le plafond portait sur
+  le TEXTE (20 000 caractères) : un compte rendu de deux heures (11 pages de
+  PDF, ~32 000 caractères) s'arrêtait vers la 6e page. C'est l'URL qui voyage,
+  et l'encodage du français pèse ×1,6 : c'est elle qu'on borne, sous les
+  65 536 caractères où des navigateurs et des messageries tronquent — valeur
+  publiée, **non mesurée sur téléphone**.
+- **Titres en capitales, intertitres derrière « ▸ »** : un texte n'a pas de
+  gras, et un intertitre s'y confondait avec un paragraphe d'une ligne
+  (retour d'un utilisateur, 2026-12).
 
 ### 7.10 « Votre résumé est prêt » — après le premier résumé
 
@@ -1257,40 +1283,121 @@ du serveur disparu en route.
 
 ---
 
+### L'infographie illustrée, à côté de celle en gabarit (2026-12-15)
+
+Demande : quelque chose de « moins sage » que les gabarits, avec des dessins.
+L'image dessinée par un modèle avait été abandonnée le 2026-11-17 (lente, logo
+jamais au même endroit, chiffres mal recopiés) ; elle revient comme SECONDE
+infographie, pas comme remplaçante (`lib/infographicIllustrated.js`).
+
+- **Deux infographies, deux emplacements.** Écarté : un seul emplacement dont on
+  choisirait le type — régénérer dans l'autre type aurait détruit la première,
+  et on ne peut plus comparer. Chacune a son état sur le document
+  (`infographic`, `infographicIllustrated`), sa collection, ses gestes ; le
+  store porte la mécanique une fois (`createSlot`, `stores/infographic.js`).
+- **Éteinte par défaut, allumée par l'administrateur** (Modèles IA → Modèles →
+  Infographie). Chaque image est facturée au jeton d'image, bien plus cher que
+  l'appel texte du gabarit ; d'où un poste de dépense À PART, qui n'apparaît que
+  si la période en compte. Pas de droit de groupe distinct : un second
+  interrupteur par groupe pour une variante de la même fonction aurait surtout
+  ajouté une façon de se tromper.
+- **Une consigne d'une phrase.** L'ancienne chaîne faisait réécrire une
+  maquette par un modèle de texte avant de dessiner. Ici, un seul appel :
+  « une infographie au format portrait », puis le compte rendu, les notes et
+  les trois contextes — déclarés éclairage et non source, comme partout
+  (`lib/tagContext.js`). Encadrer davantage redonnerait les images sages que
+  les gabarits font mieux.
+- **Elle part du COMPTE RENDU, pas de la transcription** : déjà trié, et court.
+  Conséquence : sans compte rendu, pas d'illustrée (`no_summary`) ; et dans
+  `/resume` elle ne peut partir qu'après la rédaction, là où le gabarit
+  s'écrit en parallèle.
+- **Le moteur de rendu se choisit** (Modèles IA → Infographie, une fois
+  l'illustrée allumée) parmi les quatre modèles d'image d'OpenAI — Flare et
+  Sunburst, générations 2.5 et 2.6 ; Flare 2.5 reste le défaut. La mécanique
+  existait depuis septembre (valeur, provenance, liste fermée, modèle retiré
+  traduit) et n'avait plus d'écran depuis les gabarits : elle le retrouve.
+  **Mistral écarté**, bien que sa clé soit déjà là : il ne dessine que par un
+  outil d'agent d'une API annoncée en fin de vie, sans format ni prix publiés
+  (détail en tête de `lib/infographicModels.js`). Speechmatics et AssemblyAI
+  n'ont pas d'API d'image. Le prix affiché par moteur est le même pour les
+  quatre : même tarif au jeton, et un nombre de jetons par image estimé.
+- **Le réglage hérité `infographicStyle` ne s'y applique pas** : une charte
+  imposée dans la consigne est exactement ce que la demande écarte.
+- **Au téléphone**, deux miniatures nommées débordaient de la demi-largeur que
+  laisse le badge de template (225 px pour 196 à 375 px) : elles se réduisent à
+  leur pastille ronde, et les deux invites à « + En gabarit » / « + Illustrée ».
+- ⚠️ **Non mesurée sur génération réelle** (clé de l'organisation) : durée,
+  lisibilité des textes, tenue du format portrait et prix réel d'une image
+  (`imageTokens` du catalogue est une estimation) sont à juger en recette.
+
 ## 9. Administration
 
-Un tableau de bord pour accueil, puis treize pages rangées en cinq rubriques
-repliables (Personnes, Modèles IA, Capacités, Coûts, Organisation — cf. §11,
-« Deux espaces »), une barre d'enregistrement unique par page, et des
+Un tableau de bord pour accueil, puis treize pages rangées en cinq groupes
+(cf. §11, « Deux espaces »), une barre d'enregistrement unique par page, et des
 composants partagés (`ui/SettingsCard`, `ui/StatusBadge`, `ui/ToggleSwitch`, `ui/GroupChip`).
 
-**Clés API et Modèles, Entreprise et Marque & apparence, Authentification et
-Actions sont des tableaux de bord REPLIÉS** (2026-10-28) : `ui/DashCard` (bloc d'en-tête ou panneau déplié, l'explication
-derrière un ⓘ), `ui/DashPill` (un fournisseur, un mode de connexion — point vert
-quand c'est en service) et `ui/DashTile` (ce qui est en place, « Modifié » jusqu'à
-l'enregistrement), un seul réglage déplié à la fois. Décision : ces onglets
-dépassaient 1 800 px chacun, à lire de bout en bout pour retrouver un réglage ;
-repliés, ils tiennent sous 550 px. Deux règles en découlent, qu'aucun test ne
-protège entièrement : **la saisie vit dans l'onglet, pas dans le panneau** —
-replier ne doit rien perdre — et **ce qui demande un geste ne reste pas replié**
-(clé OpenAI absente, fournisseur activé que le serveur ne sert pas), ni ne se
-tait : ce qui bloque l'enregistrement s'écrit hors des panneaux ou sur la tuile —
-comme un bouton d'action activé qui n'apparaîtra pas (« Aucun relais », « Compte
-requis »).
+**Les groupes suivent le MOMENT, pas la technique** (2026-12-18, maquette validée
+par l'équipe produit) : Les personnes, Pendant la réunion, Après la réunion, L'organisation,
+Fournisseurs et coûts — les mots de la colonne de « Réglages ». Les rubriques
+d'avant (Modèles IA, Capacités, Coûts) demandaient de savoir où l'application
+range un réglage avant de le chercher : l'infographie illustrée était un
+« modèle », son logo de la « marque », son droit un « groupe ». Trois décisions
+en découlent :
 
-| Rubrique → page | Contenu |
+- **une page par sujet.** « Comptes rendus » porte le modèle de rédaction ET les
+  templates ; « Infographies » l'activation, le moteur de rendu et le rappel du
+  logo et des groupes (`admin/InfographicRefs`, qui lit le diagnostic déjà
+  chargé — aucun appel) ; « Groupes et crédit de temps » les groupes puis le
+  suivi du crédit qu'ils fixent. `AiTab` sert quatre pages par sa prop `view`
+  (`keys`, `transcription`, `summary`, `infographic`), `BrandingTab` deux. Le
+  réglage reste UN document côté serveur : chaque page n'envoie que ce qu'elle
+  montre, et seule la clé du modèle qu'on y choisit bloque son enregistrement ;
+- **rien ne se replie.** Les groupes de la colonne sont fixes (`fixed` de
+  `registerPanelNav`, même dessin que les rubriques repliables : l'icône sur le
+  groupe, ses pages sous un trait) ; « Envoi et dépôt », « Identité » et
+  « Vocabulaire et corrections » n'ont plus de tuiles à déplier, chaque réglage
+  a sa carte affichée d'emblée (`ui/DashCard`, dont l'en-tête dit ce que disait
+  la tuile : « Modifié », ce qui bloque, l'état en un mot). Écarté : garder les
+  tableaux de bord repliés du 2026-10-28 — ils tenaient sous 550 px, mais
+  aucun réglage ne se voyait avant le deuxième clic. Seul « Nom des fichiers »
+  reste replié, sous « Réglages avancés ». « Clés API » et « Connexion » gardent
+  leurs pastilles (`ui/DashPill`) : un fournisseur ou un mode par pastille, son
+  état visible, le détail au clic ;
+- **« Envoi et dépôt », pas « Actions ».** En réunion, « Actions » est la liste
+  des tâches détectées ; la page des boutons d'envoi portait le même nom.
+  L'identifiant de page reste `actions` : c'est sous lui que le serveur range
+  ses constats (`lib/configChecks.js`), comme `ai`, `auth`, `branding`,
+  `company`, `stats`, `mybrain`.
+
+Deux invariants qu'aucun test ne protège entièrement : **la colonne tient dans
+900 px de haut** (lignes resserrées à 26 px au pointeur fin, `sb-nav-sub-fixed` ;
+à 32 px, comme « Réglages », la dernière rubrique passait sous la carte du
+compte) et **ce qui bloque l'enregistrement s'écrit dans l'en-tête de la carte
+ou hors des cartes**, jamais seulement dans un champ.
+
+**Une même couleur pour une même chose.** La marque du fournisseur ouvre chaque
+ligne de modèle (`admin/ModelPicker`, `option.group`) — Speechmatics ne publie
+qu'un logo complet, qui ne se recadre pas : il s'affiche entier et tient lieu
+d'étiquette. Les cartes de la page « Aide IA » portent `--ai`, la couleur
+d'Alfred en réunion, et les mots « notes » et « actions » d'une phrase prennent
+celle de leur section (`ui/SectionText`, qui repère les MOTS dans le texte du
+dictionnaire : aucune balise à traduire).
+
+| Groupe → page | Contenu |
 |---|---|
 | **Tableau de bord** | points à régler — les constats des pastilles en phrases, du plus grave au plus léger, avec le chemin de la page — et activité des 30 derniers jours |
-| **Personnes → Comptes** | comptes, rôles, groupes (puces, cases de la fiche, filtre), réinitialisation, désactivation, suppression |
-| **Personnes → Groupes** | groupes d'utilisateurs : colonne des comptes à glisser sur les cartes (ou sélectionner, au clavier et au doigt), cartes (initiales des membres, effectif, quota, droits), membres (ajout par recherche, retrait), groupe par défaut, quota de minutes de réunion par mois, droit aux infographies — cf. AUTHENTIFICATION.md §3 |
-| **Coûts → Crédit de temps** | minutes restantes de chaque compte ce mois-ci, dans l'ordre d'urgence ; la page « Usage & crédits » d'un collègue (§9.2) |
-| **Organisation → Authentification** | fournisseurs d'identité, domaines autorisés, modes de la page de connexion |
-| **Modèles IA → Clés API, Modèles** | clés OpenAI et tierces (vérifiées avant enregistrement), modèle de résumé (OpenAI ou Mistral), modèle de transcription, deux boutons **Tester** réels, infographie (interrupteur général, au-dessus des droits de groupe) |
-| **Capacités → Actions** | interrupteurs, fournisseur, plafonds, politique SMTP, gabarits |
-| **Capacités → Templates** | modèles d'organisation + les 6 défauts éditables + contexte d'organisation |
-| **Organisation → Entreprise, Marque & apparence** | logo, phrase d'accueil, couleurs, vocabulaire de l'organisation, corrections automatiques de la transcription (cf. TRANSCRIPTION.md §3) |
-| **Capacités → MyBrain** | adresse et clé du cerveau partagé (vérifiées), qui lui envoie ses réunions — cf. §12 |
-| **Coûts → Consommation** | usage réel de l'installation, dépenses d'IA estimées et tarifs actualisables (§9.2) |
+| **Les personnes → Comptes** | comptes, rôles, groupes (puces, cases de la fiche, filtre), réinitialisation, désactivation, suppression |
+| **Les personnes → Groupes et crédit de temps** | groupes d'utilisateurs : colonne des comptes à glisser sur les cartes (ou sélectionner, au clavier et au doigt), cartes (initiales des membres, effectif, quota, droits), membres, groupe par défaut, quota de minutes par mois, droit aux infographies — cf. AUTHENTIFICATION.md §3 ; dessous, les minutes restantes de chaque compte ce mois-ci, dans l'ordre d'urgence, et la page « Usage & crédits » d'un collègue (§9.2) |
+| **Les personnes → Connexion** | fournisseurs d'identité, domaines autorisés, modes de la page de connexion |
+| **Pendant la réunion → Transcription** | modèle de transcription, bouton **Tester** réel |
+| **Pendant la réunion → Aide IA** | qui y a droit, domaines proposés, mot d'appel, interventions, lecture de myBrain |
+| **Après la réunion → Comptes rendus** | modèle de résumé (OpenAI ou Mistral), bouton **Tester** réel ; modèles d'organisation + les 6 défauts éditables + contexte d'organisation |
+| **Après la réunion → Infographies** | interrupteur général (au-dessus des droits de groupe), infographie illustrée et son moteur de rendu, rappel du logo et des groupes |
+| **Après la réunion → Envoi et dépôt** | interrupteurs, fournisseur, plafonds, politique SMTP, gabarits |
+| **Après la réunion → MyBrain** | adresse et clé du cerveau partagé (vérifiées), qui lui envoie ses réunions — cf. §12 |
+| **L'organisation → Identité, Vocabulaire et corrections** | logos, phrase d'accueil, couleurs ; vocabulaire de l'organisation, corrections automatiques de la transcription (cf. TRANSCRIPTION.md §3) |
+| **Fournisseurs et coûts → Clés API** | clés OpenAI et tierces (vérifiées avant enregistrement) |
+| **Fournisseurs et coûts → Consommation** | usage réel de l'installation, dépenses d'IA estimées et tarifs actualisables (§9.2) |
 
 Règle transverse : **l'écran n'envoie que les champs modifiés**. `POST
 /api/admin/settings/ai` accepte les deux champs séparément — absent = inchangé,
@@ -1681,13 +1788,234 @@ pures de `extension/lib/core.js` le sont.
 
 ## 11. Accueil, aide et « Quoi de neuf ? »
 
+### L'accueil et « Mes réunions » (2026-12-13)
+
+La colonne de gauche listait toutes les réunions sur TOUS les écrans, accueil
+et enregistrement compris : c'était le fouillis signalé (maquettes « Studio »,
+2026-12-11). La liste est d'abord devenue une page (panneau `meetings`), avec
+l'état de chaque réunion (lu dans `versions` et `delivery`), le tag en clair et
+la recherche dans ce qui a été DIT. L'accueil n'a plus qu'un geste, le grand
+« Démarrer » : le dock y est masqué, il l'aurait doublé.
+
+**La page n'a vécu que deux jours (2026-12-15).** Un aller-retour par réunion
+— « pénible de naviguer », et on ne voyait pas ce qui se cliquait. Trois
+maquettes : A, la page en plus lisible ; B, la page avec un aperçu ; C, la
+liste revenue dans la colonne sous « Accueil », avec recherche et menu des
+tags. **C retenue** (`SidebarMeetings`) : la liste reste à côté de la réunion
+ouverte, on passe de l'une à l'autre sans retour. Le fouillis se traite
+autrement : chaque ligne est un bouton, seul ce qui reste à faire s'écrit
+(« À rédiger », « Prêt à envoyer ») — une réunion envoyée ne montre que ses
+témoins —, et la liste se replie pendant un enregistrement. **Écartés** avec
+la page : le filtre par état (le menu des tags suffit, et l'état se lit sur la
+ligne) et le sélecteur de tag sur la ligne d'une réunion sans tag (le menu ⋯
+le porte, la colonne n'a pas la place). Le hash `#reunions` n'ouvre plus rien.
+
+**« Ma bibliothèque » dans la colonne (2026-12-18).** « Mes tags » et « Mes
+templates » avaient d'abord deux carrés à icône seule au bout de la ligne
+d'« Accueil » (2026-12-15) : trop petits, ils ne disaient pas ce qu'ils
+ouvraient. Trois maquettes rendues dans la vraie appli : A, deux lignes
+encadrées sous « Accueil » ; B, deux tuiles ; C, les lignes en pied de colonne.
+**B retenue, réductible** comme les « Espaces » du volet de MIA : l'intertitre
+replie les tuiles en deux carrés sur la ligne d'« Accueil » (hauteur rendue à
+la liste : 102 px), choix gardé sur l'appareil — pas sur le compte, il n'y a
+pas d'API de préférences d'interface et la largeur de la colonne vit déjà là.
+Surtout, ces pages s'ouvrent **seules** (`soloPage`, `stores/panels.js`) :
+avant, le clic remplaçait la colonne par le menu des réglages, où l'entrée
+était la dernière, sous la carte du compte, et la liste des réunions
+disparaissait. Seules, elles perdent le bandeau « Réglages » sur ordinateur
+(`PanelShell` `bare`) et gardent leur adresse (`#my-tags`, `#my-templates`).
+**Écarté** : les sortir des réglages — la recherche de réglages, la
+documentation et ces adresses y mènent.
+
+**« Le fil » (2026-12-16).** La liste revenue restait « pas très lisible et un
+peu fouillis » : titre, pastille de tag et état dans la même encre, une date
+dite deux fois (« Réunion 16-12-2026 14:02 » à côté de « 16 déc. »), sept
+lignes sous « Cette semaine » sans repère de jour. Deux maquettes : A « Le
+fil », par date ; B « Les dossiers », un dossier par tag et un bloc « À
+rédiger ». **A retenue** : elle garde le geste (une liste, un clic). La ligne
+n'a plus qu'une encre forte, le titre — l'heure ou le jour en marge, le tag
+réduit à son point sur un fil, son nom et la durée en gris. Trois décisions
+qui ne se lisent pas dans le code :
+- **« Prêt à envoyer » a disparu.** Pour qui n'envoie pas depuis MyBrief, il
+  restait écrit sur chaque ligne, pour toujours, et se lisait comme une
+  alerte. Une réunion sans témoin d'envoi n'est pas partie : c'est suffisant.
+- **Une réunion sans titre s'écrit « Réunion sans titre »** dans la liste
+  seule (`untitled`, posé par `applyTitleOverrides`). Le titre daté reste
+  partout ailleurs — en-tête, recherche, renommage. Sous un groupe d'un mois
+  ou d'une semaine, son heure passe dans la ligne grise : deux réunions sans
+  titre du même jour doivent rester distinctes.
+- **Le fil est fait de deux segments par ligne**, pas d'un trait masqué par le
+  point : le masque aurait dû prendre la couleur du fond, qui change au survol
+  et à l'ouverture.
+**Écartés**, bien que dessinés : la carte du compte sur une ligne, à icônes
+seules (les deux boutons LIBELLÉS sont une décision antérieure, cf.
+`AccountActions`) ; la barre de navigation en bas du tiroir sur téléphone
+(« Mes templates » et « Quoi de neuf ? » n'y avaient pas de place).
+
+**Recherche dans les transcriptions : `GET /history/search`, une regex.** La
+liste ne charge ni transcription ni compte rendu (`LIST_PROJECTION`, des
+mégaoctets sur un historique fourni) : le titre et le tag se cherchent dans le
+navigateur, le contenu au serveur, après une pause de frappe et à partir de
+deux caractères. La regex replie les accents par classes de caractères
+(`lib/meetingSearch.js`) et échappe tout le reste. **Écarté** : un index texte
+Mongo — il ne replie pas les accents en français sans `collation`, il impose une
+migration sur chaque production, et le faux Mongo des tests ne le connaît pas ;
+à reconsidérer si la recherche devient lente sur un gros compte (100 résultats
+au plus aujourd'hui). **Limite connue** : le compte rendu est cherché dans son
+HTML brut — deux mots séparés par une balise (« gel</strong> des ») ne se
+trouvent pas en expression ; un mot seul, si.
+
+### L'en-tête et le tiroir d'une réunion (2026-12-13)
+
+**Rien ne disait à l'écran QUELLE réunion était ouverte** : le titre ne vivait
+que dans la liste de gauche, partie un temps dans une page. `MeetingHeader` le
+remet en tête du document, avec le jour, la durée (`meetingDuration`) et les
+participants. **Participants** : il n'existe aucun champ ; on les lit dans la
+transcription, et seulement quand une voix de la visio a été NOMMÉE
+(`utils/meetingHeader.js`). Une réunion sur place n'a qu'une source, le micro :
+écrire « avec Camille » laisserait croire qu'elle était seule. L'en-tête ne
+défile pas : la barre des documents le suit, le compte rendu défile dessous —
+d'où trois lignes au plus (titre borné à deux).
+
+**Actions et notes : un tiroir, plus une colonne.** La colonne fixe (grille
+3/4 – 1/4, rail replié, notes agrandies) occupait un tiers de l'écran en
+permanence, y compris pour qui ne s'en sert jamais. Les boutons « Actions » et
+« Notes » de l'en-tête (`MeetingDrawerButtons`) ouvrent `MeetingDrawer`, monté
+UNE fois par App pour les deux écrans — les deux copies des panneaux ont
+disparu avec la colonne. L'état est retenu sur l'appareil
+(`stores/meetingDrawer.js`) : qui travaille tiroir ouvert le retrouve ouvert.
+Le nombre d'actions reste sur le bouton, qui s'allume deux fois à chaque
+action détectée (`fabFlash`, le signal des boutons du téléphone) : la détection
+se voit sans ouvrir. **À partir de 1 200 px et sans marge d'Alfred**, le
+contenu se range à côté (`padding-right` de `.content-layout`) : posé dessus,
+le tiroir masquait « Partager » et « Résumer ». En dessous, ou avec la marge
+d'Alfred, il se pose par-dessus — il ne resterait plus la place de lire.
+**Écarté** : garder la colonne et la replier par défaut (le rail de 46 px
+restait, et le repli était une préférence de plus) ; ouvrir le tiroir d'office
+à la première action détectée (il recouvre la conversation au mauvais moment).
+Au téléphone rien ne change : les feuilles de `MobileMeetingOverlays`.
+
+**La marge d'Alfred perd ses onglets.** « Alfred » / « Actions et notes »
+partageaient la colonne : le tiroir se pose désormais sur la marge, qui ne
+montre plus que la conversation d'Alfred. Sans Aide IA, plus de colonne du
+tout : la conversation est une colonne de lecture centrée (780 px).
+
+### Une seule zone à droite : Actions, Notes, Alfred (2026-12-16)
+
+**Le constat, mesuré sur l'écran réel** (réunion en direct, 1 280 px). Alfred
+occupait deux endroits : une pastille dans le dock et une marge à droite. La
+pastille **recouvrait de 197 px** le champ de question et les suggestions de
+sa propre marge (78 px à 1 024, 50 px à 1 600) ; cloche et réglages existaient
+en double (pastille et tête de marge) ; « Demander » ouvrait une conversation
+déjà ouverte à côté ; les commandes étaient des icônes de 32 à 34 px sans
+nom ; le plus gros bouton de la pastille éteignait Alfred sans le dire ; trois
+suggestions sur cinq étaient hors champ (840 px de contenu dans 364, rangée
+défilante sans indice) ; et la marge n'avait plus ni orbe ni nom depuis le
+retrait de ses onglets. Par-dessus, le tiroir des actions et des notes se
+posait sur la marge.
+
+**La décision.** Trois boutons au même rang dans l'en-tête — Actions, Notes,
+Alfred (`MeetingDrawerButtons`) — commandent UNE zone (`MeetingDrawer`,
+`stores/meetingDrawer.js` : `actions | notes | alfred`), un panneau à la fois,
+chacun dans sa teinte : la marque pour les actions, `--notes` (nouveau jeton,
+hors marque comme `--ai`) pour les notes, `--ai` pour Alfred. La pastille du
+dock (`AiHelpPill`) et la marge (`LiveSideColumn`) sont supprimées. La couleur
+n'est jamais seule à dire le panneau : nom et icône l'accompagnent.
+
+**Le panneau d'Alfred** (`AiHelpDesk`) : en-tête à orbe, nom, ligne d'état
+(« À l'écoute · dites « Alfred, … » », ou le nombre de fonctions coupées) et UN
+interrupteur ; trois onglets nommés — Conversation, Ordre du jour
+(`AiHelpAgendaPanel`, sorti des réglages : on le consulte pendant la réunion),
+Réglages (`AiHelpSettings` : domaines en lignes entières, « Sons et voix »,
+« Taille du texte » par son nom). Les suggestions passent à la ligne.
+
+**Ce qui n'est écrit nulle part ailleurs.**
+- `aiHelpMargin` vaut vrai SEULEMENT quand le panneau d'Alfred est celui qu'on
+  voit. Un autre panneau ouvert, ou la zone repliée : la scène
+  (`AiHelpStage`) reprend ses cartes au bas de la transcription — une
+  intervention ne peut pas être manquée parce qu'on lisait ses notes.
+- « Ouvrir la conversation » (`aiHelpDeskOpen` : une carte, la voix) est
+  traduit par `MeetingDrawer` en « ouvrir l'onglet d'Alfred », puis remis à
+  faux : pas de seconde fenêtre à l'ordinateur. Au téléphone rien ne change.
+- Au démarrage d'une réunion où Alfred est allumé, la zone s'ouvre sur lui si
+  elle était repliée — une fois par réunion (`greet`) : la replier ensuite est
+  respecté. Un autre panneau déjà ouvert n'est pas remplacé.
+- Dans `MeetingDrawer`, les déclarations réactives qui ÉCRIVENT dans le store
+  de la zone précèdent celles qui le lisent : dans l'autre ordre, Svelte ne
+  rejoue pas `tab` dans le même passage et la scène apprend l'ouverture avec
+  un temps de retard (test « ouvrir la conversation »).
+- La zone s'arrête au-dessus du dock et le contenu se range à côté dès 900 px
+  (`--zone-w`, `style.css`) ; en direct l'en-tête garde toute la largeur
+  (marge négative) pour que les boutons surplombent la zone. L'onde du dock
+  est resserrée zone ouverte : à 28vw il débordait de 26 px sur la colonne de
+  gauche.
+
+**Écarté.** Garder Alfred détaché — un bouton dans le dock, une fenêtre
+flottante (proposition B de la maquette) : la transcription prend la largeur,
+mais la fenêtre la recouvre dès qu'il parle. Remplir le bouton actif d'un
+simple voile : à trois teintes voisines en clarté, l'état se lisait mal.
+
+**L'écran de résumé, aligné sur le direct (même jour).** Après la réunion,
+Alfred était un onglet de la barre des documents (« Alfred », entre
+« Transcription » et « Résumé 1 ») alors qu'Actions et Notes étaient des
+boutons : la même chose à deux endroits selon que la réunion tournait ou non.
+Et l'en-tête vivait DANS la carte du document, qui rétrécit quand la zone
+s'ouvre : le bouton qu'on venait de cliquer partait 400 px à gauche (mesuré à
+1 280 px : de x = 1 007 à x = 603). Désormais :
+- `MeetingHeader` est au-dessus du document, pleine largeur, comme
+  `LiveHeader` ; ses boutons ne bougent plus (mêmes coordonnées zone ouverte et
+  fermée) et la zone commence dessous. La hauteur de l'en-tête varie (titre sur
+  deux lignes, boutons à la ligne) : elle est MESURÉE
+  (`trackMeetingHead` → `meetingHeadHeight`), pas fixée ; sans mesure (jsdom),
+  la feuille de style tient lieu de départ (96 px).
+- Alfred a son troisième bouton sur une réunion où il est intervenu
+  (`alfred="history"`), et la zone y montre sa relecture (`AiHelpHistory`,
+  même tête que sa conversation). L'onglet de la barre des documents est
+  supprimé : la barre ne porte plus que des documents, ce qu'on partage.
+- La barre des documents passe sur deux lignes quand ELLE est étroite
+  (`db-stack`, largeur observée, seuil 640 px), pas la fenêtre. Une requête de
+  conteneur a été écartée : `container-type` fait de l'ancêtre le bloc
+  conteneur des descendants en position fixe, et les menus du tag et de
+  « Partager » le sont.
+- Le texte du compte rendu s'arrête avant la colonne des infographies
+  (120 px) : à 7 % de marge, une ligne longue passait dessous — 65 px mesurés,
+  zone ouverte. Le défaut existait aussi zone fermée, pour un paragraphe long.
+- Téléphone : un troisième bouton flottant (`MobileAiHelpFab`) ouvre la
+  relecture en feuille, téléportée dans `<body>` — rendue dans la rangée
+  flottante (position fixe, z 50), elle passait sous la barre du haut.
+
+**Les infographies du résumé : un nom et un menu (même jour).** Sous chaque
+miniature vivaient trois icônes de 24 px sans nom — télécharger, régénérer,
+supprimer —, donc six à deux infographies, et rien ne disait laquelle était
+« en gabarit », laquelle « illustrée ». Chacune porte désormais son nom, et UN
+bouton « ⋯ » ouvre ses actions en toutes lettres (`ui/ActionMenu`, générique) :
+« Voir en grand », « Télécharger », « Régénérer » / « Redessiner », puis
+« Supprimer », séparée par un filet. Trois choses à ne pas défaire :
+- le menu est téléporté dans `<body>` en position fixe — sur place, le
+  défilement du compte rendu le rognait ;
+- une action à `href` (image déjà là) reste un LIEN, et le menu ne se referme
+  qu'au tour suivant (`setTimeout`) : Svelte retire le lien au microtask
+  d'après son gestionnaire, AVANT que le navigateur ne le suive, et un lien
+  détaché n'est plus téléchargé ;
+- au téléphone rien ne change : la pastille ouvre l'affichage en grand, qui
+  porte déjà ces gestes nommés.
+**Écarté** : les trois libellés en clair sous la miniature (la colonne fait
+96 px), un voile d'actions au survol (introuvable au doigt et au premier
+regard), tout renvoyer à l'affichage en grand (deux clics pour télécharger, et
+plus rien ne dit qu'on peut régénérer).
+
+Les passages plus anciens de ce document qui décrivent la pastille du dock, la
+marge d'Alfred ou le tiroir à deux onglets racontent l'état d'avant.
+
 ### Deux espaces : Réglages et Administration
 
 La carte du compte, en bas de la colonne, porte deux boutons libellés :
 « Réglages » (ce qui regarde la personne connectée) et « Admin » (ce qui regarde
 l'organisation, administrateurs seulement). C'est le découpage de MIA, repris
 tel quel (2026-11-13) pour qu'on retrouve l'un en connaissant l'autre : une page
-n'est que dans l'un des deux espaces, et les rubriques portent les mêmes noms.
+n'est que dans l'un des deux espaces. Les rubriques de l'Administration ont
+porté les noms de MIA jusqu'au 2026-12-18 ; elles suivent depuis le moment de la
+réunion, comme celles de « Réglages » (§9).
 
 Ce que ça remplace : une roue crantée muette, une ligne « Administration »
 cachée dans le menu déroulant du nom, et ce menu lui-même — à la fois fiche
@@ -1794,6 +2122,43 @@ téléphone, le champ est en tête du déroulant des sections.
 - Écarté : une palette de commandes en surimpression (à la VS Code). La
   colonne est déjà le sommaire ; y chercher garde le résultat à l'endroit où
   on l'aurait trouvé à la main.
+
+**Une entrée par écran, plus d'onglets** (2026-12-15). Remplace le découpage du
+2026-11-14 décrit juste après, gardé ici pour ses raisons. Retour d'usage : le
+micro — technique, propre à l'appareil — partageait une rangée d'onglets avec
+les mots remplacés et la détection d'actions ; « Préférences IA » ne contenait
+presque que le contexte ; on ouvrait une page pour découvrir ses onglets. La
+colonne compte désormais quatorze entrées en six groupes — « Mon compte », « Ce
+que l'IA sait », « Pendant la réunion », « Après la réunion », « Ma
+bibliothèque », « Cet appareil » — et « Importer un audio » en pied
+(`config/configSections.js`).
+
+- **Plus longue, mais chaque nom dit ce que l'écran contient.** C'est le
+  renversement de l'arbitrage de novembre, qui comptait les entrées : neuf
+  entrées dont trois à onglets se lisaient moins vite que quatorze sans.
+  Écarté : garder quatre pages à onglets avec ces mêmes regroupements — moins
+  d'entrées, mais le défaut d'origine (ouvrir pour savoir) restait.
+- **Le technique se replie DANS son écran** (`ui/AdvancedFold`, un `<details>`) :
+  rythme et banc d'essai de la détection, moteur de la voix, nom des fichiers.
+  Un `<details>` et non un `{#if}` : son contenu reste monté — les champs
+  gardent leur saisie, et la recherche des réglages y trouve un titre puis
+  l'ouvre (`utils/revealSetting.js`). Un moteur de voix disparu ouvre le repli
+  d'office : son alerte ne peut pas rester cachée.
+- **« Mon contexte » montre les trois contextes** (`settings/ContextSection`) :
+  celui de l'organisation en lecture seule, celui du compte, ceux des tags
+  (ouverts dans leur fiche). Aucun n'a changé de stockage ni de route : la page
+  ne fait que les réunir, pour qu'on voie ce qui part avec un compte rendu.
+- **« Aide IA » n'existe plus qu'à un endroit**, et les droits (Aide IA,
+  MyBrain, navigateur d'ordinateur) filtrent la COLONNE
+  (`visibleConfigSections`) au lieu d'onglets : la recherche lit la colonne,
+  sans second jeu de conditions.
+- **Les anciennes adresses tiennent** : `meeting/…`, `actions/…`, `ai/…`,
+  `tools` mènent à l'entrée d'aujourd'hui (`movedConfigTarget`). Les
+  identifiants `mail`, `tags` et `action-storage` sont ceux du diagnostic du
+  compte : la pastille d'une entrée se lit sous son identifiant, sans fusion.
+- **Au téléphone, deux infographies ne tiennent pas en pastilles nommées**
+  (mesuré à 375 px, cf. section 8) — sans rapport avec la colonne, mais trouvé
+  par la même vérification.
 
 **Les réglages suivent le fil de la réunion** (2026-11-14). « Mon compte »
 comptait sept entrées, dont quatre réglaient la réunion et non le compte ; l'IA
@@ -1926,6 +2291,47 @@ du commit qui l'apporte — d'où une génération APRÈS ce commit.
 Le générateur est **déterministe** : aucun horodatage « maintenant », date et
 version viennent du commit de naissance (sa date d'auteur, qui survit à un
 `--amend` ou un rebase) et **jamais du SHA**, que ces réécritures changent.
+
+### Nouveautés majeures : la fenêtre qui s'ouvre seule
+
+« Quoi de neuf ? » attend qu'on clique un numéro que peu de gens regardent :
+une fonctionnalité entière (vos réunions lues par MIA, 18/12/2026) y passait
+inaperçue. Une entrée de `NOUVEAUTES.md` marquée **`majeure: oui`** est en plus
+présentée **une fois** à chaque compte, d'elle-même, dans une fenêtre animée
+calquée sur celle de MIA (`src/Changelog/MajorFeatures.php` du dépôt myLLM) :
+« Quoi de neuf, {prénom} ? », les nouveautés côte à côte (trois au plus),
+chacune avec un schéma animé, deux phrases, « Aller voir » vers sa page.
+
+```
+NOUVEAUTES.md (majeure: oui) ⇄ config/majorFeatures.js (schéma, public, page) → news/FeatureNews.svelte
+                                                         GET/POST /api/feature-news ⇄ user.featureNewsSeen
+```
+
+- **Vue par compte, jamais par navigateur** : le serveur garde les nouveautés
+  vues (`featureNewsSeen`, 100 au plus). Vue sur l'ordinateur, la fenêtre ne
+  revient pas sur le téléphone. Elle est comptée vue **dès qu'elle s'ouvre** —
+  fermée par la croix ou Échap, elle ne revient pas non plus.
+- **Seulement ce que la personne peut utiliser** : « Vos réunions, dans MIA »
+  va à l'administrateur (ouvert ou non, c'est lui qui ouvre le serveur MCP,
+  texte différent), aux autres seulement si le serveur est ouvert
+  (`conditions.mcp` de `GET /api/feature-news`). Celle qui n'est pas pour vous
+  n'est pas comptée vue : elle viendra si le serveur s'ouvre plus tard.
+- **Seulement ce qui est nouveau pour ce compte** : publiée après sa création,
+  depuis moins de 90 jours. Un compte neuf ne la voit pas — l'accueil lui
+  présente déjà l'application.
+- **Jamais au mauvais moment** : pas avant l'accueil (`WelcomeModal`), jamais
+  pendant un enregistrement — elle attend la fin de la réunion.
+- Montée par l'instance « coin » de `WhatsNewBadge`, pour la même raison que la
+  popup classique (App plafonné, tiroir à `transform`).
+
+Les deux sens sont testés (`src/config/majorFeatures.test.js`) : une entrée
+`majeure: oui` sans présentation au catalogue, ou l'inverse, casse les tests ;
+ses textes (FR et EN, un par public) vivent dans `uiText.featureNews.items`.
+**Ajouter une nouveauté majeure** = `majeure: oui` dans `NOUVEAUTES.md`, une
+entrée dans `MAJOR_FEATURES`, un schéma dans `components/news/` (enregistré
+dans `SCHEMAS`), ses textes. Un schéma s'anime en CSS seul, son état de repos
+est l'image finale (mouvement réduit = image fixe), ses tailles en `cqw`
+posées sous le conteneur, jamais sur lui.
 
 ---
 
@@ -2896,10 +3302,41 @@ idées avec les mauvaises, la latence d'une lecture en `medium`, et si dix
 minutes est le bon rythme. À éprouver en recette ; les durées sont des
 constantes (`IDEA_GAP_MS`).
 
-### 13.19 Ce que ça ne fait pas encore
+### 13.19 Relire l'Aide IA après la réunion (2026-11-27)
 
-- Les interventions d'une réunion terminée ne se relisent pas depuis
-  l'historique (elles sont en base, `aiHelpItemsOf` sait les relire).
+Demande de l'équipe produit, après avoir voulu juger les idées de la recette « après
+coup » : voir, une réunion finie, toutes les propositions et interventions —
+avec une exigence : « simple », l'écran porte déjà beaucoup et les
+utilisateurs sont en réunion.
+
+Décision (option retenue : un onglet, contre une fenêtre par-dessus la
+transcription — étroite pour quarante interventions) :
+
+- **Un segment au prénom de l'IA** (« Alfred ») dans la barre des documents,
+  entre « Transcription » et « Résumé 1 » : la transcription et l'IA, c'est
+  la réunion ; les résumés viennent après. Même famille que les autres
+  segments, la sonnette seule dans la teinte IA. **Absent si l'IA n'a rien
+  dit** : la plupart des réunions gardent leur barre.
+- **Le fil du pupitre, en lecture** (`AiHelpHistory`) : les bulles sont un
+  composant partagé avec la conversation de la réunion (`AiHelpMessage`),
+  pour qu'on reconnaisse après coup ce qu'on a vu pendant. L'heure coiffe
+  chaque échange ; « écartée » en marge d'une intervention qu'on avait
+  fermée. Ni champ, ni réglage, ni filtre. « Partager » disparaît sur cet
+  onglet, comme pour un document vide.
+- **Juste après l'arrêt**, l'historique n'est pas forcément relu (il l'est au
+  rangement, au titre) : la réunion affichée pouvait n'avoir aucune
+  intervention et l'onglet n'apparaître qu'au rechargement. Le store garde
+  celles de la réunion qu'on quitte (`aiHelpEnded`) ; l'onglet prend la
+  source la plus complète (`aiHelpHistoryItems`).
+- Écartés pour l'instant : filtres par type, saut vers la ligne de la
+  transcription, export.
+
+`App.svelte` : le pied « Télécharger l'audio » extrait
+(`TranscriptAudioDownload`) pour payer l'onglet ; plafond `max-lines` abaissé
+de 4 218 à 4 209.
+
+### 13.20 Ce que ça ne fait pas encore
+
 - Le lien d'un tag à son projet ne se voit ni ne se délie dans « Mes tags » :
   il se pose ou se change en réunion (13.17). Sans tag, le projet se devine
   toujours par le nom entendu, avec les homonymes de myBrain.
@@ -2920,3 +3357,179 @@ constantes (`IDEA_GAP_MS`).
   caractères de la transcription.
 - Un compte rendu commandé pour la fin ne survit pas à un rechargement de page.
 
+
+---
+
+## 14. Serveur MCP : les réunions lues par un assistant IA
+
+MyBrief expose les réunions de chacun à un assistant IA (MIA, Claude, ChatGPT,
+Cursor…) par le protocole MCP : `POST /api/mcp`, JSON-RPC 2.0, transport
+« Streamable HTTP » réduit à sa forme sans état. Cinq outils, **tous en
+lecture** : `list_tags`, `list_meetings`, `search_meetings`, `get_meeting`,
+`get_transcript` (`services/api/lib/mcp/tools.js`). Aucun outil n'écrit,
+n'envoie ni ne supprime : un assistant qui se trompe ne peut rien abîmer.
+
+### 14.1 Qui décide quoi
+
+| Réglage | Qui | Où |
+|---|---|---|
+| Serveur ouvert / fermé (fermé par défaut) | **Administration** | `appSettings{key:'mcp'}.enabled` |
+| Comptes rendus (avec notes et actions), transcriptions exposés | **Administration** | idem, `summaries`, `transcripts` |
+| Durée de vie des accès donnés désormais — jetons et OAuth (30 j → sans limite) | **Administration** | idem, `tokenLifetimeDays` |
+| Créer, nommer, révoquer ses jetons (10 au plus) | Utilisateur | `mcpTokens` |
+| Autoriser un assistant par OAuth, retirer cet accès | Utilisateur | `mcpTokens` (`kind: 'oauth'`) |
+| Révoquer l'accès de n'importe qui | **Administration** | idem |
+
+Titres, dates, durées et tags restent toujours lisibles : sans eux,
+l'assistant ne saurait même pas quelles réunions existent. Fermer les
+transcriptions retire `get_transcript` de la liste des outils **et** la
+recherche dans ce qui a été dit — l'assistant ne se voit pas proposer un
+outil qui lui serait refusé.
+
+### 14.2 Jetons personnels, pas de clé d'application
+
+Retenu : **chaque personne crée son jeton** dans Réglages → Accès MCP, et ce
+jeton ne lit que ses réunions (`ownerFilter` de son auteur, résolu côté
+serveur à chaque appel). Écartée : une clé d'application unique, donnée à MIA,
+avec l'adresse de la personne en paramètre. Elle aurait fait reposer la
+frontière entre comptes sur l'appelant : une erreur de MIA — ou une injection
+de consigne dans une réunion lue — aurait suffi à lire celles d'un collègue.
+Avec un jeton personnel, MyBrief ne fait confiance à personne pour dire « qui ».
+
+Conséquences assumées : l'administrateur ne crée pas de jeton pour autrui, et
+un compte désactivé coupe ses jetons sur-le-champ (vérifié à chaque appel,
+pas seulement à la création).
+
+La connexion OAuth (§14.6) ne change pas ce parti : c'est toujours la
+personne qui donne l'accès, depuis sa propre session MyBrief, et l'accès
+obtenu est un document de `mcpTokens` à son nom, comme un jeton.
+
+### 14.3 Le protocole, écrit à la main
+
+Pas de SDK MCP officiel, comme myBrain (`web/src/routes/mcp/+server.ts`) : il
+apporte des sessions, un flux SSE et un transport à brancher sur Fastify, pour
+un serveur qui n'a besoin que de « une requête, une réponse JSON ». Le serveur
+est **sans état** : `GET` et `DELETE` répondent 405, aucun en-tête de
+session n'est émis, ce que la spécification permet. Versions négociées :
+`2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05` ; un en-tête
+`MCP-Protocol-Version` inconnu est refusé (400) plutôt que deviné. Une erreur
+d'usage d'un outil (date mal écrite, réunion introuvable) revient en résultat
+`isError: true`, lisible par le modèle, pas en erreur JSON-RPC : c'est ce qui
+lui permet de se corriger seul.
+
+### 14.4 Sécurité
+
+- **Empreinte seule en base** : SHA-256 du jeton, jamais le jeton. Un hachage
+  lent (scrypt) n'apporterait rien : `mbf_` + 32 octets aléatoires ne se
+  devinent pas par dictionnaire. Le jeton en clair n'est rendu qu'une fois, à
+  la création, et le store du navigateur ne le garde pas.
+- **Vérifié avant de lire le corps** (crochet `onRequest`) : la règle du corps
+  anonyme vaut ici aussi (`test/anonymousBody.test.js`).
+- **401 + `WWW-Authenticate: Bearer`** pour un jeton absent, inconnu, expiré ou
+  d'un compte désactivé — ce n'est pas le SPA qui appelle, le client MCP doit
+  conclure à un jeton à changer. Service fermé : 403 `mcp_disabled`. Les routes
+  du SPA, elles, disent `409 mcp_disabled` (pas de 401/403 vers le navigateur).
+- **Une origine de navigateur étrangère est refusée** (`origin_forbidden`) :
+  protection contre le rebinding DNS demandée par la spécification. Un client
+  MCP n'envoie pas d'`Origin`.
+- **Plafonds** : 120 appels par minute et par jeton ; 20 refus par 10 minutes
+  et par IP, au-delà 429 — un jeton ne se cherche pas à tâtons.
+- **Traefik** : un routeur à chemins exacts (`/api/mcp`, et pour OAuth
+  `/api/mcp-oauth/register`, `/api/mcp-oauth/token`, `/.well-known/oauth-*`),
+  priorité 120, `noident`, HTTPS seul, devant le routeur `bearer` de l'app
+  mobile (110) qui aurait envoyé `Authorization: Bearer mbf_…` au ForwardAuth
+  mobile. Chemins exacts : `/api/mcp/tokens` et l'écran de consentement
+  restent derrière la session du navigateur. `test/traefikWiring.test.js` le
+  vérifie. Sur un compose sans routeur `bearer` (installation native), `/api/*`
+  y mène déjà ; seules les métadonnées `/.well-known/oauth-*` y ont un routeur.
+- `lastUsedAt` n'est écrit qu'une fois par minute, sauf changement de client
+  (`clientInfo.name` de l'`initialize`) : un assistant bavard n'écrit pas en
+  base à chaque appel.
+
+### 14.5 La recherche
+
+`search_meetings` cherche sans tenir compte des accents ni de la casse (même
+motif que la recherche de l'historique), dans le titre, la transcription, le
+compte rendu et les notes, et rend **au plus trois extraits par source** —
+assez pour que le modèle juge, sans lui verser la réunion entière. Elle
+parcourt au plus les 200 réunions trouvées les plus récemment écrites ; tag et
+période se résolvent avant, sur la liste légère. Les dates se filtrent en
+JavaScript : les réunions héritées de n8n n'écrivent pas toutes leur date de
+la même façon, un `$gte` sur une chaîne en aurait manqué. Une transcription
+se lit par morceaux (`offset`, `maxChars` jusqu'à 50 000), coupés en fin de
+ligne.
+
+### 14.6 Connexion OAuth
+
+Pour les clients qui ne savent pas envoyer d'en-tête (connecteurs web de
+claude.ai et de ChatGPT) et pour MIA en mode « Chaque personne se connecte »,
+où chaque utilisateur relie SON compte : la spécification d'autorisation de
+MCP, réduite à ce qu'elle exige (`services/api/lib/mcp/oauth.js`,
+`routes/mcpOAuth.js`). Le client de MIA (`src/Mcp/McpOAuth.php` du dépôt
+myLLM) a servi de cahier des charges : découverte par `resource_metadata`,
+enregistrement automatique, PKCE S256 obligatoire, `resource` vérifiée.
+
+- **Découverte** : le 401 de `/api/mcp` porte
+  `resource_metadata="…/.well-known/oauth-protected-resource/api/mcp"` ;
+  les métadonnées (RFC 9728, RFC 8414) sont servies par l'API sous
+  `/.well-known/`, que Traefik doit donc lui envoyer — sinon le SPA répond
+  `index.html` et le client conclut que MyBrief ne propose pas OAuth.
+- **Adresses publiées = l'hôte de la requête**, pas `APP_PUBLIC_URL` : MIA
+  compare la ressource annoncée à l'adresse qu'on lui a donnée, et refuse si
+  elles diffèrent. Une installation jointe sous deux noms répond à chacun le
+  sien.
+- **Enregistrement dynamique ouvert** (RFC 7591), client **public** seulement
+  (`token_endpoint_auth_methods_supported: ['none']`) : un secret ne serait
+  pas mieux gardé par un assistant qu'un jeton. Plafonné à 20 par heure et par
+  IP ; un client inutilisé 90 jours disparaît (index TTL). Adresses de retour
+  admises : https, http vers la machine elle-même (applications de bureau,
+  port libre au moment de l'autorisation, RFC 8252), schéma privé
+  d'application ; jamais `javascript:`, `data:`, de fragment ni d'identifiants.
+- **Le consentement est une page du SPA** (`/mcp/authorize`,
+  `components/mcp/McpAuthorizePage.svelte`), montée seule par `main.js` :
+  elle sait déjà connecter la personne, parle sa langue et porte la charte.
+  Écarté : une page HTML rendue par l'API, qui aurait dupliqué connexion,
+  textes FR/EN et charte. La page n'a que deux appels, des routes ordinaires du
+  navigateur (`/api/mcp-oauth/request`, `/approve`), et ne construit jamais
+  elle-même l'adresse où repartir : l'API la rend, avec le code ou l'erreur.
+  Client inconnu ou adresse de retour non déclarée : aucune redirection
+  (RFC 6749 §4.1.2.1), sinon ce serait une redirection ouverte. Dans un cadre,
+  la page refuse : une autre page pourrait faire cliquer « Autoriser ». Elle
+  montre le nom que le client s'est donné **et l'hôte de son adresse de
+  retour** — le nom, n'importe qui peut le choisir.
+- **Après le SSO du plugin Traefik** (`/login`, qui ramène toujours à
+  `/login`), la page notée dans `sessionStorage` est reprise par `main.js`
+  (`utils/resumeAfterLogin.js`, dix minutes, `safeNext`). Mot de passe et
+  fournisseurs natifs passent par `next`, comme le flux mobile.
+- **Code** : deux minutes, usage unique (consommé même quand la suite échoue),
+  lié au client, à l'adresse de retour, au défi PKCE et à la ressource.
+- **Jetons** : un accès `mbf_…` d'une heure et un rafraîchissement `mbr_…`,
+  remplacés ensemble à chaque rafraîchissement ; l'ancien ne vaut plus rien.
+  Empreintes seules en base. L'accès vit dans `mcpTokens` (`kind: 'oauth'`) :
+  même liste, même révocation, même suppression avec le compte que les jetons
+  personnels, sans compter dans leur limite de 10. Sa durée de vie est celle
+  de l'administration, comptée depuis le consentement et non prolongée par
+  les rafraîchissements : à l'échéance, la personne autorise de nouveau. Un
+  assistant n'a qu'un accès par personne (le relier de nouveau remplace
+  l'ancien) ; au-delà de 20 accès OAuth, le moins récemment utilisé part.
+- **Erreurs de `/token` et `/register`** : celles des RFC (`invalid_grant`,
+  `invalid_client`, `invalid_redirect_uri`…), `Cache-Control: no-store`. Elles
+  ont déjà la forme du contrat du dépôt : vrai code HTTP, `{ error: slug }`.
+
+### 14.7 Ce que ça ne fait pas encore
+
+- **Éprouvé contre un vrai MIA en recette (18/12/2026), pas contre
+  claude.ai.** Piège rencontré : serveur MCP fermé, MIA affiche seulement « Le
+  serveur d'autorisation a refusé l'enregistrement de MIA » (il masque le
+  `403 mcp_disabled`) — ouvrir le serveur, puis réenregistrer le connecteur.
+- Pas de point de révocation RFC 7009 : un assistant ne peut pas rendre son
+  accès lui-même ; la personne le retire dans Réglages → Accès MCP.
+- Un jeton de rafraîchissement rejoué est refusé, sans révoquer l'accès
+  entier (ce que recommande OAuth 2.1 pour détecter un vol) : deux
+  rafraîchissements simultanés d'un même client auraient sinon coupé l'accès.
+- Une seule portée (`mcp`) : ce qui est lisible se règle à l'administration,
+  au moment de l'appel, pas au consentement.
+- Ni ressources ni prompts MCP (listes vides) ; pas de notification de
+  changement de la liste des outils : un client garde celle de son
+  `initialize` jusqu'à sa reconnexion.
+- Les infographies et l'Aide IA d'une réunion ne sont pas exposées.

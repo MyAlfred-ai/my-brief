@@ -165,3 +165,14 @@ export async function fetchMeetingStatus(meetingId) {
   const res = await get(`/history/status?meetingId=${id}&_t=${Date.now()}`, fresh());
   return res.ok && typeof res.data?.titlePending === 'boolean' ? res.data : null;
 }
+
+/**
+ * « Mes réunions » : recherche dans la transcription et le compte rendu
+ * (GET /history/search) — un extrait par réunion trouvée.
+ *
+ * @param {string} query - 2 à 100 caractères (sinon 400 `search_query_invalid`)
+ * @returns {Promise<{ok: boolean, status: number, data: {results?: Array, error?: string}}>}
+ */
+export function searchMeetingContent(query) {
+  return get(`/history/search?q=${encodeURIComponent(query)}`);
+}

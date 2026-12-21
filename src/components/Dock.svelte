@@ -23,6 +23,10 @@
    * MobileMeetingBar prend le relais avec sa propre feuille de fin. Il reste
    * pour « Démarrer » et, après l'arrêt, pour « Enregistrer » / « Résumer → ».
    *
+   * L'Aide IA n'y est plus (2026-12-16) : sa pastille recouvrait le champ de
+   * sa propre conversation, à droite. Alfred a son bouton dans l'en-tête de la
+   * réunion, à côté d'« Actions » et de « Notes » (MeetingDrawerButtons).
+   *
    * Après l'arrêt, « Reprendre » à gauche (`onResumeMeeting`) : la réunion
    * n'est pas condamnée par « Terminer » — arrêtée trop tôt, ou qui continue
    * après une pause déjeuner, elle se rouvre et la suite s'ajoute à SA
@@ -41,8 +45,6 @@
   import IconLock from '~icons/solar/lock-keyhole-minimalistic-linear';
   import AudioWave from './AudioWave.svelte';
   import EndMeetingSheet from './EndMeetingSheet.svelte';
-  import AiHelpPill from './aiHelp/AiHelpPill.svelte';
-  import { aiHelp } from '../stores/aiHelp.js';
   import { portal } from '../utils/portal.js';
 
   export let isRecording = false;
@@ -113,7 +115,6 @@
           <IconStop width="14" height="14" aria-hidden="true" />
           {$uiText.meetingBar.end}
         </button>
-        <AiHelpPill />
       </div>
     {:else if showComposer}
       <!-- Arrêtée sans compte rendu (sélecteur de template refermé) -->
@@ -162,7 +163,7 @@
     {:else if showWaveform}
       <!-- Enregistrement : l'onde (MyBrief écoute), « Pause », « Terminer » -->
       <div class="live-bar">
-        <div class="wave-pill" class:wave-pill-tight={$aiHelp.available}>
+        <div class="wave-pill">
           <AudioWave
             {analyser}
             active={showWaveform}
@@ -177,8 +178,6 @@
           <IconStop width="14" height="14" aria-hidden="true" />
           {$uiText.meetingBar.end}
         </button>
-        <!-- L'Aide IA de la réunion : marche/arrêt, domaines, « Demander ». -->
-        <AiHelpPill />
       </div>
     {:else}
       <!-- Idle / start state -->
@@ -383,15 +382,6 @@
     border-radius: 12px;
     box-shadow: 0 4px 40px rgb(var(--brand-rgb) / 0.3);
     overflow: hidden;
-  }
-  /* Avec la pastille de l'Aide IA à côté (AiHelpPill), l'onde cède de la
-     place : c'est un témoin d'écoute, pas une mesure. Le dock est centré sur
-     toute la zone principale et passe déjà devant le bas du panneau Notes ;
-     mesuré à 1 280 px, il le recouvrait de 64 px de plus avec la pastille et
-     une onde à 14vw — à 8vw, de 25 px. APRÈS la règle de base. */
-  .wave-pill-tight {
-    width: clamp(72px, 8vw, 150px);
-    padding: 0 12px;
   }
   /* En pause, à la place de l'onde : l'état, en toutes lettres. Plafond lié à
      la place restante (historique de 280 px, deux pastilles, marges) : la

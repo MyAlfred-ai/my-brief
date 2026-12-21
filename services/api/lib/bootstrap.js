@@ -14,14 +14,18 @@ import {
   pickGroupId,
 } from './repositories/groups.js';
 import { createSettingsRepo } from './repositories/settings.js';
+import { createSecretBox } from './crypto/secretBox.js';
 import { USER_ACTIONS_COLLECTION } from './repositories/userActions.js';
 import { DETECTION_SENSITIVITIES } from './actionDetectionSettings.js';
 import { MAIL_LOG_COLLECTION, MAIL_LOG_TTL_SECONDS } from './actions/mailLog.js';
 import { backfillOwnerEmails } from './ownerScope.js';
 import { DELETED_USAGE_COLLECTION } from './quota.js';
 import { INFOGRAPHICS_COLLECTION } from './infographic.js';
+import { INFOGRAPHIC_IMAGES_COLLECTION } from './infographicIllustrated.js';
 import { sanitizeDuration, durationFromSummary } from './meetingDuration.js';
 import { legacyVersionOf, WITHOUT_VERSIONS } from './legacyVersion.js';
+import { MCP_TOKENS_COLLECTION } from './mcp/tokens.js';
+import { MCP_OAUTH_CLIENTS_COLLECTION, MCP_OAUTH_CODES_COLLECTION } from './mcp/oauth.js';
 
 const noopLogger = { info() {}, warn() {}, error() {} };
 
@@ -88,6 +92,9 @@ async function ensureIndexes(db, log) {
     // membres du groupe X » est la lecture de l'écran d'administration), et le
     // catalogue se résout par `id`, l'identifiant que porte chaque compte.
     await db.collection('user').createIndex({ groupIds: 1 });
+    // Identité Entra (`"<tid>:<oid>"`) : une personne, un compte. `sparse` —
+    // seuls les comptes déjà passés par Entra la portent.
+    await db.collection('user').createIndex({ entraId: 1 }, { unique: true, sparse: true });
     await db.collection(GROUPS_COLLECTION).createIndex({ id: 1 }, { unique: true });
 
     await db.collection('authSession').createIndex({ tokenHash: 1 }, { unique: true });
@@ -142,6 +149,29 @@ async function ensureIndexes(db, log) {
     // `resume.meetingId`, qui sert les deux branches du `$or`. Non unique : une
     // base peut déjà porter un doublon né d'une génération concurrente.
     await db.collection(INFOGRAPHICS_COLLECTION).createIndex({ meetingId: 1 });
+    await db.collection(INFOGRAPHIC_IMAGES_COLLECTION).createIndex({ meetingId: 1 });
+
+    // Jetons MCP : retrouvés par leur EMPREINTE à chaque appel d'un assistant
+    // (routes/mcp.js) — unique, comme celle des sessions ; listés par compte
+    // dans Réglages → Accès MCP. Collection neuve : aucun doublon à craindre.
+    await db.collection(MCP_TOKENS_COLLECTION).createIndex({ tokenHash: 1 }, { unique: true });
+    await db.collection(MCP_TOKENS_COLLECTION).createIndex({ emailLower: 1 });
+    await db.collection(MCP_TOKENS_COLLECTION).createIndex({ id: 1 }, { unique: true });
+    // Accès OAuth : retrouvés par leur jeton de rafraîchissement. Clairsemé :
+    // un jeton personnel n'en a pas.
+    await db.collection(MCP_TOKENS_COLLECTION).createIndex({ refreshHash: 1 }, { sparse: true });
+    await db
+      .collection(MCP_OAUTH_CLIENTS_COLLECTION)
+      .createIndex({ clientId: 1 }, { unique: true });
+    // Un client inutilisé 90 jours, un code passé ses deux minutes : effacés
+    // par Mongo (`expiresAt` est une vraie date dans ces deux collections).
+    await db
+      .collection(MCP_OAUTH_CLIENTS_COLLECTION)
+      .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await db.collection(MCP_OAUTH_CODES_COLLECTION).createIndex({ codeHash: 1 }, { unique: true });
+    await db
+      .collection(MCP_OAUTH_CODES_COLLECTION)
+      .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   } catch (err) {
     // FAIL-FAST. L'ancien `warn` non bloquant laissait une production démarrer
     // sans index : /history dégénérait en balayage de collection et l'unicité
@@ -1055,6 +1085,8 @@ export async function bootstrap(db, config, log = noopLogger, env = {}) {
 
   // Réglages d'authentification : l'environnement ne sert que d'amorçage, la
   // suite se pilote depuis le panneau d'administration.
-  const { seeded } = await createSettingsRepo(db).seedFromEnv(env);
+  // Même coffre que l'app (cf. app.js) : un secret amorcé naît scellé.
+  const secretBox = createSecretBox(config.connections?.encryptionKey, log);
+  const { seeded } = await createSettingsRepo(db, secretBox).seedFromEnv(env, log);
   if (seeded) log.info("[api] réglages d'authentification initialisés depuis l'environnement");
 }

@@ -67,6 +67,8 @@
           : qt.blockedShort,
       };
     }
+    // Une enveloppe de démo ne suit pas le mois : pas de rythme à juger.
+    if (account.demo) return { tone: 'ok', text: t.paceDemo };
     if (account.pace?.alert) {
       return {
         tone: 'warn',

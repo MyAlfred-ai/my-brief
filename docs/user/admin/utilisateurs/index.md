@@ -5,9 +5,10 @@ sidebar:
   order: 4
 ---
 
-La page **Administration → Personnes → Comptes** liste les comptes qui accèdent à myBrief sur votre
+La page **Administration → Les personnes → Comptes** liste les comptes qui accèdent à myBrief sur votre
 instance, et permet de les créer, de les modifier, de les suspendre et de les supprimer. La page
-**Groupes**, juste après, range ces comptes en ensembles : services, équipes, profils.
+**Groupes et crédit de temps**, juste après, range ces comptes en ensembles — services, équipes,
+profils — et suit, en bas, le crédit de temps de chacun.
 
 ![Administration, page Groupes, 3 groupes sur 50 : à gauche, les sept comptes de l'organisation, à glisser sur un groupe ; à droite, les cartes des groupes — Défaut, le groupe par défaut, 3 membres, 600 min par mois et Infographies ; Admin, celui des administrateurs, 1 membre, Illimité et Infographies ; Commerciaux, avec sa description, 3 membres et 300 min par mois —, chacune avec son crayon, et la corbeille pour Commerciaux ; en haut à droite, + Nouveau groupe.](../../images/admin-groupes.png)
 
@@ -61,8 +62,8 @@ accès.
 | **Nouvel utilisateur**, **Rôle**, **Actif** | Comptes | Qui entre, avec quels droits | [Gérer les comptes](gerer-les-comptes.md) |
 | **Réinitialiser le mot de passe** | Comptes, fiche du compte | Un mot de passe provisoire, à changer à la connexion | [Réinitialiser un mot de passe](reinitialiser-un-mot-de-passe.md) |
 | **Supprimer le compte** | Comptes, fiche du compte | Le compte et toutes ses données, définitivement | [Supprimer un compte](supprimer-un-compte.md) |
-| **+ Nouveau groupe**, glisser un compte sur un groupe, **Retirer** | Groupes, et **Groupes** dans la fiche d'un compte | Qui est dans quel groupe | [Gérer les groupes](gerer-les-groupes.md) |
-| **Minutes de réunion par mois**, **Générer des infographies** | Groupes, formulaire du groupe | Le quota et les droits de ses membres | [Gérer les groupes](gerer-les-groupes.md) |
+| **+ Nouveau groupe**, glisser un compte sur un groupe, **Retirer** | Groupes et crédit de temps, et **Groupes** dans la fiche d'un compte | Qui est dans quel groupe | [Gérer les groupes](gerer-les-groupes.md) |
+| **Minutes de réunion par mois**, **Générer des infographies** | Groupes et crédit de temps, formulaire du groupe | Le quota et les droits de ses membres | [Gérer les groupes](gerer-les-groupes.md) |
 
 ## Exemples de configuration
 

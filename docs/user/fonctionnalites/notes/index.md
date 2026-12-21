@@ -5,9 +5,9 @@ sidebar:
   order: 4
 ---
 
-Les **notes de réunion** sont une zone de texte libre, dans la colonne de droite, sous les actions.
-Ce que vous y écrivez rejoint le compte rendu : un chiffre, une décision prise à l'écrit, un nom à
-orthographier correctement.
+Les **notes de réunion** sont une zone de texte libre, à côté des actions : sur ordinateur, le bouton
+**Notes**, en haut de la réunion, les ouvre. Ce que vous y écrivez rejoint le compte rendu : un
+chiffre, une décision prise à l'écrit, un nom à orthographier correctement.
 
 ## À quoi ça sert
 
@@ -20,9 +20,14 @@ orthographier correctement.
 
 ## Comment ça marche
 
-**Où.** Le panneau **Notes de réunion** occupe le bas de la colonne de droite, pendant la réunion et
-après. Le chevron **Agrandir les notes** lui donne plus de place. Sur téléphone, le bouton **Notes** —
-dans la barre du bas pendant la réunion, en bas à droite après — ouvre les notes en plein écran.
+**Où.** Sur ordinateur, le bouton **Notes**, en haut de la réunion — pendant l'enregistrement comme
+après —, ouvre le panneau **Notes de réunion** à droite, dans sa couleur ; le champ en prend toute la
+hauteur. Les boutons voisins, **Actions** et, pendant l'enregistrement, celui de l'Aide IA, ouvrent
+leur panneau au même endroit : un seul à la fois. **Replier**, la touche Échap ou un nouveau clic sur
+**Notes** rendent la largeur à la réunion. Laissé ouvert, le panneau se retrouve ouvert à la réunion
+suivante, sur cet appareil. La transcription ou le compte rendu se range à gauche pour lui faire de
+la place ; sur une fenêtre étroite, il se pose par-dessus. Sur téléphone, le bouton **Notes** — dans la barre du bas pendant la réunion, en bas à
+droite après — ouvre les notes en plein écran.
 
 **Ce que l'IA en fait.**
 
@@ -42,7 +47,7 @@ noms. Seuls trois cas corrigent : une consigne explicite, un sigle défini, un m
 
 **Les notes sont gardées avec la réunion.** Elles s'enregistrent au fil de la frappe, quelques instants
 après votre dernière touche : pendant la réunion, à sa fin — par **Résumer** comme par **Enregistrer**
-— et sur une réunion rouverte depuis l'historique. Une note modifiée après coup n'entre dans le compte
+— et sur une réunion rouverte depuis **Mes réunions**. Une note modifiée après coup n'entre dans le compte
 rendu qu'au résumé suivant.
 
 ## Les façons de s'en servir
@@ -55,7 +60,7 @@ rendu qu'au résumé suivant.
 ## Ce que vous pouvez régler
 
 Les notes s'écrivent réunion par réunion. Les remplacements qu'elles portent, eux, sont retenus pour les
-suivantes : la liste, et l'interrupteur qui coupe cette mémoire, sont dans **Réglages → Pendant la réunion →
+suivantes : la liste, et l'interrupteur qui coupe cette mémoire, sont dans **Réglages →
 Mots remplacés** — voir
 [Faire remplacer d'office un mot mal transcrit](../transcription/faire-remplacer-d-office-un-mot-mal-transcrit.md).
 Pour ce qui vaut pour toutes vos réunions — votre métier, vos clients —, écrivez plutôt
@@ -78,4 +83,4 @@ le compte rendu écrit **SAL**.
 
 - [La transcription](../transcription/index.md) — corriger directement une ligne
 - [Les résumés](../resumes/index.md) — ce que reçoit l'IA
-- [La détection d'actions](../detection-d-actions/index.md) — l'autre panneau de la colonne de droite
+- [La détection d'actions](../detection-d-actions/index.md) — le bouton voisin, **Actions**, ouvre son panneau au même endroit

@@ -5,12 +5,12 @@
    * (desktop) et dans le déroulant PanelTabs (mobile), via stores/panels.js.
    *
    * Un TABLEAU DE BORD pour accueil (ce qui reste à régler, et où), puis cinq
-   * RUBRIQUES repliables, celles de MIA, à la place de onze onglets à plat qui
-   * mêlaient ce qu'on règle une fois, ce qu'on gère et ce qu'on consulte :
-   * Personnes, Modèles IA, Capacités, Coûts, Organisation. Les identifiants
-   * des pages sont ceux sous lesquels le diagnostic du serveur
-   * (lib/configChecks.js) range ses constats : `ai` est « Clés API »,
-   * `branding` « Marque & apparence », `company` « Entreprise ».
+   * GROUPES rangés par moment, comme la colonne de « Réglages » : les
+   * personnes, pendant la réunion, après la réunion, l'organisation, les
+   * fournisseurs. Une page par SUJET, ses réglages sous les yeux : « Comptes
+   * rendus » porte le modèle de rédaction et les templates, « Infographies »
+   * l'activation, le moteur et le rappel du logo. Le catalogue et ses raisons
+   * vivent dans config/adminSections.js.
    *
    * Depuis la Phase 5 du
    * refactoring, la gestion des templates transverses passe par le composant
@@ -19,27 +19,27 @@
    * 200 + {ok:false} de routes/templates.js : un `value_invalid` s'affichait
    * « sauvegardé » alors que rien n'était écrit).
    *
-   * Les autres pages sont autonomes : elles portent leur propre chargement,
-   * leurs erreurs et leurs appels API. Deux composants servent chacun deux
-   * pages, par leur prop `view` : AiTab (« Clés API », « Modèles ») et
-   * BrandingTab (« Entreprise », « Marque & apparence »).
+   * Les pages sont autonomes : elles portent leur propre chargement, leurs
+   * erreurs et leurs appels API. Deux composants servent plusieurs pages, par
+   * leur prop `view` : AiTab (« Clés API », « Transcription », « Comptes
+   * rendus », « Infographies ») et BrandingTab (« Identité », « Vocabulaire et
+   * corrections »).
    */
   import IconShield from '~icons/solar/shield-user-linear';
   import IconTemplates from '~icons/solar/clipboard-list-linear';
   import IconUsers from '~icons/solar/users-group-rounded-linear';
   import IconGroups from '~icons/solar/users-group-two-rounded-linear';
   import IconKey from '~icons/solar/key-minimalistic-linear';
-  import IconMagic from '~icons/solar/magic-stick-3-linear';
   import IconShare from '~icons/solar/square-share-line-linear';
   import IconChart from '~icons/solar/chart-2-linear';
   import IconPalette from '~icons/solar/palette-linear';
-  import IconClock from '~icons/solar/clock-circle-linear';
-  import IconCapabilities from '~icons/solar/widget-add-linear';
-  import IconCosts from '~icons/solar/wallet-money-linear';
+  import IconMic from '~icons/solar/microphone-3-linear';
+  import IconGallery from '~icons/solar/gallery-linear';
+  import IconLogin from '~icons/solar/login-3-linear';
   import IconOrganization from '~icons/solar/buildings-2-linear';
   import IconDashboard from '~icons/solar/widget-5-linear';
   import IconCompany from '~icons/solar/notebook-linear';
-  import IconModels from '~icons/solar/cpu-bolt-linear';
+  import IconMcp from '~icons/solar/server-path-linear';
   import IconBrain from './icons/BrainIcon.svelte';
   import IconAiHelp from './icons/AiHelpIcon.svelte';
   import AiHelpTab from './admin/AiHelpTab.svelte';
@@ -69,6 +69,8 @@
   import StatsTab from './admin/StatsTab.svelte';
   import CreditsTab from './admin/CreditsTab.svelte';
   import MyBrainTab from './admin/MyBrainTab.svelte';
+  import InfographicRefs from './admin/InfographicRefs.svelte';
+  import McpTab from './admin/McpTab.svelte';
   import { auth } from '../stores/auth.js';
   import { configChecks } from '../stores/configChecks.js';
   import { alertsBySection } from '../utils/configAlerts.js';
@@ -89,26 +91,29 @@
   // restent ici que les icônes.
   const RUBRIC_ICONS = {
     people: IconUsers,
-    models: IconMagic,
-    capabilities: IconCapabilities,
-    costs: IconCosts,
+    during: IconMic,
+    after: IconTemplates,
     organization: IconOrganization,
+    providers: IconKey,
   };
+  // L'icône d'une page ne se voit que sur le rail replié et dans le déroulant
+  // du téléphone : colonne ouverte, c'est sa rubrique qui la porte.
   const SECTION_ICONS = {
     dashboard: IconDashboard,
     users: IconUsers,
     groups: IconGroups,
-    ai: IconKey,
-    'ai-models': IconModels,
-    templates: IconTemplates,
-    actions: IconShare,
+    auth: IconLogin,
+    transcription: IconMic,
     aihelp: IconAiHelp,
+    summary: IconTemplates,
+    infographic: IconGallery,
+    actions: IconShare,
     mybrain: IconBrain,
-    credits: IconClock,
-    stats: IconChart,
-    company: IconCompany,
+    mcp: IconMcp,
     branding: IconPalette,
-    auth: IconKey,
+    company: IconCompany,
+    ai: IconKey,
+    stats: IconChart,
   };
   // Pastille de chaque section : ce que le diagnostic d'organisation y trouve à
   // régler (stores/configChecks.js). La sidebar et le déroulant mobile la rendent.
@@ -135,6 +140,7 @@
       items: TABS,
       active: HOME_TAB,
       collapsible: true,
+      fixed: true,
     });
   }
   $: activeTab =
@@ -195,35 +201,53 @@
     <div class="ap-body"><DashboardTab pages={TABS} /></div>
   {:else if activeTab === 'stats'}
     <div class="ap-body"><StatsTab /></div>
-  {:else if activeTab === 'templates'}
-    <!-- Une phrase d'intro comme les autres onglets, puis le maître-détail
-         qui prend tout le reste de la hauteur. -->
-    <div class="ap-templates">
-      <p class="ap-intro">{templatesTexts.intro}</p>
-      <!-- defaultTemplates : les 7 templates par défaut du code, fusionnés
-           dans la liste et modifiables — la sauvegarde crée en base un
-           template de même `value`, qui prend le pas partout. -->
-      <TemplateEditor
-        api={templatesApi}
-        texts={templatesTexts}
-        lang="fr"
-        onAuthRedirect={forceReauth}
-        refetchAfterSave={true}
-        defaultTemplates={DEFAULT_EDITABLE_TEMPLATES}
-      />
-    </div>
   {:else if activeTab === 'users'}
     <div class="ap-body"><UsersTab /></div>
   {:else if activeTab === 'groups'}
-    <div class="ap-body"><GroupsTab /></div>
-  {:else if activeTab === 'credits'}
-    <div class="ap-body"><CreditsTab /></div>
+    <!-- Les groupes fixent le crédit de temps ; son suivi les suit, sur la
+         même page — c'était une page à part, sous « Coûts ». -->
+    <div class="ap-body">
+      <GroupsTab />
+      <section class="ap-part" aria-labelledby="ap-credits-title">
+        <h3 id="ap-credits-title" class="ap-part-title">{$uiText.myStats.creditsTabLabel}</h3>
+        <CreditsTab />
+      </section>
+    </div>
   {:else if activeTab === 'auth'}
     <div class="ap-body"><AuthTab /></div>
   {:else if activeTab === 'ai'}
     <div class="ap-body"><AiTab view="keys" /></div>
-  {:else if activeTab === 'ai-models'}
-    <div class="ap-body"><AiTab view="models" /></div>
+  {:else if activeTab === 'transcription'}
+    <div class="ap-body"><AiTab view="transcription" /></div>
+  {:else if activeTab === 'summary'}
+    <!-- Le modèle qui rédige, puis les templates qu'il suit : un seul sujet.
+         Le maître-détail des templates garde une hauteur à lui — dans une page
+         qui défile, il n'a plus « tout le reste » à prendre. -->
+    <div class="ap-body">
+      <AiTab view="summary" />
+      <section class="ap-part ap-part-templates" aria-labelledby="ap-templates-title">
+        <h3 id="ap-templates-title" class="ap-part-title">{templatesTexts.tabLabel}</h3>
+        <p class="ap-part-intro">{templatesTexts.intro}</p>
+        <!-- defaultTemplates : les templates par défaut du code, fusionnés
+             dans la liste et modifiables — la sauvegarde crée en base un
+             template de même `value`, qui prend le pas partout. -->
+        <div class="ap-templates">
+          <TemplateEditor
+            api={templatesApi}
+            texts={templatesTexts}
+            lang="fr"
+            onAuthRedirect={forceReauth}
+            refetchAfterSave={true}
+            defaultTemplates={DEFAULT_EDITABLE_TEMPLATES}
+          />
+        </div>
+      </section>
+    </div>
+  {:else if activeTab === 'infographic'}
+    <div class="ap-body">
+      <AiTab view="infographic" />
+      <InfographicRefs issues={$configChecks.organization} />
+    </div>
   {:else if activeTab === 'actions'}
     <div class="ap-body"><ActionsTab /></div>
   {:else if activeTab === 'company'}
@@ -232,6 +256,8 @@
     <div class="ap-body"><BrandingTab view="look" /></div>
   {:else if activeTab === 'mybrain'}
     <div class="ap-body"><MyBrainTab /></div>
+  {:else if activeTab === 'mcp'}
+    <div class="ap-body"><McpTab /></div>
   {:else if activeTab === 'aihelp'}
     <div class="ap-body"><AiHelpTab /></div>
   {/if}
@@ -287,26 +313,39 @@
 
   /* ── Tabs : voir PanelTabs.svelte (pastilles desktop, déroulant mobile) ── */
 
-  /* ── Body des onglets autonomes ── */
-  /* L'onglet Templates empile une ligne d'intro et un maître-détail qui doit
-     prendre tout le reste : `min-height: 0` sans quoi le contenu interne
-     (liste scrollable) impose sa hauteur et déborde du panneau. */
-  .ap-templates {
+  /* ── Body des pages ── */
+  /* Une PARTIE de page (le suivi du crédit sous les groupes, les templates
+     sous le modèle de rédaction) : un titre, puis son contenu. */
+  .ap-part {
     display: flex;
     flex-direction: column;
-    flex: 1;
-    min-height: 0;
+    gap: 10px;
+    margin-top: 6px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
   }
-  /* Même tête de section que « Mes templates » (TemplatesSection) : un filet
-     la sépare du maître-détail, qui a ses propres colonnes. */
-  .ap-intro {
+  .ap-part-title {
     margin: 0;
-    padding: 16px 22px 12px;
-    border-bottom: 1px solid var(--line);
-    flex-shrink: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .ap-part-intro {
+    margin: 0;
     font-size: 0.88rem;
     color: var(--ink-muted);
     line-height: 1.5;
+  }
+  /* Le maître-détail des templates a ses propres colonnes qui défilent : il
+     lui faut une hauteur, que la page (qui défile aussi) ne lui donne plus. */
+  .ap-templates {
+    display: flex;
+    flex-direction: column;
+    height: min(640px, 78vh);
+    min-height: 420px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
   }
   .ap-body {
     /* Lu par l'en-tête collant de la liste des utilisateurs (UsersTab) : un
@@ -328,9 +367,6 @@
     .ap-body {
       --ap-body-pad-top: 14px;
       padding: var(--ap-body-pad-top) 16px 14px;
-    }
-    .ap-intro {
-      padding: 14px 16px 10px;
     }
   }
 </style>

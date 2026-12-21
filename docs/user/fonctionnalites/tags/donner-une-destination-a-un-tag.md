@@ -72,9 +72,12 @@ Pour une réunion rangée dans ce tag, **Envoyer par mail** et **Entreposer** su
 message de dépôt nomme le dossier et la bibliothèque utilisés : « Document déposé dans « Clients/Dupont »
 (Mon Drive). »
 
+Dans **Mes réunions**, l'enveloppe et le dossier cochés de la réunion prennent alors la couleur du tag :
+voir [Savoir si le compte rendu est parti](../historique/savoir-si-le-compte-rendu-est-parti.md).
+
 ## Où d'autre régler la même chose
 
-**Réglages → Après la réunion → Envoi d'email → Destinataires par tag** et **Réglages → Après la réunion → Entreposer →
+**Réglages → Envoi d'email → Destinataires par tag** et **Réglages → Entreposer →
 Destinations par tag** donnent les mêmes réglages, tag par tag, avec un bouton **Enregistrer** pour
 l'onglet. Dans **Mes tags**, chaque geste s'enregistre tout seul.
 

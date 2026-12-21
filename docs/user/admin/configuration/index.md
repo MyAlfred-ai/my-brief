@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-Deux pages de **Administration → Organisation** règlent ce qui vaut pour toute l'instance :
-**Entreprise**, pour le **vocabulaire et le contexte de votre organisation** et les **corrections
-automatiques de la transcription** ; **Marque & apparence**, pour l'**apparence** de myBrief.
+Deux pages de **Administration → L'organisation** règlent ce qui vaut pour toute l'instance :
+**Vocabulaire et corrections**, pour le **vocabulaire et le contexte de votre organisation** et les
+**corrections automatiques de la transcription** ; **Identité**, pour l'**apparence** de myBrief.
 
 ## À quoi ça sert
 
@@ -22,7 +22,7 @@ automatiques de la transcription** ; **Marque & apparence**, pour l'**apparence*
 
 **Le vocabulaire** est un texte de 2 000 caractères au plus, joint à **chaque compte rendu, pour tous
 les comptes**, et à chaque analyse de la **détection d'actions**. Il fait foi pour l'orthographe des
-noms. Chaque utilisateur peut y ajouter son propre contexte, dans **Réglages → Préférences IA → Mon
+noms. Chaque utilisateur peut y ajouter son propre contexte, dans **Réglages → Mon
 contexte**.
 
 Laissé vide, rien n'est joint aux comptes rendus, et la détection d'actions reçoit un contexte par
@@ -39,20 +39,22 @@ phrase tapée montre le résultat avant d'enregistrer.
 
 | Élément | Où il s'affiche |
 |---|---|
-| **Logo** | La barre latérale, la page de connexion — y compris dans l'application mobile —, l'écran d'accueil, la fenêtre de bienvenue. Sur un écran de téléphone, la barre du haut garde le logo intégré : c'est un défaut |
+| **Logo** | La barre latérale, la page de connexion — y compris dans l'application mobile —, la fenêtre de bienvenue. Sur un écran de téléphone, la barre du haut garde le logo intégré : c'est un défaut |
 | **Phrase d'accueil** | Sous le nom de l'application, dans la barre latérale — en français et en anglais, selon la langue de l'interface |
 | **Couleur primaire** | Les boutons, les liens, les accents, la page de connexion |
 | **Couleur secondaire** | Les surfaces claires, les fonds de cartes et d'onglets, les bordures |
 
 Les couleurs d'alerte et celles des tags ne changent pas : elles portent un sens, pas une identité.
 
-**Chaque page s'ouvre repliée**, sur un groupe de tuiles : **Entreprise** porte **Les mots de
-l'organisation** — **Vocabulaire**, **Corrections** ; **Marque & apparence** porte **Apparence** —
-**Logo**, **Phrase d'accueil**, **Couleurs**. Chaque tuile dit ce qui est en place : le début du
-vocabulaire, le nombre de corrections et la première d'entre elles, le logo, la phrase, les deux
-couleurs. Un clic déplie son réglage sous le groupe, un seul à la fois ; l'ⓘ de son titre en rappelle
-l'usage. Replier une tuile ne perd rien : elle porte **Modifié** jusqu'à l'enregistrement, ou **À
-corriger** quand une saisie bloque l'enregistrement.
+**Chaque page affiche ses cartes d'emblée**, sans rien à déplier. **Vocabulaire et corrections** porte,
+sous **Les mots de l'organisation**, deux cartes : **Vocabulaire et contexte de votre organisation** et
+**Corrections automatiques de la transcription**. **Identité** porte, sous **Apparence**, quatre
+cartes : **Logo de l'entreprise**, **Logo de l'application**, **Phrase d'accueil** et **Couleurs de
+l'interface**. L'en-tête de chaque carte dit son état : **Renseigné** ou **Non renseigné** pour le
+vocabulaire, le nombre de corrections, **Manquant** ou **Renseigné** pour le logo de l'entreprise,
+**Logo intégré** ou **Personnalisé** pour celui de l'application ; l'ⓘ de son titre en rappelle l'usage.
+Une carte porte **Modifié** jusqu'à l'enregistrement, ou **À corriger** quand une saisie bloque
+l'enregistrement.
 
 **Chaque page a son bouton Enregistrer**, qui n'enregistre que ce qu'elle montre : passer de l'une à
 l'autre sans enregistrer perd la saisie en cours. Vous voyez l'effet aussitôt ; les autres comptes, au
@@ -62,9 +64,9 @@ prochain chargement de myBrief.
 
 | Réglage | Où | Effet | Page |
 |---|---|---|---|
-| **Texte joint aux comptes rendus** | Entreprise → tuile **Vocabulaire** | L'orthographe des noms et la compréhension des allusions, pour tous | [Renseigner le vocabulaire de l'organisation](renseigner-le-vocabulaire-de-l-organisation.md) |
-| **La transcription écrit…**, **Écrire à la place** | Entreprise → tuile **Corrections** | Les mots remplacés dans la transcription de toutes les réunions | [Corriger automatiquement la transcription](corriger-automatiquement-la-transcription.md) |
-| **Logo**, **Phrase d'accueil**, **Couleurs de l'interface** | Marque & apparence → tuiles **Logo**, **Phrase d'accueil**, **Couleurs** | L'identité visuelle de myBrief | [Personnaliser l'apparence](personnaliser-l-apparence.md) |
+| **Texte joint aux comptes rendus** | Vocabulaire et corrections → carte **Vocabulaire et contexte de votre organisation** | L'orthographe des noms et la compréhension des allusions, pour tous | [Renseigner le vocabulaire de l'organisation](renseigner-le-vocabulaire-de-l-organisation.md) |
+| **La transcription écrit…**, **Écrire à la place** | Vocabulaire et corrections → carte **Corrections automatiques de la transcription** | Les mots remplacés dans la transcription de toutes les réunions | [Corriger automatiquement la transcription](corriger-automatiquement-la-transcription.md) |
+| **Logo de l'entreprise**, **Logo de l'application**, **Phrase d'accueil**, **Couleurs de l'interface** | Identité → la carte de chaque réglage | L'identité visuelle de myBrief | [Personnaliser l'apparence](personnaliser-l-apparence.md) |
 
 ## Exemples de configuration
 
@@ -79,7 +81,7 @@ chaque trimestre. Apparence laissée par défaut.
 ## Vérifier que tout fonctionne
 
 1. Générez un compte rendu d'une réunion où un nom du vocabulaire est prononcé : il est écrit juste.
-2. Dans **Réglages → Pendant la réunion → Détection d'actions**, le **Banc d'essai** avec un extrait qui
+2. Dans **Réglages → Détection d'actions**, le **Banc d'essai** avec un extrait qui
    cite un client : la consigne affichée par **Voir la consigne envoyée au modèle** contient votre
    vocabulaire.
 3. Dans **Essayer**, une phrase avec un mot à corriger : le **Résultat** le remplace. Puis une courte

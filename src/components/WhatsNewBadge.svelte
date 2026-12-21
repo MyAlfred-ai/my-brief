@@ -44,13 +44,16 @@
    * pastille, mais reste visible de tous.
    *
    * Tout est ici — badge, popup, styles — pour ne rien ajouter à App.svelte,
-   * qui vit sous un cliquet max-lines.
+   * qui vit sous un cliquet max-lines. Pour la même raison, l'instance du coin
+   * monte aussi la fenêtre des nouveautés MAJEURES (news/FeatureNews.svelte),
+   * qui s'ouvre d'elle-même une fois par compte.
    */
   import { onDestroy } from 'svelte';
   import IconStars from '~icons/solar/stars-minimalistic-linear';
   import { uiText, currentLanguageStore } from '../store.js';
   import appVersion from '../version.json';
   import whatsNew from '../whats-new.json';
+  import FeatureNews from './news/FeatureNews.svelte';
 
   /** 'corner' : badge du coin + popup (App) ; 'drawer' : entrée du tiroir, téléphone (Sidebar). */
   export let placement = 'corner';
@@ -205,6 +208,10 @@
       </footer>
     </div>
   </div>
+{/if}
+
+{#if isCorner}
+  <FeatureNews />
 {/if}
 
 <style>

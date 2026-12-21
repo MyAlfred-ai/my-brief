@@ -196,8 +196,14 @@ describe('OWNED_COLLECTIONS', () => {
       // Minutes des réunions supprimées : le quota les garde jusqu'à la fin du
       // mois (cf. lib/quota.js). Elles partent avec le compte.
       'deletedMeetingUsage',
+      // Infographies illustrées : l'image dessinée par le modèle, une par réunion.
+      'infographicImages',
       // Une image par réunion : elle dit ce qui s'y est dit.
       'infographics',
+      // Codes OAuth du serveur MCP : deux minutes, mais un accès en devenir.
+      'mcpOAuthCodes',
+      // Jetons MCP : chacun ouvre les réunions de son auteur à un assistant.
+      'mcpTokens',
       'resume',
       'userActionSettings',
       'userConfig',

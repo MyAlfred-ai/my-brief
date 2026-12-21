@@ -26,7 +26,7 @@ Il faut Docker, Google Chrome, les dépendances du dépôt (`npm ci` à la racin
 | `ecran-principal` | La réunion « Comité de pilotage » ouverte, dix numéros dans l'ordre du tableau | [Premiers pas](../../user/premiers-pas.md), « Se repérer dans myBrief » |
 | `nouveau-resume` | La carte de génération : templates, Pagimètre, tuiles « Ajouter au compte rendu » | En tête de [Les résumés](../../user/fonctionnalites/resumes/index.md) et de [Les templates](../../user/fonctionnalites/templates/index.md) |
 | `transcription` | L'onglet Transcription, et « Reprendre l'enregistrement » au pied | En tête de [La transcription](../../user/fonctionnalites/transcription/index.md) |
-| `reglages` | Réglages → Préférences IA : le sommaire, et « Mon contexte » rempli | En tête de [Réglages](../../user/fonctionnalites/configuration/index.md) |
+| `reglages` | Réglages → Mon contexte : le sommaire, et « Mon contexte » rempli | En tête de [Réglages](../../user/fonctionnalites/configuration/index.md) |
 | `usage-et-credits` | Réglages → Usage & crédits : la jauge du mois et la courbe « Au fil du mois » | En tête de [Usage & crédits](../../user/fonctionnalites/statistiques/index.md) |
 | `mes-tags` | Réglages → Mes tags, la fiche du tag « Projet Atlas » | En tête de [Les tags](../../user/fonctionnalites/tags/index.md) |
 | `admin-consommation` | Administration → Consommation : les chiffres des trente jours et la santé de l'adoption | En tête de [Les statistiques](../../user/admin/statistiques/index.md) |

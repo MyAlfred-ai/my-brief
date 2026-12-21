@@ -31,6 +31,7 @@
 
   function warn() {
     warned = true;
+    if ($quota.demo) return showToast($uiText.quota.demoEndedLiveToast, 'warning', 0);
     const month = periodMonths($quota.period, $currentLanguageStore).renewal;
     showToast(fill($uiText.quota.exhaustedLiveToast, { month }), 'warning', 0);
   }

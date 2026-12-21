@@ -154,6 +154,16 @@
   --ai-line: color-mix(in srgb, var(--ai) 38%, #fff);
   --ai-glow: rgb(var(--ai-rgb) / 0.38);
   --ai-halo: rgb(var(--ai-rgb) / 0.1);
+  /* Notes d'une réunion : la teinte de leur bouton et de leur panneau dans la
+     zone de droite (MeetingDrawer), où « Actions » porte la marque et Alfred
+     --ai. Trois panneaux au même endroit : la couleur dit lequel est ouvert,
+     avec son nom et son icône. Hors marque, comme --ai, pour rester distincte
+     de la marque quelle qu'elle soit. Blanc sur --notes : 5,2:1. */
+  --notes-rgb: 15 123 108;
+  --notes: rgb(var(--notes-rgb));
+  --notes-ink: color-mix(in srgb, var(--notes) 82%, #000);
+  --notes-soft: color-mix(in srgb, var(--notes) 9%, #fff);
+  --notes-line: color-mix(in srgb, var(--notes) 40%, #fff);
 
   /* Typo utilitaire */
   --font-mono: 'SF Mono', 'Fira Code', ui-monospace, monospace;

@@ -10,7 +10,7 @@ le seul moyen de savoir si votre compte, votre dossier et vos destinataires fonc
 
 ## Étapes
 
-1. Ouvrez **Réglages → Après la réunion → Envoi d'email** — ou l'onglet **Entreposer**.
+1. Ouvrez **Réglages → Envoi d'email** — ou **Réglages → Entreposer**.
 2. Cliquez **Tester l'envoi** — ou **Tester le dépôt**. Si des modifications ne sont pas enregistrées,
    le bouton devient **Enregistrer et tester l'envoi** et fait les deux.
 

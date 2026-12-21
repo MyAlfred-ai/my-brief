@@ -8,8 +8,9 @@
    * enchaînait exigences, cinq étapes commentées et un schéma du partage
    * d'écran, qu'on faisait défiler sans les lire.
    *
-   * La visio n'est plus expliquée ici : l'écran « Quel type de réunion ? »
-   * (MeetingTypeModal) la guide au démarrage, au moment où elle sert. Tout le
+   * La visio n'est plus expliquée ici : l'accueil la propose sous « Démarrer »
+   * (« Sur place / En visio », WelcomeScreen), et le partage d'écran se guide
+   * au démarrage (MeetingTypeModal), au moment où il sert. Tout le
    * reste vit dans la documentation en ligne, qu'ouvre « Aide ».
    *
    * Le contenu vient de `uiText.welcome`. Le cadre de la modale
@@ -33,9 +34,9 @@
   $: steps = w.steps.map((step, i) => ({
     ...step,
     icon: STEP_ICONS[i],
-    text: step.text.replace('{start}', uiText.buttons.start),
+    text: step.text.replace('{start}', uiText.home.start),
   }));
-  $: visio = w.visio.replace('{visio}', uiText.meetingType.visio);
+  $: visio = w.visio.replace('{visio}', uiText.home.visio);
 </script>
 
 <div class="welcome-modal-header">

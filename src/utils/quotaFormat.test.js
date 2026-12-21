@@ -4,10 +4,34 @@
  */
 import { describe, it, expect } from 'vitest';
 import { uiTextData } from '../config/uiText.js';
-import { formatMinutes, monthLabel, periodMonths } from './quotaFormat.js';
+import {
+  formatMinutes,
+  formatMinutesShort,
+  monthLabel,
+  periodMonths,
+  quotaRefusal,
+} from './quotaFormat.js';
 
 const fr = uiTextData.fr.quota;
 const en = uiTextData.en.quota;
+
+describe('formatMinutesShort (étiquette de l’avatar)', () => {
+  it('minutes seules, heures et minutes, puis heures seules dès dix heures', () => {
+    expect(formatMinutesShort(45, fr)).toBe('45 min');
+    expect(formatMinutesShort(199, fr)).toBe('3 h 19');
+    expect(formatMinutesShort(65, fr)).toBe('1 h 05');
+    expect(formatMinutesShort(120, fr)).toBe('2 h');
+    expect(formatMinutesShort(12 * 60 + 40, fr)).toBe('12 h');
+    expect(formatMinutesShort(0, fr)).toBe('0 min');
+  });
+
+  it('plus serrée en anglais, et vide sur une valeur illisible', () => {
+    expect(formatMinutesShort(199, en)).toBe('3h19');
+    expect(formatMinutesShort(600, en)).toBe('10h');
+    expect(formatMinutesShort(null, fr)).toBe('');
+    expect(formatMinutesShort(-3, fr)).toBe('');
+  });
+});
 
 describe('formatMinutes', () => {
   it('minutes seules, heures rondes, heures et minutes (minutes sur deux chiffres)', () => {
@@ -73,5 +97,25 @@ describe('periodMonths', () => {
 
   it('rend vide sans période', () => {
     expect(periodMonths(null, 'fr')).toEqual({ current: '', renewal: '' });
+  });
+});
+
+describe('quotaRefusal', () => {
+  const period = {
+    start: '2026-08-31T22:00:00.000Z',
+    end: '2026-09-30T22:00:00.000Z',
+    timeZone: 'Europe/Paris',
+  };
+  it('dit le mois du renouvellement, et la fin de la démo pour un compte de démonstration', () => {
+    expect(quotaRefusal({ period }, 'fr')).toEqual({
+      key: 'quota.exhaustedToast',
+      params: { month: 'octobre' },
+    });
+    expect(quotaRefusal({ period, demo: { startedAt: '2026-08-10' } }, 'fr')).toEqual({
+      key: 'quota.demoEndedToast',
+      params: {},
+    });
+    expect(uiTextData.fr.quota.demoEndedToast).toBeTruthy();
+    expect(uiTextData.en.quota.demoEndedToast).toBeTruthy();
   });
 });

@@ -45,7 +45,12 @@ export default function sessionRoutes(app) {
       // Infographie de compte rendu (Administration → IA) : pilote l'affichage
       // de la case « Générer une infographie » du panneau de génération. Une
       // capacité de l'installation, rien de secret — même statut que `actions`.
-      infographic: { enabled: await app.settings.infographicEnabled() },
+      // `illustrated` : la seconde infographie, dessinée par le modèle d'image,
+      // n'est proposée que si l'administration l'a allumée (éteinte par défaut).
+      infographic: {
+        enabled: await app.settings.infographicEnabled(),
+        illustrated: await app.settings.infographicIllustratedEnabled(),
+      },
       // Formulaire de remontées de l'installation (FEEDBACK_URL) : vide, le
       // menu n'affiche pas « Déclarer un bug ou une idée ».
       feedbackUrl: app.config.feedbackUrl || '',

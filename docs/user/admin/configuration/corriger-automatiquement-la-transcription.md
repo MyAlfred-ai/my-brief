@@ -5,8 +5,8 @@ sidebar:
   order: 2
 ---
 
-**Administration → Organisation → Entreprise**, tuile **Corrections**, à côté du
-vocabulaire : un clic déplie **Corrections automatiques de la transcription**.
+**Administration → L'organisation → Vocabulaire et corrections**, carte **Corrections automatiques de
+la transcription** : elle est affichée d'emblée, sous celle du vocabulaire.
 
 ## Avant de commencer
 
@@ -24,9 +24,9 @@ serait remplacé partout — même là où il était juste.
    avant même d'enregistrer.
 5. Cliquez **Enregistrer**, en bas de la page.
 
-La tuile passe à **1 correction**, **2 corrections**…, et montre les premières — « Klobex → Globex » ; le
-détail donne le nom de la personne qui les a enregistrées. Une ligne incomplète ou en double fait
-porter **À corriger** à la tuile. Pour retirer une correction, cliquez la corbeille au bout de sa ligne,
+L'en-tête de la carte passe à **1 correction**, **2 corrections**… — précédé de **Modifié** tant que
+rien n'est enregistré ; la carte donne le nom de la personne qui les a enregistrées. Une ligne
+incomplète ou en double fait porter **À corriger** à l'en-tête. Pour retirer une correction, cliquez la corbeille au bout de sa ligne,
 puis **Enregistrer**.
 
 ## Comment le remplacement se fait
@@ -50,7 +50,7 @@ puis **Enregistrer**.
   myBrief.
 - Le compte rendu est rédigé à partir de la transcription corrigée.
 - **50 corrections au plus**, dix écritures fautives par correction.
-- **Chaque compte a aussi sa propre liste**, « Mots remplacés » (Réglages → Pendant la réunion), qui ne vaut
+- **Chaque compte a aussi sa propre liste**, « Mots remplacés » (Réglages → Mots remplacés), qui ne vaut
   que pour ses réunions et se remplit depuis ses notes. Elle s'ajoute à celle-ci sans la modifier ; sur
   un même mot, c'est le mot juste du compte qui s'applique à ses réunions. Un remplacement que vous avez
   déjà déclaré ici n'y est pas recopié.

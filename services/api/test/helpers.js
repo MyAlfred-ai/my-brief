@@ -515,7 +515,14 @@ export function createFakeDb(seed = {}) {
     };
   }
 
-  return { collection, calls, data, failNext: (op, err) => failures.set(op, err) };
+  /** Commande d'administration (`ping` de la sonde de santé). */
+  async function command(cmd) {
+    calls.push({ op: 'command', cmd });
+    maybeFail('command');
+    return { ok: 1 };
+  }
+
+  return { collection, command, calls, data, failNext: (op, err) => failures.set(op, err) };
 }
 
 /**

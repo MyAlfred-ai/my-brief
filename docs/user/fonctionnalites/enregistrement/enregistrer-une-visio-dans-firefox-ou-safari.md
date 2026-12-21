@@ -9,7 +9,7 @@ Firefox et Safari ne savent pas partager le son d'un onglet ou de l'écran : leu
 ne transporte que l'image. Pour que myBrief entende quand même vos interlocuteurs, ou le son d'une
 application comme Teams, Zoom ou un lecteur vidéo, on passe par un **périphérique audio virtuel** : un
 petit logiciel qui présente le son de l'ordinateur comme s'il était un micro. Il s'installe une fois
-par ordinateur ; myBrief l'ouvre ensuite à chaque **Réunion avec visio**, en plus de votre micro.
+par ordinateur ; myBrief l'ouvre ensuite à chaque réunion **En visio**, en plus de votre micro.
 
 **Le plus simple reste Chrome ou Edge**, qui partagent le son sans rien installer : voir
 [Enregistrer une réunion en visio](enregistrer-une-reunion-en-visio.md).
@@ -63,7 +63,7 @@ en reprend le son.
 
 ## 2. Le choisir dans myBrief
 
-1. Ouvrez myBrief dans Firefox ou Safari, puis **Réglages → Pendant la réunion → Micro et son**. Si la fenêtre
+1. Ouvrez myBrief dans Firefox ou Safari, puis **Réglages → Micro et son**. Si la fenêtre
    **Navigateur partiellement compatible** s'affiche, son bouton **Régler le son de l'ordinateur** y
    mène directement.
 2. Si les noms des périphériques n'apparaissent pas, cliquez **Autoriser le microphone** et acceptez.
@@ -76,14 +76,19 @@ en reprend le son.
 ## 3. Enregistrer
 
 1. Ouvrez votre réunion, dans l'application Teams ou Zoom ou dans un onglet, et laissez-la tourner.
-2. Dans myBrief, cliquez **Démarrer**, puis **Réunion avec visio**. La fenêtre nomme le périphérique
-   qui va s'ouvrir : « En visio : myBrief enregistre aussi le son de l'ordinateur, par
-   « BlackHole 2ch ». »
-3. Si Firefox demande l'accès à ce périphérique, autorisez-le : c'est une seconde demande, distincte
+2. Dans myBrief, sur l'accueil, choisissez **En visio**, sous le grand bouton **Démarrer**. Ce choix
+   n'apparaît qu'une fois le périphérique réglé ; myBrief le retient sur cet appareil.
+3. Cliquez **Démarrer**. Aucune fenêtre ne s'affiche : le périphérique s'ouvre directement, en plus de
+   votre micro.
+4. Si Firefox demande l'accès à ce périphérique, autorisez-le : c'est une seconde demande, distincte
    de celle du micro.
 
-Il n'y a pas de fenêtre de partage d'écran : rien à cocher, rien à choisir. **Réunion en présentiel**
-n'ouvre que votre micro.
+**Par Nouvelle réunion**, la fenêtre **Quel type de réunion ?** s'affiche : **Réunion avec visio**. Elle
+nomme le périphérique qui va s'ouvrir : « En visio : myBrief enregistre aussi le son de l'ordinateur,
+par « BlackHole 2ch ». »
+
+Il n'y a pas de fenêtre de partage d'écran : rien à cocher, rien à choisir. **Sur place** — ou
+**Réunion en présentiel** — n'ouvre que votre micro.
 
 ## Résultat
 
@@ -108,9 +113,9 @@ partiellement compatible** ne s'affiche plus dans ce navigateur.
 |---|---|
 | **Tester le son** répond « Aucun son reçu. » | Le son de l'ordinateur ne passe pas par le périphérique. Sur Mac, la sortie doit être le **Périphérique à sorties multiples** ; sur Windows, **CABLE Input**. Vérifiez aussi qu'un son jouait pendant le test. |
 | Vous n'entendez plus rien | Sur Mac, la sortie est **BlackHole 2ch** seul : choisissez le **Périphérique à sorties multiples**. Sur Windows, cochez **Écouter ce périphérique** sur **CABLE Output**. |
-| « … est introuvable sur cet ordinateur » dans **Réglages → Pendant la réunion → Micro et son** | Le périphérique a été désinstallé ou débranché : réinstallez-le, ou choisissez-en un autre. |
+| « … est introuvable sur cet ordinateur » dans **Réglages → Micro et son** | Le périphérique a été désinstallé ou débranché : réinstallez-le, ou choisissez-en un autre. |
 | « Son de l'ordinateur introuvable, capture micro uniquement » au démarrage | Même cause : la réunion continue avec votre micro seul. |
 | « Son de l'ordinateur indisponible, capture micro uniquement » au démarrage | Le navigateur n'a pas pu ouvrir le périphérique : autorisez l'accès au micro pour myBrief, puis démarrez une nouvelle réunion. |
-| « Le son de l'ordinateur est réglé sur le micro, capture micro uniquement » | Le même appareil est choisi comme micro et comme son de l'ordinateur : changez l'un des deux dans **Réglages → Pendant la réunion → Micro et son**. |
+| « Le son de l'ordinateur est réglé sur le micro, capture micro uniquement » | Le même appareil est choisi comme micro et comme son de l'ordinateur : changez l'un des deux dans **Réglages → Micro et son**. |
 | La carte **Son de l'ordinateur** n'apparaît pas | Vous êtes dans Chrome ou Edge, qui partagent le son eux-mêmes : suivez [Enregistrer une réunion en visio](enregistrer-une-reunion-en-visio.md). |
 | Des petits mots, « oui », « d'accord », apparaissent deux fois | Vos haut-parleurs renvoient le son dans le micro : prenez un casque. |

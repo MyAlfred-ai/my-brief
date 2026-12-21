@@ -5,7 +5,9 @@ sidebar:
   order: 2
 ---
 
-Relisez la liste avant de générer le compte rendu : c'est elle qu'il reprend.
+Relisez la liste avant de générer le compte rendu : c'est elle qu'il reprend. Sur ordinateur, le
+bouton **Actions**, en haut de la réunion, l'ouvre à droite ; sur téléphone, le bouton
+**Actions**, en bas de l'écran.
 
 ## Corriger une action
 
@@ -22,7 +24,7 @@ La modification est gardée dès que vous quittez le champ.
 
 ## Ajouter une action
 
-1. Cliquez **Ajouter une action manuellement**, en tête de la liste — ou le **+** du panneau replié.
+1. Cliquez **Ajouter une action manuellement**, en tête de la liste.
 2. Une carte vierge s'ajoute : ses champs indiquent en grisé ce qu'ils attendent — « Action… »,
    « À définir ». Remplissez ce qui sert.
 
@@ -54,7 +56,7 @@ Elle reprend sa place dans la liste, et dans le prochain compte rendu.
   Pour figer les actions telles que vous les avez saisies, désactivez **Corriger les actions au fil de la
   réunion** — voir [Régler la détection](regler-la-detection.md).
 - **Vos modifications sont gardées aussitôt**, avec la réunion : pendant l'enregistrement, quand vous la
-  terminez par **Résumer** ou par **Enregistrer**, et sur une réunion rouverte depuis l'historique.
+  terminez par **Résumer** ou par **Enregistrer**, et sur une réunion rouverte depuis **Mes réunions**.
 - **Un compte rendu déjà généré ne change pas** : pour qu'il reprenne la liste corrigée,
   **Nouveau résumé**.
 - **Régénérer un résumé ne redétecte rien** : il reprend la liste telle que vous l'avez corrigée.

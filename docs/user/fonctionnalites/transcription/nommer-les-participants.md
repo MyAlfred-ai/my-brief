@@ -32,6 +32,7 @@ votre pièce sont captées par votre micro et portent donc aussi votre nom.
 ## Résultat
 
 Les lignes concernées portent le nom. Le message « ✅ Transcription sauvegardée » le confirme.
+Rouverte, la réunion affiche aussi ces noms dans son en-tête, avec le vôtre, sous le titre.
 
 ## Plusieurs interlocuteurs
 
@@ -50,7 +51,7 @@ Pour retirer un nom, ouvrez la fenêtre et choisissez **Visio · non identifié*
 ## Ce qu'il faut savoir
 
 - Vous pouvez nommer **pendant la réunion ou après**, y compris sur une réunion rouverte depuis
-  l'historique.
+  **Mes réunions**.
 - **En direct**, la fenêtre **Qui parle ici ?** reste ouverte pendant que la visio parle, à côté de
   sa ligne : la transcription cesse de défiler le temps que vous nommiez, puis rejoint le direct.
 - Les noms partent dans le compte rendu **et** dans la détection d'actions, qui s'en sert pour désigner

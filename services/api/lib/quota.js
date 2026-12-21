@@ -68,6 +68,17 @@
  * EN COURS de réunion, l'écran le dit (components/QuotaLiveAlert.svelte), et
  * l'enregistrement continue.
  *
+ * ── Compte de démonstration ──────────────────────────────────────────────────
+ * Même modèle que MIA (src/Billing/DemoAccount.php) : « démo » est un ATTRIBUT
+ * du compte (`demoMinutes`, `demoStartedAt`), pas un groupe. Le compte reçoit
+ * une ENVELOPPE de minutes, utilisable une seule fois, comptée depuis
+ * `demoStartedAt` et jamais renouvelée : elle REMPLACE le quota mensuel de son
+ * groupe, qui ne lui sert plus qu'aux droits. Jamais sur un administrateur
+ * (`demoAllowance` l'ignore, même promu après coup). Ses réunions supprimées
+ * laissent une trace SANS échéance : à la fin du mois, elle compterait encore
+ * dans l'enveloppe. Épuisée, même porte que le quota : plus de démarrage,
+ * l'historique reste lisible.
+ *
  * ── Où il s'applique ─────────────────────────────────────────────────────────
  * Sur les deux portes de la transcription (routes/ai.js) : /tempkey, le
  * démarrage d'une réunion en direct — pas les rotations de jeton de la réunion
@@ -84,6 +95,29 @@
 import { ownerFilter, ownerFields } from './ownerScope.js';
 import { sanitizeDuration } from './meetingDuration.js';
 import { normalizeQuotaMinutes, toUserGroup } from './repositories/groups.js';
+
+/** Enveloppe proposée à la création d'un compte de démonstration, en minutes. */
+export const DEMO_DEFAULT_MINUTES = 120;
+
+/** Borne haute de toute fin de période : l'enveloppe de démo ne se renouvelle pas. */
+const NO_END = '9999-12-31T23:59:59.999Z';
+
+/**
+ * L'enveloppe de démo d'un compte, en minutes, ou `null` : compte ordinaire.
+ * Un administrateur n'est jamais en démo (cf. l'en-tête).
+ * @param {object|null|undefined} doc - document `user`
+ * @returns {number|null}
+ */
+export function demoAllowance(doc) {
+  if (!doc || doc.role === 'admin') return null;
+  const minutes = doc.demoMinutes;
+  return Number.isInteger(minutes) && minutes >= 1 ? minutes : null;
+}
+
+/** Ce que l'enveloppe couvre : du début de la démo, sans fin. */
+function demoRange(doc) {
+  return { start: doc.demoStartedAt || doc.createdAt || '', end: NO_END };
+}
 
 /** Le fuseau du calendrier des quotas (cf. l'en-tête). */
 export const QUOTA_TIME_ZONE = 'Europe/Paris';
@@ -209,33 +243,43 @@ export function sumDurations(docs) {
  * @param {string} email - le demandeur, propriétaire (la suppression passe par `ownerFilter`)
  * @param {object} doc - le document `resume` qui va partir
  * @param {Date} now
+ * @param {{demo?: boolean}} [options] - compte de démo : la trace compte
+ *   jusqu'au bout de l'enveloppe, donc ni mois fini ni échéance
  * @returns {object|null}
  */
-export function deletedUsageTrace(email, doc, now) {
+export function deletedUsageTrace(email, doc, now, { demo = false } = {}) {
   const seconds = sanitizeDuration(doc.meetingDuration);
   if (!seconds && doc.status !== 'recording') return null;
   const startedAt = typeof doc.lastConnecion === 'string' ? new Date(doc.lastConnecion) : null;
   if (!startedAt || Number.isNaN(startedAt.getTime())) return null;
   const { end } = currentPeriod(startedAt);
-  if (end <= now.toISOString()) return null;
-  return {
+  if (!demo && end <= now.toISOString()) return null;
+  const trace = {
     ...ownerFields(email),
     meetingId: doc.meetingId,
     // Telle quelle : c'est elle que compare le filtre du mois.
     lastConnecion: doc.lastConnecion,
     meetingDuration: seconds,
     deletedAt: now.toISOString(),
-    // Fin du mois de la réunion : l'index TTL efface la trace quand elle cesse de compter.
-    expiresAt: new Date(end),
   };
+  // Fin du mois de la réunion : l'index TTL efface la trace quand elle cesse de
+  // compter. Sans `expiresAt`, l'index TTL la garde.
+  if (!demo) trace.expiresAt = new Date(end);
+  return trace;
 }
 
 /**
  * L'état que lisent l'écran et les portes de la transcription.
- * @param {{minutes: number|null, group: object|null, usedSeconds: number, period: {start: string, end: string}}} input
+ * @param {{minutes: number|null, group: object|null, usedSeconds: number, period: {start: string, end: string}, demo?: {start: string}|null}} input
  */
-export function buildQuotaStatus({ minutes, group, usedSeconds, period }) {
-  const base = { period, group: group ? toUserGroup(group) : null };
+export function buildQuotaStatus({ minutes, group, usedSeconds, period, demo = null }) {
+  const base = {
+    period,
+    group: group ? toUserGroup(group) : null,
+    // Compte de démo : `limitMinutes` est l'enveloppe, `usedSeconds` tout ce
+    // qui a été consommé depuis `startedAt` (cf. l'en-tête).
+    demo: demo ? { startedAt: demo.start } : null,
+  };
   if (minutes === null) {
     return {
       ...base,
@@ -377,16 +421,22 @@ const TRACE_FIELDS = { _id: 0, meetingId: 1, lastConnecion: 1, meetingDuration: 
  * @param {{db: object, users: object, groups: object}} deps
  */
 export function createQuotaService({ db, users, groups }) {
-  /** Le compte (document chargé ou relu) et la limite que lui donne son groupe. */
+  /**
+   * Le compte (document chargé ou relu) et sa limite : l'enveloppe de démo, ou
+   * le quota de son groupe. `demo` : la plage que couvre l'enveloppe.
+   */
   async function limitOf(identity) {
     const doc = identity?.doc || (identity?.email ? await users.findByEmail(identity.email) : null);
     const email = doc?.email || identity?.email || '';
-    return { email, ...effectiveLimit(await groups.docsForUser(doc)) };
+    const limit = effectiveLimit(await groups.docsForUser(doc));
+    const allowance = demoAllowance(doc);
+    if (allowance === null) return { email, ...limit, demo: null };
+    return { email, minutes: allowance, group: limit.group, demo: demoRange(doc) };
   }
 
   /**
-   * Les réunions de l'historique ET celles supprimées ce mois-ci : même filtre,
-   * mêmes champs (cf. l'en-tête).
+   * Les réunions de l'historique ET celles supprimées dans la période (le mois,
+   * ou l'enveloppe d'une démo) : même filtre, mêmes champs (cf. l'en-tête).
    */
   async function periodDocs(email, period, fields) {
     const inPeriod = ownerFilter(email, {
@@ -408,17 +458,18 @@ export function createQuotaService({ db, users, groups }) {
      */
     async statusFor(identity, now = new Date()) {
       const period = currentPeriod(now);
-      const { email, minutes, group } = await limitOf(identity);
+      const { email, minutes, group, demo } = await limitOf(identity);
       // Illimité : rien à mesurer, /init ne paie pas une lecture de l'historique.
       if (minutes === null || !email) {
         return buildQuotaStatus({ minutes: null, group, usedSeconds: 0, period });
       }
-      const { kept, deleted } = await periodDocs(email, period, DURATION_FIELDS);
+      const { kept, deleted } = await periodDocs(email, demo || period, DURATION_FIELDS);
       return buildQuotaStatus({
         minutes,
         group,
         usedSeconds: sumDurations([...kept, ...deleted]),
         period,
+        demo,
       });
     },
 
@@ -434,7 +485,22 @@ export function createQuotaService({ db, users, groups }) {
      */
     async creditFor(identity, now = new Date()) {
       const period = currentPeriod(now);
-      const { email, minutes, group } = await limitOf(identity);
+      const { email, minutes, group, demo } = await limitOf(identity);
+      // Démo : l'enveloppe depuis son début ; ni mois, ni rythme, ni jour
+      // d'épuisement — elle ne se renouvelle pas.
+      if (demo && email) {
+        const { kept, deleted } = await periodDocs(email, demo, CREDIT_FIELDS);
+        const usedSeconds = sumDurations([...kept, ...deleted]);
+        const status = buildQuotaStatus({ minutes, group, usedSeconds, period, demo });
+        return {
+          ...status,
+          monthSeconds: usedSeconds,
+          deletedSeconds: usedSeconds - sumDurations(kept),
+          days: [],
+          pace: null,
+          exhaustedOn: null,
+        };
+      }
       const { kept, deleted } = email
         ? await periodDocs(email, period, CREDIT_FIELDS)
         : { kept: [], deleted: [] };
@@ -469,7 +535,11 @@ export function createQuotaService({ db, users, groups }) {
         .find(ownerFilter(email, { meetingId }))
         .project(TRACE_FIELDS)
         .toArray();
-      const traces = docs.map((doc) => deletedUsageTrace(email, doc, now)).filter(Boolean);
+      if (!docs.length) return 0;
+      const demo = demoAllowance(await users.findByEmail(email)) !== null;
+      const traces = docs
+        .map((doc) => deletedUsageTrace(email, doc, now, { demo }))
+        .filter(Boolean);
       if (traces.length) await db.collection(DELETED_USAGE_COLLECTION).insertMany(traces);
       return traces.length;
     },

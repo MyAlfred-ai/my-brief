@@ -88,6 +88,14 @@ describe('MobileMeetingBar', () => {
     aiHelp.update((s) => ({ ...s, available: false, enabled: false }));
   });
 
+  it('Notes, Actions et Alfred portent chacun leur zone — les teintes de l’ordinateur', () => {
+    aiHelp.update((s) => ({ ...s, available: true, enabled: true, wakeWord: 'Alfred' }));
+    render(MobileMeetingBar);
+    const zones = screen.getAllByRole('button').map((b) => b.dataset.zone || '');
+    expect(zones).toEqual(['notes', 'actions', 'alfred', '', '']);
+    aiHelp.update((s) => ({ ...s, available: false, enabled: false }));
+  });
+
   it('sans analyser, l’onde ondule quand même (barres CSS) — MyBrief écoute', () => {
     const { container } = render(MobileMeetingBar, { props: { analyser: null } });
     expect(container.querySelectorAll('.wave-bar-css').length).toBeGreaterThan(0);

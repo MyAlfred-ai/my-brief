@@ -33,6 +33,7 @@ const {
   loadHistoryList,
   historyItemWithContent,
   WITH_CONTENT,
+  markDelivered,
 } = await import('./history.js');
 
 /** Trois réunions ; `m-2` n'est PAS à l'index où la liste filtrée la placerait. */
@@ -104,6 +105,23 @@ describe('renameMeeting', () => {
       'Client Dupont',
       'Rétro sprint',
     ]);
+  });
+
+  it('une réunion sans vrai titre le dit : la liste écrit « Réunion sans titre », pas une date', () => {
+    const [none, pending, named] = applyTitleOverrides(
+      [
+        { meetingId: 'u-1', title: '', now: '2026-12-16T13:02:00Z' },
+        { meetingId: 'u-2', title: 'Réunion sans titre', now: '2026-12-16T13:02:00Z' },
+        { meetingId: 'u-3', title: 'Point produit', now: '2026-12-16T13:02:00Z' },
+      ],
+      'fr',
+    );
+    expect(none.untitled).toBe(true);
+    // Le titre daté reste : c'est lui que lisent l'en-tête et la recherche.
+    expect(none.title).toMatch(/^Réunion \d\d-12-2026 /);
+    expect(pending.untitled).toBe(true);
+    expect(named.untitled).toBeUndefined();
+    expect(named.title).toBe('Point produit');
   });
 
   it('le titre renommé survit à un refetch via applyTitleOverrides', async () => {
@@ -309,5 +327,32 @@ describe('persistance de la sélection', () => {
     expect(localStorage.getItem('mybrief_selected_meeting_id')).toBe('m-1');
     selectedMeetingId.set(null);
     expect(localStorage.getItem('mybrief_selected_meeting_id')).toBe(null);
+  });
+});
+
+describe('markDelivered — le témoin d’envoi allume la ligne sans recharger', () => {
+  const EMAIL = { at: '2026-11-27T13:32:00.000Z', to: ['dg@acme.com'], tagId: 't-1' };
+  const STORAGE = { at: '2026-11-27T13:33:00.000Z', folder: 'CR', tagId: null };
+
+  it('pose le témoin sur la seule réunion visée', () => {
+    markDelivered('m-2', 'email', EMAIL);
+    const [m1, m2, m3] = get(historyItems);
+    expect(m2.delivery).toEqual({ email: EMAIL });
+    expect(m1.delivery).toBeUndefined();
+    expect(m3.delivery).toBeUndefined();
+  });
+
+  it('le mail et le dépôt coexistent ; un renvoi remplace le précédent', () => {
+    markDelivered('m-2', 'email', { ...EMAIL, to: ['ancien@x.fr'] });
+    markDelivered('m-2', 'storage', STORAGE);
+    markDelivered('m-2', 'email', EMAIL);
+    expect(get(historyItems)[1].delivery).toEqual({ email: EMAIL, storage: STORAGE });
+  });
+
+  it('sans réunion ni témoin, rien ne bouge', () => {
+    const before = get(historyItems);
+    markDelivered('', 'email', EMAIL);
+    markDelivered('m-2', 'email', null);
+    expect(get(historyItems)).toBe(before);
   });
 });

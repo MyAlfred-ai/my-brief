@@ -5,7 +5,8 @@ sidebar:
   order: 1
 ---
 
-**Administration → Capacités → Templates.**
+**Administration → Après la réunion → Comptes rendus**, partie **Templates**, sous le modèle de
+rédaction.
 
 ## Étapes
 

@@ -70,12 +70,12 @@ export const BACK_LAYERS = [
   { selector: '.au-generated', action: { click: '.au-generated .au-primary' } },
   { selector: '.wn-backdrop', action: 'self' },
   { selector: '.welcome-modal-backdrop', action: 'self' },
+  { selector: '.mps-backdrop', action: 'self' },
   // ── Menus et bulles ────────────────────────────────────────────────────
   { selector: '.ts-menu', action: 'outside' },
   { selector: '.pa-menu', action: 'outside' },
   { selector: '.pt-dd-menu', action: 'outside' },
   { selector: '.ctx-menu', action: 'outside' },
-  { selector: '.sb-tagmenu', action: 'outside' },
   { selector: '.te-help-popover', action: { click: '.te-help-btn[aria-expanded="true"]' } },
   { selector: '.spk-pop', action: 'escape' },
   { selector: '.md-link-popover', action: 'escape' },
@@ -87,6 +87,8 @@ export const BACK_LAYERS = [
   { selector: '.tpp', action: 'escape' },
   { selector: '.shell-overlay', action: { click: '.shell-close' } },
   { selector: '.sidebar-backdrop', action: 'self' },
+  // Tiroir des actions et des notes d'une réunion (ordinateur).
+  { selector: '.mdw', action: { click: '.mdw-close' } },
 ];
 
 /** Un élément masqué (`display: none` par une media query…) n'a aucune boîte. */

@@ -22,9 +22,13 @@
    * ne montrait que l'instant. Le calcul du niveau (RMS, auto-gain, gate)
    * vit dans utils/waveHistory.js ; ici, le rythme et le rendu.
    *
-   * Le glissement : entre deux barres, la piste est décalée de la fraction
-   * du pas restante (translateX, GPU) — la barre neuve entre par la droite au
-   * lieu de sauter d'un cran. Sous prefers-reduced-motion, elle saute.
+   * Une image par pas, pas une par rafraîchissement d'écran : la piste avance
+   * d'un cran (4 px) toutes les STEP_MS. Elle glissait entre deux barres à
+   * chaque image (requestAnimationFrame, 60 à 120 par seconde) : pendant toute
+   * la réunion, sur un téléphone tenu allumé, l'écran ne restait jamais
+   * immobile — au banc, l'onde seule doublait le CPU de la page. Le niveau, lui,
+   * est toujours lu SAMPLES_PER_STEP fois par pas : le pic retenu et l'auto-gain
+   * (utils/waveHistory.js) se comportent comme à 60 images par seconde.
    *
    * Le conteneur donne la largeur (la piste, ancrée à droite, déborde à
    * gauche, coupée) et la hauteur des barres (.wave-bar : 34 px dans le dock,
@@ -37,7 +41,9 @@
    * media query. Les deux boucles tournaient, et comme elles nourrissent la
    * même trace (module), l'onde visible recevait deux barres par pas et
    * défilait deux fois trop vite. L'IntersectionObserver voit le
-   * `display: none` (et l'onde sortie de l'écran) : la boucle s'arrête.
+   * `display: none` (et l'onde sortie de l'écran) : la boucle s'arrête. Page
+   * cachée (autre application, écran verrouillé) : elle s'arrête aussi —
+   * requestAnimationFrame le faisait de lui-même, une minuterie non.
    */
   import { onDestroy, onMount } from 'svelte';
 
@@ -50,46 +56,53 @@
   // Fallback (pas d'analyser) : barres CSS animées, hauteurs fixes
   const fallbackBars = [6, 12, 18, 14, 22, 16, 24, 20, 26, 22, 26, 20, 24, 16, 22, 14, 18, 12, 6];
 
-  /** Largeur d'un pas à l'écran : 2 px de barre + 2 px d'espace. */
-  const SLOT = 4;
-  const reduceMotion =
-    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Lectures du niveau par pas : ~60 par seconde, comme l'ancienne boucle d'images. */
+  const SAMPLES_PER_STEP = 4;
+  const SAMPLE_MS = STEP_MS / SAMPLES_PER_STEP;
 
   let bars = history.items;
-  let shift = 0; // px : glissement entre deux pas
   let timeData = null;
   let hold = 0; // pic du pas en cours
   let lastPush = 0;
-  let rafId = null;
+  let timer = null;
   let el;
   // Sans IntersectionObserver (jsdom, très vieux navigateur) : visible.
   let onScreen = typeof IntersectionObserver !== 'function';
+  let pageVisible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
 
   onMount(() => {
-    if (onScreen) return;
-    const observer = new IntersectionObserver((entries) => {
-      onScreen = entries[entries.length - 1].isIntersecting;
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
+    const onVisibility = () => (pageVisible = document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', onVisibility);
+    let observer = null;
+    if (!onScreen) {
+      observer = new IntersectionObserver((entries) => {
+        onScreen = entries[entries.length - 1].isIntersecting;
+      });
+      observer.observe(el);
+    }
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      observer?.disconnect();
+    };
   });
 
-  function frame(now) {
-    rafId = null;
-    if (!active || !analyser) return;
+  function sample() {
+    if (!active || !analyser) return stop();
     if (!timeData || timeData.length !== analyser.fftSize) {
       timeData = new Uint8Array(analyser.fftSize);
     }
     analyser.getByteTimeDomainData(timeData);
     hold = Math.max(hold, tracker.next(rmsOfBytes(timeData)));
+    // À l'horloge, pas au compte des lectures : une minuterie retardée (page
+    // chargée) ne doit pas étirer le pas. La demi-lecture de marge absorbe la
+    // gigue : sans elle, 4 × 17,5 ms tombe parfois à 69,9 ms et le pas en dure 5.
+    const now = performance.now();
     if (!lastPush) lastPush = now;
-    if (now - lastPush >= STEP_MS) {
+    if (now - lastPush >= STEP_MS - SAMPLE_MS / 2) {
       bars = history.push(hold);
       hold = 0;
       lastPush = now;
     }
-    shift = reduceMotion ? 0 : (1 - Math.min(1, (now - lastPush) / STEP_MS)) * SLOT;
-    rafId = requestAnimationFrame(frame);
   }
 
   function start() {
@@ -103,23 +116,23 @@
     }
     lastPush = 0;
     hold = 0;
-    if (rafId === null) rafId = requestAnimationFrame(frame);
+    if (timer === null) timer = setInterval(sample, SAMPLE_MS);
   }
   function stop() {
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
     }
   }
   onDestroy(stop);
 
-  $: if (active && analyser && onScreen) start();
+  $: if (active && analyser && onScreen && pageVisible) start();
   else stop();
 </script>
 
 <div class="wave" role="img" aria-label={label} bind:this={el}>
   {#if analyser}
-    <div class="wave-track" style="transform:translateX({shift.toFixed(2)}px)">
+    <div class="wave-track">
       {#each bars as b (b.id)}
         <div class="wave-bar" style="transform:scaleY({(0.08 + b.v * 0.92).toFixed(3)})"></div>
       {/each}
@@ -153,7 +166,6 @@
     display: flex;
     align-items: center;
     gap: 2px;
-    will-change: transform;
   }
   /* Fallback : centré, sans défilement. */
   .wave-track-css {

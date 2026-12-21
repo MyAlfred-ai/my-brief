@@ -7,9 +7,14 @@
    *
    * Compact par construction : la description ne s'affiche pas dans la ligne
    * (l'écran montre celle du modèle choisi sous la liste) ; elle reste lue par
-   * les lecteurs d'écran et au survol. Le fournisseur est une étiquette de
-   * texte, pas un logo : le logo complet de Speechmatics ne tient pas dans une
-   * ligne et ne se recadre pas (cf. icons/SpeechmaticsLogo.svelte).
+   * les lecteurs d'écran et au survol.
+   *
+   * La MARQUE du fournisseur ouvre la ligne (`option.group`) : un nom de modèle
+   * ne dit pas d'où il vient, un logo se reconnaît d'un coup d'œil. Trois
+   * marques sont carrées ; celle de Speechmatics est un logo complet, qui ne
+   * se recadre pas (cf. icons/SpeechmaticsLogo.svelte) — il s'affiche en
+   * entier et tient lieu d'étiquette. La marque est décorative : le nom du
+   * fournisseur reste écrit (ou seulement lu, quand le logo le dit déjà).
    *
    * De vrais boutons radio dans un <fieldset> : les flèches du clavier passent
    * d'un modèle à l'autre, et un lecteur d'écran annonce le NOM du modèle
@@ -23,6 +28,7 @@
    */
   import IconLock from '~icons/solar/lock-keyhole-minimalistic-linear';
   import { PRICE_LEVELS } from '../../utils/modelPrices.js';
+  import { LOGOS, WORDMARKS } from './providerBrands.js';
 
   /** Nom du groupe de boutons radio, et préfixe des identifiants. */
   export let name;
@@ -33,8 +39,9 @@
   export let value = '';
   /**
    * `name` : nom lisible (l'identifiant passe dans l'infobulle) ;
-   * `provider` : étiquette du fournisseur, vide pour la taire (liste filtrée).
-   * @type {Array<{id: string, name?: string, provider?: string, description?: string,
+   * `provider` : étiquette du fournisseur, vide pour la taire (liste filtrée) ;
+   * `group` : identifiant du fournisseur (`openai`…), qui choisit sa marque.
+   * @type {Array<{id: string, name?: string, provider?: string, group?: string, description?: string,
    *   tier: number|null, price?: string, locked?: boolean}>}
    */
   export let options = [];
@@ -97,9 +104,21 @@
           aria-describedby={describedBy(option, id)}
         />
         <span class="mp-head">
+          {#if LOGOS[option.group]}
+            <span class="mp-brand" aria-hidden="true">
+              <svelte:component this={LOGOS[option.group]} size={18} />
+            </span>
+          {:else if WORDMARKS[option.group]}
+            <span class="mp-brand mp-brand-wide" aria-hidden="true">
+              <svelte:component this={WORDMARKS[option.group]} height={12} />
+            </span>
+          {/if}
           <span class="mp-name" id="{id}-name">{option.name || option.id}</span>
           {#if option.provider}
-            <span class="mp-provider" id="{id}-provider">{option.provider}</span>
+            <!-- Un logo complet porte déjà le nom : l'étiquette n'est plus que lue. -->
+            <span class="mp-provider" class:mp-hidden={!!WORDMARKS[option.group]} id="{id}-provider"
+              >{option.provider}</span
+            >
           {/if}
           {#if option.id === current && currentLabel}
             <span class="mp-current" id="{id}-current">{currentLabel}</span>
@@ -221,6 +240,21 @@
     align-items: center;
     gap: 0.25rem 0.45rem;
     min-width: 0;
+  }
+  /* Marque du fournisseur : toujours à la même place, en tête de ligne. */
+  .mp-brand {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    color: var(--ink);
+  }
+  .mp-brand-wide {
+    width: auto;
+  }
+  .mp-locked .mp-brand {
+    opacity: 0.55;
   }
   .mp-name {
     font-size: 0.9rem;

@@ -46,7 +46,16 @@ export const GENRES = { nouveaute: 'new', amelioration: 'improvement', correctif
  */
 export const AUDIENCES = { tous: 'all', administrateurs: 'admins' };
 
-const META_KEYS = ['id', 'genre', 'pour', 'date', 'version'];
+/**
+ * `majeure: oui` — UNE FONCTIONNALITÉ ENTIÈRE QUI ARRIVE, jamais une
+ * amélioration ni un correctif. Publiée `major: true` : la fenêtre « Quoi de
+ * neuf » (src/components/news/FeatureNews.svelte) la montre une fois à chaque
+ * compte, si src/config/majorFeatures.js dit comment la présenter (testé dans
+ * les deux sens).
+ */
+export const MAJOR_VALUES = ['oui', 'non'];
+
+const META_KEYS = ['id', 'genre', 'pour', 'majeure', 'date', 'version'];
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,48}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const VERSION_PATTERN = /^\d+(\.\d+)+$/;
@@ -69,7 +78,7 @@ const VERSION_PATTERN = /^\d+(\.\d+)+$/;
  * blocs de code sont sautés : l'exemple du mode d'emploi n'est pas une entrée.
  *
  * @param {string} markdown
- * @returns {Array<{id:string, title:string, genre:string, pour:string, date:string, version:string, body:string, en:{title:string, body:string}|null}>}
+ * @returns {Array<{id:string, title:string, genre:string, pour:string, majeure:string, date:string, version:string, body:string, en:{title:string, body:string}|null}>}
  */
 export function parseSource(markdown) {
   const entries = [];
@@ -105,6 +114,7 @@ export function parseSource(markdown) {
         title: heading[1],
         genre: 'nouveaute',
         pour: 'tous',
+        majeure: 'non',
         date: '',
         version: '',
         body: '',
@@ -213,6 +223,11 @@ export function validateEntries(entries) {
     if (!Object.hasOwn(AUDIENCES, entry.pour)) {
       report(`public « ${entry.pour} » inconnu (${Object.keys(AUDIENCES).join(', ')})`, true);
     }
+    if (!MAJOR_VALUES.includes(entry.majeure ?? 'non')) {
+      report(`majeure « ${entry.majeure} » : ${MAJOR_VALUES.join(' ou ')}`, true);
+    } else if (entry.majeure === 'oui' && entry.genre !== 'nouveaute') {
+      report('majeure : seulement une nouveauté (une fonctionnalité entière)', true);
+    }
     if (entry.date && !DATE_PATTERN.test(entry.date)) {
       report(`date « ${entry.date} » hors format AAAA-MM-JJ`, true);
     }
@@ -308,6 +323,7 @@ export function buildPublished(entries, births = new Map(), versionAt = () => nu
         version: entry.version || (birth ? versionAt(birth.sha) : '') || '',
         kind: GENRES[entry.genre],
         audience: AUDIENCES[entry.pour],
+        ...(entry.majeure === 'oui' ? { major: true } : {}),
         title: entry.title,
         body: entry.body,
         ...(en ? { en: { title: en.title, body: en.body } } : {}),

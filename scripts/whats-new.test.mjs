@@ -173,6 +173,31 @@ describe('buildPublished', () => {
     expect(published[2]).toMatchObject({ kind: 'fix', audience: 'all' });
   });
 
+  it('publie `major` pour une nouveauté majeure, et seulement elle', () => {
+    const published = buildPublished(
+      parseSource(
+        entry({ id: 'majeure', meta: ' | majeure: oui' }) +
+          entry({ id: 'ordinaire', meta: ' | majeure: non' }) +
+          entry({ id: 'sans-mention' }),
+      ),
+    );
+    expect(published.map((e) => [e.id, e.major ?? false])).toEqual([
+      ['majeure', true],
+      ['ordinaire', false],
+      ['sans-mention', false],
+    ]);
+  });
+
+  it('bloque `majeure` sur une valeur inconnue ou une simple amélioration', () => {
+    const errors = validateEntries(
+      parseSource(
+        entry({ id: 'peut-etre', meta: ' | majeure: peut-être' }) +
+          entry({ id: 'retouche', meta: ' | genre: amelioration | majeure: oui' }),
+      ),
+    );
+    expect(errors.filter((e) => e.blocking).map((e) => e.index)).toEqual([0, 1]);
+  });
+
   it('ne publie la traduction anglaise que complète', () => {
     const [full, half] = buildPublished(
       parseSource(

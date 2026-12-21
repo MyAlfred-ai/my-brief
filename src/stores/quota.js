@@ -45,6 +45,11 @@ const EMPTY = {
   period: null,
   /** Le groupe qui donne le quota : {id, name, color}, ou null. */
   group: null,
+  /**
+   * Compte de démonstration : `{startedAt}`, ou null. `limitMinutes` est alors
+   * une enveloppe unique, sans renouvellement (services/api/lib/quota.js).
+   */
+  demo: null,
 };
 
 export const quota = writable({ ...EMPTY });

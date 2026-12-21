@@ -36,6 +36,11 @@ export const ANONYMOUS_BODY_PATHS = new Set([
   '/api/auth/logout',
   '/api/logout',
   '/api/client-event',
+  // Appelées par un assistant MCP, sans cookie, hors du contexte /api :
+  // listées ici pour que test/anonymousBody.test.js les sache publiques.
+  // Limite de corps propre : routes/mcpOAuth.js (MCP_OAUTH_BODY_LIMIT).
+  '/api/mcp-oauth/register',
+  '/api/mcp-oauth/token',
 ]);
 
 /** Corps de connexion et de récupération : quelques champs courts. */

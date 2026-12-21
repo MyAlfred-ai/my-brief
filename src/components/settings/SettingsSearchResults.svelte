@@ -35,10 +35,10 @@
   $: newTab = $uiText.ariaLabels.newTab;
   // Les icônes des pages du panneau ouvert sont celles de sa colonne.
   $: icons = new Map($panelNav.items.map((item) => [item.id, item.icon]));
-  // Un réglage de l'Aide IA porte SON orbe, dans sa teinte, plutôt que l'icône
-  // de la page qui l'héberge : l'écran est sous deux pages (« Préférences IA »
-  // et « Pendant la réunion »), c'est à l'orbe qu'on le reconnaît.
-  const isAiHelp = (result) => result.panel === 'config' && result.sub === 'aiHelp';
+  // Un réglage de l'Aide IA porte SON orbe, dans sa teinte — y compris vu
+  // depuis l'administration, où la colonne des réglages n'est pas là pour
+  // prêter son icône : c'est à l'orbe qu'on reconnaît l'Aide IA.
+  const isAiHelp = (result) => result.panel === 'config' && result.section === 'aiHelp';
   $: rows = $settingsResults.map((result) => ({
     ...result,
     ai: isAiHelp(result),

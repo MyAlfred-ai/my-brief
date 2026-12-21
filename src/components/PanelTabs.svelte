@@ -101,7 +101,21 @@
               <!-- Intertitre à chaque changement de groupe, comme dans la colonne
                de l'ordinateur : douze entrées à plat ne se lisent pas. -->
               {#if tab.group && tab.group !== sections[i - 1]?.group}
-                <div class="pt-dd-group" role="presentation">{tab.group}</div>
+                {#if tab.groupIcon}
+                  <!-- Rubrique (Administration) : son icône sur l'intertitre,
+                       ses pages dessous, sous un trait — comme dans la colonne. -->
+                  <div class="pt-dd-group pt-dd-rubric" role="presentation">
+                    <svelte:component
+                      this={tab.groupIcon}
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                    />
+                    <span>{tab.group}</span>
+                  </div>
+                {:else}
+                  <div class="pt-dd-group" role="presentation">{tab.group}</div>
+                {/if}
               {:else if !tab.group && sections[i - 1]?.group}
                 <!-- Une section sans groupe (« Outils ») ouvre le pied de liste :
                      un filet la détache du groupe qui précède, les liens la suivent. -->
@@ -111,11 +125,16 @@
                 class="pt-dd-item"
                 class:pt-dd-item-active={active === tab.id}
                 class:pt-dd-item-alert={!!tab.alert}
+                class:pt-dd-item-sub={!!(tab.group && tab.groupIcon)}
                 role="menuitemradio"
                 aria-checked={active === tab.id}
                 on:click={() => pick(tab.id)}
               >
-                <svelte:component this={tab.icon} width="16" height="16" aria-hidden="true" />
+                {#if !(tab.group && tab.groupIcon)}
+                  <span class="pt-dd-icon" aria-hidden="true">
+                    <svelte:component this={tab.icon} width="16" height="16" />
+                  </span>
+                {/if}
                 <span class="pt-dd-text">
                   <span>{tab.label}</span>
                   {#if tab.alert}
@@ -240,7 +259,9 @@
       border: 1px solid var(--line-strong);
       border-radius: 8px;
       box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 18%, transparent);
-      max-height: min(60dvh, 420px);
+      /* Presque toute la hauteur : les quatorze pages de l'Administration se
+         parcourent d'un coup d'œil, pas six à la fois. */
+      max-height: min(76dvh, 640px);
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
     }
@@ -289,6 +310,34 @@
       text-transform: uppercase;
       letter-spacing: 0.07em;
       color: var(--ink-muted);
+    }
+    /* Rubrique : un titre lisible, son icône devant ; ses pages en retrait,
+       sous un trait vertical. */
+    .pt-dd-rubric {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 12px 4px;
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--ink);
+    }
+    .pt-dd-rubric :global(svg) {
+      flex-shrink: 0;
+      color: var(--brand-text);
+    }
+    .pt-dd-item-sub {
+      width: calc(100% - 20px);
+      margin-left: 20px;
+      padding-left: 14px;
+      border-left: 1px solid var(--line-strong);
+      border-radius: 0 8px 8px 0;
+    }
+    .pt-dd-icon {
+      flex-shrink: 0;
+      display: inline-flex;
     }
     .pt-dd-rule {
       flex-shrink: 0;

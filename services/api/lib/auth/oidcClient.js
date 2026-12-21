@@ -72,7 +72,9 @@ export function createPkcePair() {
 
 /**
  * @param {{clientId: string, redirectUri: string, state: string, codeChallenge: string,
- *          endpoints: object, scopes?: string, loginHint?: string}} params
+ *          endpoints: object, scopes?: string, loginHint?: string, prompt?: string}} params
+ *   `prompt` : `select_account` par défaut ; une chaîne VIDE n'envoie aucun
+ *   `prompt` — le départ sans clic de lib/auth/silentStart.js, et lui seul.
  * @returns {string} URL d'autorisation
  */
 export function buildAuthorizationUrl({
@@ -83,6 +85,7 @@ export function buildAuthorizationUrl({
   endpoints,
   scopes = 'openid email profile',
   loginHint,
+  prompt = 'select_account',
 }) {
   const url = new URL(endpoints.authorization_endpoint);
   url.searchParams.set('client_id', clientId);
@@ -94,8 +97,9 @@ export function buildAuthorizationUrl({
   url.searchParams.set('code_challenge_method', 'S256');
   // `select_account` : sans lui, un navigateur déjà connecté à un compte
   // reconnecte silencieusement CE compte — impossible d'en changer après une
-  // déconnexion, ce qui est déroutant sur un poste partagé.
-  url.searchParams.set('prompt', 'select_account');
+  // déconnexion, ce qui est déroutant sur un poste partagé. C'est pourquoi
+  // l'omettre reste une demande explicite de l'appelant, jamais un défaut.
+  if (prompt) url.searchParams.set('prompt', prompt);
   if (loginHint) url.searchParams.set('login_hint', loginHint);
   return url.toString();
 }

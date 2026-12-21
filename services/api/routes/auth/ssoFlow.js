@@ -24,6 +24,7 @@ import { isDomainAllowed } from '../../lib/auth/domains.js';
 import { normalizeEmail } from '../../lib/repositories/users.js';
 import { isProviderUsable } from '../../lib/auth/providers.js';
 import { safeNext } from '../../lib/auth/safeNext.js';
+import { silentStartMode } from '../../lib/auth/silentStart.js';
 
 const signInUrl = (error) => (error ? `/signin?error=${encodeURIComponent(error)}` : '/');
 
@@ -44,6 +45,21 @@ async function existingAccounts(users, emails) {
 }
 
 /**
+ * Liaison conditionnelle (cf. users.linkEntraId). Une violation de l'index
+ * unique — cette identité vient d'être posée sur un AUTRE compte — vaut un
+ * refus de liaison, pas une erreur serveur.
+ * @returns {Promise<boolean>}
+ */
+async function linkEntraId(users, emailLower, entraId) {
+  try {
+    return await users.linkEntraId(emailLower, entraId);
+  } catch (err) {
+    if (err?.code === 11000) return false;
+    throw err;
+  }
+}
+
+/**
  * Démarrage du flux : redirige vers l'IdP.
  * @param {import('fastify').FastifyInstance} app
  * @param {object} provider - entrée de PROVIDERS
@@ -56,6 +72,17 @@ export function createStartHandler(app, provider) {
   return async function start(req, reply) {
     const check = byIp.hit(req.ip || 'unknown');
     if (!check.allowed) return reply.redirect(signInUrl('too_many_attempts'), 302);
+
+    // Départ sans clic (`?silent=1`) : réservé aux navigations de page. Refusé,
+    // il mène à l'écran de connexion — sans le signal du portail, donc sans
+    // nouveau départ automatique — et jamais chez l'IdP.
+    const mode = silentStartMode({
+      provider,
+      query: req.query,
+      method: req.method,
+      headers: req.headers,
+    });
+    if (mode === 'refused') return reply.redirect('/signin', 302);
 
     const settings = await app.settings.get();
     if (!isProviderUsable(provider.id, settings)) {
@@ -83,6 +110,9 @@ export function createStartHandler(app, provider) {
       // Où revenir après connexion — le flux mobile s'en sert pour reprendre son
       // `/auth/mobile/start`. Validé ici, stocké en base, jamais transmis à l'IdP.
       next: safeNext(req.query?.next),
+      // Sans clic : aucun `prompt`. Sinon `undefined`, c'est-à-dire le défaut
+      // `select_account` de buildAuthorizationUrl.
+      prompt: mode === 'silent' ? '' : undefined,
     });
     return reply.redirect(url, 302);
   };
@@ -124,12 +154,36 @@ export function createCallbackHandler(app, provider) {
     const conf = settings[provider.id];
 
     let profile;
+    let idClaims;
     try {
       const endpoints = await endpointsFor(provider, conf);
-      ({ profile } = await exchangeForProfile({ code: query.code, conf, pending, endpoints }));
+      ({ profile, idClaims } = await exchangeForProfile({
+        code: query.code,
+        conf,
+        pending,
+        endpoints,
+      }));
     } catch (err) {
       req.log?.error({ err, provider: provider.id }, 'échec du flux OIDC');
       return reply.redirect(signInUrl(provider.errors.failed), 302);
+    }
+
+    // Identité stable (Entra seulement, cf. `identityOf` dans
+    // lib/auth/providers.js) : id_token EXIGÉ, venu de l'autorité configurée.
+    // Sans elle, rien ne prouve qui est la personne. Google : adresses
+    // attestées par `email_verified` (cf. requireVerifiedEmail).
+    let entraId = null;
+    let attested = true;
+    if (provider.identityOf) {
+      const identity = provider.identityOf(idClaims, conf, profile);
+      if (!identity) {
+        req.log?.warn(
+          { provider: provider.id },
+          "id_token absent ou hors de l'autorité configurée",
+        );
+        return reply.redirect(signInUrl(provider.errors.failed), 302);
+      }
+      ({ entraId, attested } = identity);
     }
 
     const emails = provider.emailsOf(profile);
@@ -137,17 +191,48 @@ export function createCallbackHandler(app, provider) {
       return reply.redirect(signInUrl(provider.errors.email), 302);
     }
 
+    // Entra : l'identité d'abord. Le compte déjà lié à cet `oid` est CELUI de
+    // la personne, quelles que soient les adresses qu'elle présente aujourd'hui.
+    const linked = entraId ? await app.users.findByEntraId(entraId) : null;
     const accounts = await existingAccounts(app.users, emails);
     // Un seul compte désactivé suffit : c'est la décision d'un administrateur
-    // sur cette personne, sous quelque adresse qu'elle se présente.
-    if (accounts.some((account) => account.disabled)) {
+    // sur cette personne, sous quelque adresse qu'elle se présente. Jugé AVANT
+    // toute liaison : un compte désactivé ne reçoit jamais d'identité.
+    if ([linked, ...accounts].some((account) => account?.disabled)) {
       return reply.redirect(signInUrl('account_disabled'), 302);
     }
     // Plusieurs comptes : celui de la première adresse qui en a un, dans l'ordre
     // des claims. L'adresse email passant d'abord, une personne qui avait déjà
     // un compte sous elle retrouve celui-là.
-    let doc = accounts[0];
+    let doc = linked || accounts[0];
+
+    // Pas encore de compte lié à cette identité, et des adresses que l'annuaire
+    // n'atteste pas (autorité ouverte, sans `xms_edov`) : n'importe quel
+    // annuaire Microsoft peut les déclarer. Elles ne lient ni ne créent rien —
+    // pas même sur un domaine autorisé, que l'adresse ne prouve pas. Un
+    // administrateur crée ou lie le compte.
+    if (!linked && !attested) {
+      req.log?.warn(
+        { provider: provider.id },
+        'adresse Entra non attestée : ni liaison ni création',
+      );
+      return reply.redirect(signInUrl(provider.errors.unverified), 302);
+    }
     const picture = provider.pictureOf(profile);
+
+    // Première connexion Entra sur un compte existant, retrouvé par adresse :
+    // on le lie — sauf s'il appartient déjà à une AUTRE identité Entra. Une
+    // adresse réattribuée (départ, homonyme, alias) ne doit pas ouvrir le
+    // compte de l'ancien titulaire.
+    if (entraId && doc && doc.entraId !== entraId) {
+      const won = !doc.entraId && (await linkEntraId(app.users, doc.emailLower, entraId));
+      // Perdu : soit une connexion simultanée de la MÊME personne vient de poser
+      // le champ (on la laisse passer), soit le compte est à quelqu'un d'autre.
+      if (!won && (await app.users.findByEmailLower(doc.emailLower))?.entraId !== entraId) {
+        req.log?.warn({ provider: provider.id }, 'compte déjà lié à une autre identité Entra');
+        return reply.redirect(signInUrl(provider.errors.conflict), 302);
+      }
+    }
 
     if (!doc) {
       // Pas d'inscription libre : seul un domaine explicitement autorisé donne
@@ -160,6 +245,7 @@ export function createCallbackHandler(app, provider) {
         role: 'user',
         authProvider: provider.id,
         picture,
+        ...(entraId ? { entraId } : {}),
       });
     } else {
       if (!(doc.authProviders || []).includes(provider.id)) {

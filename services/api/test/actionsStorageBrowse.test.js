@@ -42,7 +42,8 @@ const seed = ({
         enabled: true,
         clientId: 'id',
         clientSecret: 'secret',
-        discoveryUrl: 'https://login.microsoftonline.com/t/v2.0/.well-known/openid-configuration',
+        discoveryUrl:
+          'https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0/.well-known/openid-configuration',
       },
     },
     {

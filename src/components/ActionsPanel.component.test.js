@@ -27,8 +27,6 @@ const uiText = {
     emptyMessage: 'Les actions détectées apparaîtront ici.',
     listeningMessage: 'À l’écoute des actions…',
     analysisLabel: 'Analyse en cours…',
-    collapsePanel: 'Réduire les actions',
-    expandPanel: 'Afficher les actions',
     hiddenToggle: 'Actions masquées ({count})',
     restoreAction: 'Rétablir',
     restoreActionLabel: 'Rétablir l’action « {title} »',
@@ -183,24 +181,13 @@ describe('ActionsPanel', () => {
     expect(screen.queryByRole('button', { name: /Actions masquées/ })).toBeNull();
   });
 
-  it('replie le panneau et propose l’ajout depuis le rail', async () => {
-    const onToggleCollapsed = vi.fn();
-    const onAddFromCollapsed = vi.fn();
-    const { container } = render(ActionsPanel, {
-      props: props({ collapsed: true, onToggleCollapsed, onAddFromCollapsed }),
-    });
-
-    expect(container.querySelector('.actions-panel-new').classList.contains('ap-collapsed')).toBe(
-      true,
-    );
-
-    await userEvent.click(screen.getByRole('button', { name: 'Afficher les actions' }));
-    expect(onToggleCollapsed).toHaveBeenCalled();
-
-    // Le bouton d'ajout du contenu reste dans le DOM (masqué en CSS quand le
-    // panneau est replié) : c'est bien celui du rail qui est visé ici.
-    await userEvent.click(container.querySelector('.ap-collapsed-add'));
-    expect(onAddFromCollapsed).toHaveBeenCalled();
+  it('plus de rail replié : le tiroir s’ouvre et se ferme à la place', () => {
+    // Le panneau vit dans le tiroir (MeetingDrawer) : ni bouton de repli, ni
+    // bouton d'ajout de rail.
+    const { container } = render(ActionsPanel, { props: props() });
+    expect(container.querySelector('.ap-collapse-btn')).toBeNull();
+    expect(container.querySelector('.ap-collapsed-add')).toBeNull();
+    expect(screen.getByRole('button', { name: /Ajouter une action/ })).toBeTruthy();
   });
 
   it('échappe au fondu bas pendant l’enregistrement', () => {

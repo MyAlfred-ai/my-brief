@@ -136,6 +136,20 @@ export function loadConfig(env = process.env) {
        */
       aiHelpSpeechByAccount: { windowMs: 60 * 60 * 1000, max: 240 },
       aiHelpVoicesByAccount: { windowMs: 60 * 60 * 1000, max: 60 },
+      /**
+       * Serveur MCP (routes/mcp.js). Par JETON : un assistant enchaîne
+       * plusieurs appels par question (chercher, lire, lire la suite), 120 par
+       * minute laisse une conversation vive et arrête une boucle d'agent
+       * emballée. Les refus, eux, se comptent par IP : vingt jetons faux en
+       * dix minutes ne sont plus une faute de frappe.
+       */
+      mcpCallsByToken: { windowMs: 60 * 1000, max: 120 },
+      mcpRefusalsByIp: { windowMs: 10 * 60 * 1000, max: 20 },
+      // Connexion OAuth au serveur MCP (routes/mcpOAuth.js) : un assistant
+      // s'enregistre une fois par connecteur et échange un jeton par heure.
+      // Au-delà, ce n'est plus un assistant mais un balayage.
+      mcpOAuthRegisterByIp: { windowMs: 60 * 60 * 1000, max: 20 },
+      mcpOAuthTokenByIp: { windowMs: 60 * 1000, max: 60 },
     },
     /**
      * Transcriptions de fichier (/record) traitées en même temps par le

@@ -79,7 +79,7 @@
   </div>
 
   <div class="mmb-row" class:mmb-row-ai={$aiHelp.available}>
-    <button type="button" class="mmb-btn" on:click={onNotes}>
+    <button type="button" class="mmb-btn" data-zone="notes" on:click={onNotes}>
       <span class="mmb-icon">
         <IconNotes width="24" height="24" aria-hidden="true" />
         {#if hasNotes}
@@ -89,7 +89,13 @@
       <span class="mmb-label">{$uiText.meetingBar.notes}</span>
     </button>
 
-    <button type="button" class="mmb-btn" class:mmb-btn-flash={fabFlash} on:click={onActions}>
+    <button
+      type="button"
+      class="mmb-btn"
+      class:mmb-btn-flash={fabFlash}
+      data-zone="actions"
+      on:click={onActions}
+    >
       <span class="mmb-icon">
         <IconChecklist width="24" height="24" aria-hidden="true" />
         {#if actionsCount > 0}
@@ -104,6 +110,7 @@
         type="button"
         class="mmb-btn"
         class:mmb-btn-ai={$aiHelp.enabled}
+        data-zone="alfred"
         aria-expanded={$aiHelpDeskOpen}
         aria-label={aiCall
           ? `${$uiText.aiHelp.name}. ${fill($uiText.aiHelp.wakeHint, { name: aiCall })}`
@@ -250,6 +257,20 @@
   .mmb-btn:active {
     background: var(--brand-secondary-soft-08);
     transform: scale(0.96);
+  }
+
+  /* Notes, Actions, Alfred : les teintes de leurs boutons à l'ordinateur
+     (MeetingDrawerButtons) — la même commande se reconnaît d'un écran à
+     l'autre. Pause et Terminer gardent les leurs. */
+  .mmb-btn[data-zone='notes'],
+  .mmb-btn[data-zone='notes'] .mmb-icon {
+    color: var(--notes-ink);
+  }
+  .mmb-btn[data-zone='actions'] {
+    color: var(--brand-text-strong);
+  }
+  .mmb-btn[data-zone='alfred'] {
+    color: var(--ai-ink);
   }
 
   .mmb-label {

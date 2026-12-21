@@ -21,6 +21,7 @@
 
 import { EMAIL_RE } from './emailPattern.js';
 import { pictureUrl } from '../identity.js';
+import { entraAuthorityOf, entraIdFromClaims } from './entraTenant.js';
 
 const GOOGLE_DISCOVERY_URL = 'https://accounts.google.com/.well-known/openid-configuration';
 
@@ -73,6 +74,12 @@ export const PROVIDERS = {
     discoveryUrlOf: () => GOOGLE_DISCOVERY_URL,
     fallbackEndpoints: GOOGLE_FALLBACK_ENDPOINTS,
     /**
+     * Départ sans clic (`?silent=1`, cf. lib/auth/silentStart.js) : Google
+     * seulement. Entra n'a pas ce champ — son départ ignore le paramètre et
+     * garde le sélecteur de compte, sur toutes les installations.
+     */
+    silentStart: true,
+    /**
      * Google publie `email_verified`. Une adresse non vérifiée peut appartenir à
      * quelqu'un d'autre : elle ne doit jamais servir de clé de compte.
      */
@@ -101,13 +108,21 @@ export const PROVIDERS = {
     callbackPath: '/oauth2/callback', // hérité du plugin — cf. en-tête de fichier
     startPath: '/entra/start',
     scopes: 'openid email profile',
-    /** Dépend du tenant : vient des réglages (amorcés depuis OIDC_DISCOVERY_URL). */
-    discoveryUrlOf: (providerSettings) => providerSettings?.discoveryUrl || '',
+    /**
+     * Dépend du tenant : vient des réglages (amorcés depuis OIDC_DISCOVERY_URL).
+     *
+     * Un GUID ou `organizations` / `common` / `consumers` (cf.
+     * lib/auth/entraTenant.js) ; toute autre URL (nom de domaine, v1…) vaut
+     * « pas d'annuaire » — bouton masqué, départ refusé, connecteur indisponible.
+     */
+    discoveryUrlOf: (providerSettings) =>
+      entraAuthorityOf(providerSettings?.discoveryUrl) ? providerSettings.discoveryUrl.trim() : '',
     fallbackEndpoints: null,
     /**
      * Entra ne publie PAS `email_verified` : l'exiger refuserait toutes les
-     * connexions. La garantie vient d'ailleurs — l'autorité est épinglée au
-     * tenant, donc seuls les comptes de cet annuaire peuvent arriver ici.
+     * connexions. La garantie vient de l'identité : `attested` rendu par
+     * `identityOf` (tenant précis, ou `xms_edov`) décide si l'adresse peut
+     * lier ou créer un compte (cf. routes/auth/ssoFlow.js).
      */
     requireVerifiedEmail: false,
     /**
@@ -131,12 +146,28 @@ export const PROVIDERS = {
      * compte garde ses initiales.
      */
     pictureOf: () => '',
+    /**
+     * Identité STABLE de la personne : `"<tid>:<oid>"`, lue dans l'id_token
+     * après contrôle du tenant, de l'émetteur et de l'expiration (cf.
+     * lib/auth/entraTenant.js). Les adresses ne servent plus qu'à la PREMIÈRE
+     * liaison d'un compte existant, ou à sa création, et seulement si elles
+     * sont attestées : une adresse se réattribue, un `oid` non.
+     * Rend `{entraId, attested}`, ou `null` = connexion refusée. Google n'a pas
+     * ce champ (cf. ssoFlow.js).
+     */
+    identityOf: (idClaims, conf, profile) =>
+      entraIdFromClaims(idClaims, conf?.discoveryUrl, { profile }),
     errors: {
       disabled: 'sso_disabled',
       cancelled: 'sso_cancelled',
       failed: 'sso_failed',
       stateMismatch: 'sso_state_mismatch',
       email: 'sso_email_missing',
+      // Le compte trouvé par adresse est déjà lié à une AUTRE identité Entra.
+      conflict: 'sso_account_conflict',
+      // Adresse non attestée par l'annuaire (autorité ouverte, sans `xms_edov`) :
+      // ni liaison d'un compte existant, ni création.
+      unverified: 'sso_email_unverified',
     },
   },
 };

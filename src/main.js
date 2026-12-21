@@ -13,6 +13,8 @@ import { installBackButton } from './platform/backButton.js';
 import { runVersionGuard } from './utils/versionGuard.js';
 import { initAuth, bootstrapAuth } from './stores/auth.js';
 import { markdownEditor } from './components/lazy/panels.js';
+import { MCP_AUTHORIZE_PAGE } from './services/mcpApi.js';
+import { takeResume } from './utils/resumeAfterLogin.js';
 
 // Installer l'intercepteur de fetch AVANT tout appel réseau (auth recovery, init
 // de l'app...). Il marque les requêtes /api/ comme XHR pour que le plugin OIDC
@@ -25,9 +27,18 @@ installAuthFetchInterceptor();
 // passer => on est authentifié et il vient de nous rediriger vers l'URL d'origine
 // (/login). On réécrit alors l'URL en / (sans recharger) pour une adresse propre,
 // en conservant un éventuel hash (#admin, #config…).
+// Une page qui attendait cette connexion (l'autorisation d'un assistant MCP,
+// cf. utils/resumeAfterLogin.js) est reprise à la place de l'accueil.
+let resuming = false;
 try {
   if (window.location.pathname === '/login') {
-    window.history.replaceState(null, '', '/' + (window.location.hash || ''));
+    const resume = takeResume();
+    if (resume) {
+      resuming = true;
+      window.location.replace(resume);
+    } else {
+      window.history.replaceState(null, '', '/' + (window.location.hash || ''));
+    }
   }
 } catch (_) {
   /* ignore */
@@ -46,6 +57,7 @@ if (!isNative) initAuth();
 // navigation dure : on n'a alors rien à monter.
 bootstrapAuthRecovery().then(async (recovered) => {
   if (recovered && isNative) return; // forceReauth fera location.replace, abandon
+  if (resuming) return; // la page reprise se charge à la place
 
   // L'app a démarré -> on est authentifié. Réinitialise le compteur anti-boucle
   // de la page /auth-recover.html (servie par Traefik `errors` sur CSRF mismatch)
@@ -164,6 +176,15 @@ bootstrapAuthRecovery().then(async (recovered) => {
     await bootstrapAuth().catch((err) => {
       console.warn('[auth] sonde de session en échec:', err);
     });
+  }
+
+  // Un assistant MCP envoie ici la personne autoriser l'accès à ses réunions
+  // (services/api/lib/mcp/oauth.js) : cette page seule, sans l'application —
+  // ni ses données, ni ses fenêtres (« Quoi de neuf ? ») par-dessus la question.
+  if (window.location.pathname === MCP_AUTHORIZE_PAGE) {
+    const { default: McpAuthorizePage } = await import('./components/mcp/McpAuthorizePage.svelte');
+    new McpAuthorizePage({ target: document.getElementById('app') });
+    return;
   }
 
   const app = new App({

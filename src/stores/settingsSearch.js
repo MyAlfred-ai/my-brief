@@ -68,15 +68,13 @@ const searchIndex = derived(
             feedbackUrl: $auth.capabilities?.feedbackUrl,
             docsUrl: $auth.capabilities?.docsUrl,
             signedIn: !!me.name,
+            aiHelp: !!$aiHelp.available,
+            myBrain: !!$brain.available,
+            browser: !isNative,
           });
     const entries = buildSettingsIndex($t, {
       configSections,
       admin: me.isAdmin,
-      myBrain: !!$brain.available,
-      // L'Aide IA n'est plus une entrée de la colonne mais un onglet de deux
-      // pages : son droit ne se lit plus dans `configSections`.
-      aiHelp: !!$aiHelp.available,
-      browser: !isNative,
       password: me.canChangePassword,
       systemAudio: systemAudioOffered(),
     });
@@ -112,7 +110,7 @@ export function clearSettingsSearch() {
 }
 
 /**
- * Ouvre le réglage choisi : sa page (et son onglet), dans l'autre panneau
+ * Ouvre le réglage choisi : sa page (et sa vue), dans l'autre panneau
  * s'il le faut, puis le montre à l'écran. Un LIEN (« Aide ») s'ouvre dans un
  * nouvel onglet.
  *

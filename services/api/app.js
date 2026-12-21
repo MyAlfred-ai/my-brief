@@ -31,6 +31,10 @@ import oauth2Routes from './routes/oauth2.js';
 import mobileAuthRoutes from './routes/mobileAuth.js';
 import connectRoutes from './routes/connect.js';
 import configChecksRoutes from './routes/configChecks.js';
+import mcpRoutes from './routes/mcp.js';
+import mcpTokensRoutes from './routes/mcpTokens.js';
+import featureNewsRoutes from './routes/featureNews.js';
+import { mcpOAuthConsentRoutes, mcpOAuthPublicRoutes } from './routes/mcpOAuth.js';
 import authPlugin from './lib/authPlugin.js';
 import { createUsersRepo } from './lib/repositories/users.js';
 import { createGroupsRepo } from './lib/repositories/groups.js';
@@ -40,6 +44,9 @@ import { createConnectionsRepo } from './lib/repositories/connections.js';
 import { createSecretBox } from './lib/crypto/secretBox.js';
 import { createUserActionsRepo } from './lib/repositories/userActions.js';
 import { createMyBrainSettingsRepo } from './lib/repositories/myBrainSettings.js';
+import { createMcpSettingsRepo } from './lib/mcp/settings.js';
+import { createMcpTokensRepo } from './lib/mcp/tokens.js';
+import { createMcpOAuthClientsRepo, createMcpOAuthCodesRepo } from './lib/mcp/oauth.js';
 import { createPricingRepo } from './lib/repositories/pricing.js';
 import { createPriceSources } from './lib/costs/sources/index.js';
 import { createMyBrainClient } from './lib/myBrain/client.js';
@@ -165,7 +172,6 @@ export function buildApp({
   // Minutes de réunion par groupe : l'état d'un compte, et le refus au
   // démarrage (cf. lib/quota.js).
   app.decorate('quota', createQuotaService({ db, users: app.users, groups: app.groups }));
-  app.decorate('settings', createSettingsRepo(db));
   // Créés ici et non dans server.js : ils ne dépendent que des clés
   // enregistrées en administration, relues à chaque appel (pas d'environnement).
   app.decorate(
@@ -176,6 +182,8 @@ export function buildApp({
   // vient de `config`, comme toute lecture d'environnement, et les tests
   // l'obtiennent en passant `configOverride` — sans variable d'environnement.
   app.decorate('secretBox', createSecretBox(config.connections?.encryptionKey, app.log));
+  // Après le coffre : les secrets clients OAuth y sont scellés (cf. settings.js).
+  app.decorate('settings', createSettingsRepo(db, app.secretBox));
   app.decorate('connections', createConnectionsRepo(db, app.secretBox));
   app.decorate('userActions', createUserActionsRepo(db));
   // Injectables (tests) : l'envoi, la révocation et le dépôt partent chez le
@@ -192,6 +200,14 @@ export function buildApp({
   // injectable — aucun test ne doit joindre un vrai cerveau.
   app.decorate('myBrainSettings', createMyBrainSettingsRepo(db, app.secretBox));
   app.decorate('myBrain', myBrain || createMyBrainClient());
+  // Serveur MCP (routes/mcp.js) : ses réglages d'administration, et les
+  // jetons que chacun donne à ses assistants — hachés, cf. lib/mcp/tokens.js.
+  app.decorate('mcpSettings', createMcpSettingsRepo(db));
+  app.decorate('mcpTokens', createMcpTokensRepo(db));
+  // Connexion OAuth des assistants (lib/mcp/oauth.js) : clients inscrits
+  // d'eux-mêmes, et codes d'autorisation de deux minutes.
+  app.decorate('mcpOAuthClients', createMcpOAuthClientsRepo(db));
+  app.decorate('mcpOAuthCodes', createMcpOAuthCodesRepo(db));
   // Tarifs d'IA (Administration → Statistiques) : le dernier relevé en base, et
   // les sources en ligne du prochain — injectables, aucun test ne sort sur le
   // réseau.
@@ -238,6 +254,10 @@ export function buildApp({
       myBrainRoutes(api);
       aiHelpRoutes(api);
       configChecksRoutes(api);
+      mcpTokensRoutes(api);
+      // Fenêtre « Quoi de neuf » des nouveautés majeures : ce que le compte a vu.
+      featureNewsRoutes(api);
+      mcpOAuthConsentRoutes(api);
       authRoutes(api);
       adminRoutes(api);
     },
@@ -256,6 +276,14 @@ export function buildApp({
   // l'identité eux-mêmes (cf. routes/mobileAuth.js) : pas d'authPlugin ici non
   // plus — /auth/verify est justement ce qui l'ÉTABLIT pour le mobile.
   mobileAuthRoutes(app);
+
+  // Le serveur MCP, sous /api mais HORS de son contexte : son identité est le
+  // jeton présenté, pas un cookie ni un en-tête OIDC — les crochets
+  // d'authPlugin n'ont rien à y faire (cf. routes/mcp.js).
+  mcpRoutes(app);
+  // Sa connexion OAuth : métadonnées sous /.well-known, enregistrement et
+  // échange de jetons appelés par l'assistant sans cookie (routes/mcpOAuth.js).
+  mcpOAuthPublicRoutes(app);
 
   return app;
 }

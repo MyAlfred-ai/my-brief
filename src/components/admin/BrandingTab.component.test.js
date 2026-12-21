@@ -87,33 +87,40 @@ beforeEach(() => {
 });
 
 /**
- * Tuile d'un réglage : un bouton qui déplie (aria-expanded). L'ⓘ du panneau
- * déplié porte un nom qui commence parfois pareil (« Vocabulaire et contexte… »).
+ * Carte d'un réglage : toutes sont affichées d'emblée (plus de tuile à
+ * déplier). Son en-tête dit ce que disait la tuile — « Modifié », « Manquant »,
+ * l'état en un mot.
  */
+const CARDS = {
+  [t.tileContext]: 'bt-context-panel',
+  [t.tileCorrections]: 'tc',
+  [t.tileCompanyLogo]: 'bt-company-logo-panel',
+  [t.tileLogo]: 'bt-logo-panel',
+  [t.tileTagline]: 'bt-tagline-panel',
+  [t.tileColors]: 'bt-colors-panel',
+};
 const tile = (label) => {
-  const found = screen
-    .getAllByRole('button', { name: new RegExp(`^${label}`) })
-    .filter((button) => button.hasAttribute('aria-expanded'));
-  expect(found).toHaveLength(1);
-  return found[0];
+  const card = document.querySelector(`section[aria-labelledby="${CARDS[label]}-title"]`);
+  expect(card).toBeTruthy();
+  return card;
 };
 
-/** Déplie le réglage d'une tuile (sans le replier s'il l'est déjà). */
+/** Le réglage est déjà sous les yeux : rien à déplier. */
 async function open(label) {
-  if (tile(label).getAttribute('aria-expanded') !== 'true') await userEvent.click(tile(label));
+  tile(label);
 }
 
 /** Rendu + attente du chargement initial (onMount asynchrone), puis une tuile dépliée. */
 async function renderTab(label = t.tileContext) {
   render(BrandingTab);
-  await screen.findByRole('button', { name: new RegExp(`^${t.tileContext}`) });
+  await screen.findByRole('heading', { name: t.groupWords });
   if (label) await open(label);
 }
 
 const saveButton = () => screen.getByRole('button', { name: u.save });
 
-describe('BrandingTab — tableau de bord replié', () => {
-  it('s’ouvre replié : six tuiles, aucun champ', async () => {
+describe('BrandingTab — tout sous les yeux', () => {
+  it('une carte par réglage, ses champs visibles sans rien déplier', async () => {
     await renderTab(null);
     for (const label of [
       t.tileContext,
@@ -123,31 +130,25 @@ describe('BrandingTab — tableau de bord replié', () => {
       t.tileTagline,
       t.tileColors,
     ]) {
-      expect(tile(label).getAttribute('aria-expanded')).toBe('false');
+      tile(label);
     }
-    expect(screen.queryByLabelText(c.label)).toBeNull();
-    expect(screen.queryByLabelText(t.taglineLabel)).toBeNull();
-    expect(tile(t.tileTagline).textContent).toContain(t.tileTaglineDefault);
+    expect(document.querySelector('.bt-tiles')).toBeNull();
+    expect(screen.getByLabelText(c.label)).toBeTruthy();
+    expect(screen.getByLabelText(t.taglineLabel)).toBeTruthy();
     expect(tile(t.tileColors).textContent).toContain(t.tileColorsDefault);
   });
 
-  it('un seul réglage déplié ; replier ne perd pas la saisie, la tuile dit « Modifié »', async () => {
+  it('une carte modifiée le dit dans son en-tête, et elle seule', async () => {
     await renderTab(t.tileTagline);
     await userEvent.type(screen.getByLabelText(t.taglineLabel), 'Brouillon');
-    expect(tile(t.tileTagline).textContent).toContain('Brouillon');
 
-    await open(t.tileContext);
-    expect(screen.queryByLabelText(t.taglineLabel)).toBeNull();
-    expect(tile(t.tileTagline).getAttribute('aria-expanded')).toBe('false');
     expect(tile(t.tileTagline).textContent).toContain(t.tileChanged);
     expect(tile(t.tileContext).textContent).not.toContain(t.tileChanged);
-
-    await open(t.tileTagline);
     expect(screen.getByLabelText(t.taglineLabel).value).toBe('Brouillon');
     expect(saveButton().disabled).toBe(false);
   });
 
-  it('les tuiles disent ce qui est en place : logo, phrase, couleurs, corrections', async () => {
+  it('les cartes disent ce qui est en place : logo, phrase, couleurs, corrections', async () => {
     fetchBrandingSettings.mockResolvedValue({
       ok: true,
       data: {
@@ -167,11 +168,11 @@ describe('BrandingTab — tableau de bord replié', () => {
     await renderTab(null);
 
     expect(tile(t.tileLogo).textContent).toContain(t.logoCustomBadge);
-    expect(tile(t.tileTagline).textContent).toContain('Assistant de réunion');
-    expect(tile(t.tileTagline).textContent).toContain('Meeting assistant');
-    expect(tile(t.tileColors).textContent).toContain('#123abc');
+    expect(screen.getByLabelText(t.taglineLabel).value).toBe('Assistant de réunion');
+    expect(screen.getByLabelText(t.taglineEnLabel).value).toBe('Meeting assistant');
+    expect(document.getElementById('bt-color').value).toBe('#123abc');
     expect(tile(t.tileColors).textContent).toContain(t.tileColorsCustom);
-    expect(tile(t.tileCorrections).textContent).toContain('Klobex → Globex');
+    expect(within(tile(t.tileCorrections)).getByDisplayValue('Globex')).toBeTruthy();
     expect(screen.getByText(`${t.updatedBy} patron@client.fr`)).toBeTruthy();
   });
 });
@@ -375,9 +376,11 @@ describe("BrandingTab — logo de l'entreprise", () => {
       data: { settings: branding({ companyLogo: patch.companyLogo }) },
     }));
     const { container } = render(BrandingTab);
-    await screen.findByRole('button', { name: new RegExp(`^${t.tileContext}`) });
-    await open(t.tileCompanyLogo);
-    await userEvent.click(screen.getByRole('button', { name: t.logoChoose }));
+    await screen.findByRole('heading', { name: t.groupWords });
+    // Les deux logos ont leur carte, et leur bouton : c'est celui de l'entreprise.
+    await userEvent.click(
+      within(tile(t.tileCompanyLogo)).getByRole('button', { name: t.logoChoose }),
+    );
     const file = new File([new Uint8Array([137, 80, 78, 71])], 'logo.png', { type: 'image/png' });
     await userEvent.upload(container.querySelector('input[type="file"]'), file);
     await screen.findByAltText(t.companyLogoPreviewAlt);
@@ -620,16 +623,13 @@ describe('BrandingTab — corrections automatiques de la transcription', () => {
  * que sa moitié ; l'autre document n'est jamais envoyé.
  */
 describe('BrandingTab — deux pages, un composant', () => {
-  const tiles = () =>
-    screen
-      .getAllByRole('button')
-      .filter((button) => button.hasAttribute('aria-expanded'))
-      .map((button) => button.textContent);
-  const hasTile = (label) => tiles().some((text) => text.includes(label));
+  /** La carte d'un réglage est-elle à l'écran ? */
+  const hasTile = (label) =>
+    !!document.querySelector(`section[aria-labelledby="${CARDS[label]}-title"]`);
 
   it('« Entreprise » : le vocabulaire et les corrections, pas l’apparence', async () => {
     render(BrandingTab, { props: { view: 'company' } });
-    await screen.findByRole('button', { name: new RegExp(`^${t.tileContext}`) });
+    await screen.findByRole('heading', { name: t.groupWords });
 
     expect(screen.getByRole('heading', { name: t.groupWords })).toBeTruthy();
     expect(hasTile(t.tileContext)).toBe(true);
@@ -642,7 +642,7 @@ describe('BrandingTab — deux pages, un composant', () => {
 
   it('« Marque & apparence » : logo, phrase et couleurs, pas les mots', async () => {
     render(BrandingTab, { props: { view: 'look' } });
-    await screen.findByRole('button', { name: new RegExp(`^${t.tileLogo}`) });
+    await screen.findByRole('heading', { name: t.groupLook });
 
     expect(screen.getByRole('heading', { name: t.groupLook })).toBeTruthy();
     for (const label of [t.tileLogo, t.tileTagline, t.tileColors]) {

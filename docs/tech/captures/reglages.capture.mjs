@@ -19,9 +19,9 @@ export default {
   },
 
   async preparer(page) {
-    await page.locator('.sb-user-name', { hasText: 'Camille Martin' }).waitFor();
+    await page.locator('.sb-user-details', { hasText: 'Camille Martin' }).waitFor();
     await page.getByRole('button', { name: 'Réglages', exact: true }).click();
-    await page.getByRole('tab', { name: 'Préférences IA', exact: true }).click();
+    await page.locator('aside').getByText('Mon contexte', { exact: true }).click();
     // Le contexte est la VALEUR du champ, pas son texte : hasText ne la voit pas.
     await page.waitForFunction(() => [...document.querySelectorAll('textarea')].some((t) => t.value.includes('projet Atlas')));
   },

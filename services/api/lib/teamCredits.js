@@ -63,8 +63,20 @@ function compareAccounts(a, b) {
  * @param {object[]} input.history - toutes les réunions, pour la dernière de chacun
  * @param {{start: string, end: string, timeZone: string}} input.period
  * @param {Date} input.now
+ * @param {Map<string, object>} [input.demoStatuses] - par compte de démo (clé
+ *   `ownerKey`), son état `statusFor` : l'enveloppe se compte depuis son début,
+ *   pas sur le mois que couvrent `kept` et `deleted`
  */
-export function computeTeamCredits({ users, groups, kept, deleted, history, period, now }) {
+export function computeTeamCredits({
+  users,
+  groups,
+  kept,
+  deleted,
+  history,
+  period,
+  now,
+  demoStatuses = new Map(),
+}) {
   const keptBy = groupBy(kept);
   const deletedBy = groupBy(deleted);
   const lastMeeting = new Map();
@@ -83,8 +95,9 @@ export function computeTeamCredits({ users, groups, kept, deleted, history, peri
       const mine = groupsOfUser(groups, user);
       const { minutes, group } = effectiveLimit(mine);
       const docs = [...(keptBy.get(key) || []), ...(deletedBy.get(key) || [])];
-      const usedSeconds = sumDurations(docs);
-      const status = buildQuotaStatus({ minutes, group, usedSeconds, period });
+      const demoStatus = demoStatuses.get(key) || null;
+      const usedSeconds = demoStatus ? demoStatus.usedSeconds : sumDurations(docs);
+      const status = demoStatus || buildQuotaStatus({ minutes, group, usedSeconds, period });
       return {
         email: user.email || key,
         name: user.name || '',
@@ -96,8 +109,11 @@ export function computeTeamCredits({ users, groups, kept, deleted, history, peri
         usedSeconds,
         remainingMinutes: status.remainingMinutes,
         exhausted: status.exhausted,
-        exhaustedOn: status.exhausted ? exhaustedDay(dailyUsage(docs, period), minutes) : null,
-        pace: creditPace(status, now),
+        demo: status.demo || null,
+        // Une enveloppe de démo ne suit pas le mois : ni jour d'épuisement, ni rythme.
+        exhaustedOn:
+          status.exhausted && !demoStatus ? exhaustedDay(dailyUsage(docs, period), minutes) : null,
+        pace: demoStatus ? null : creditPace(status, now),
         meetings: (keptBy.get(key) || []).length,
         lastMeetingAt: lastMeeting.has(key) ? lastMeeting.get(key).toISOString() : null,
       };

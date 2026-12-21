@@ -24,7 +24,7 @@ export async function refineSentences(sentences, notes, tagId = null) {
 export const fetchUserCorrections = () => get('/transcript-corrections');
 
 /**
- * Réglages → Pendant la réunion → Mots remplacés. Champ absent = inchangé.
+ * Réglages → Mots remplacés. Champ absent = inchangé.
  * @param {{rules?: Array<{from: string[], to: string}>, learn?: boolean}} body
  */
 export const saveUserCorrections = (body) => post('/transcript-corrections', body);

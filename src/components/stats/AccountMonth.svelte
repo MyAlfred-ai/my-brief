@@ -81,7 +81,9 @@
   $: limitLabel = limited ? formatMinutes($quota.limitMinutes, qt) : '';
   $: big = exhausted ? ms.exhaustedBig : formatMinutes($quotaNow.remainingMinutes, qt);
   $: sub = exhausted
-    ? fill(qt.renewal, { month: renewalMonth })
+    ? $quota.demo
+      ? fill(qt.demoHint, { limit: limitLabel })
+      : fill(qt.renewal, { month: renewalMonth })
     : fill(ms.remainingOf, { limit: limitLabel });
 
   $: pace = limited && !exhausted && credit?.pace ? credit.pace : null;

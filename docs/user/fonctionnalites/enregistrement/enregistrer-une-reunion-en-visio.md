@@ -38,17 +38,26 @@ seule option qui ne partage rien d'autre que la réunion.
 ## Étapes
 
 1. Ouvrez votre réunion et laissez-la tourner.
-2. Dans myBrief, cliquez **Démarrer** — ou **Nouvelle réunion** si une réunion est affichée.
-   Autorisez le micro si le navigateur le demande.
-3. L'écran **Quel type de réunion ?** s'affiche. Sous le titre, **Consentement obligatoire** :
-   assurez-vous que tous les participants acceptent l'enregistrement, puis cliquez **Réunion avec
-   visio**. La fenêtre de partage du navigateur s'ouvre aussitôt.
-4. Dans la fenêtre de partage du navigateur, choisissez **Onglet** et l'onglet de votre réunion, ou
+2. Dans myBrief, sur l'accueil, choisissez **En visio**, sous le grand bouton **Démarrer** : « Le son de
+   la visio est capté : MyBrief entend aussi les participants à distance. » myBrief retient ce choix
+   sur cet appareil. Si une réunion est affichée, **Accueil**, dans la colonne de gauche, ramène à
+   l'accueil.
+3. Cliquez **Démarrer**. Autorisez le micro si le navigateur le demande.
+4. La fenêtre **Partager la visio** s'affiche. Sous le titre, **Consentement obligatoire** :
+   assurez-vous que tous les participants acceptent l'enregistrement, puis cliquez **Choisir l’onglet
+   de la visio**. La fenêtre de partage du navigateur s'ouvre aussitôt. Sous le bouton, un rappel dit
+   quoi partager et quelle case cocher. En bas, **Micro seul** démarre sans le son de la visio, et
+   **Annuler** renonce à démarrer.
+5. Dans la fenêtre de partage du navigateur, choisissez **Onglet** et l'onglet de votre réunion, ou
    **Tout l'écran**.
-5. **Cochez la case de partage de l'audio**, en bas de la fenêtre. C'est la case que tout le monde
+6. **Cochez la case de partage de l'audio**, en bas de la fenêtre. C'est la case que tout le monde
    oublie : sans elle, le partage se fait en silence.
-6. Cliquez **Partager**. Vous avez 90 secondes pour faire ces choix ; au-delà, myBrief continue avec
+7. Cliquez **Partager**. Vous avez 90 secondes pour faire ces choix ; au-delà, myBrief continue avec
    le micro seul.
+
+**Par Nouvelle réunion.** **Nouvelle réunion**, en haut de la colonne de gauche, démarre aussitôt et
+affiche l'écran **Quel type de réunion ?**, avec le même rappel du consentement : cliquez **Réunion
+avec visio**. La fenêtre de partage du navigateur s'ouvre ; suivez les étapes 5 à 7.
 
 ## Résultat
 

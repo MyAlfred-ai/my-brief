@@ -26,7 +26,7 @@
   import IconShield from '~icons/solar/shield-user-linear';
   import ConfigAlertDot from './ui/ConfigAlertDot.svelte';
   import { auth } from '../stores/auth.js';
-  import { activePanel } from '../stores/panels.js';
+  import { activePanel, soloPage } from '../stores/panels.js';
   import { uiText } from '../store.js';
   import { accountView } from '../utils/userIdentity.js';
 
@@ -37,6 +37,9 @@
   export let compact = false;
 
   $: isAdmin = accountView($auth.user).isAdmin;
+  // Une page ouverte seule (« Mes tags », depuis la colonne) n'est pas « dans
+  // Réglages » pour qui regarde : c'est sa tuile qui s'allume, pas ce bouton.
+  $: openSpace = $soloPage ? null : $activePanel;
   // `name` est le nom accessible : « Admin » tient dans le bouton, un lecteur
   // d'écran entend « Administration ».
   $: buttons = [
@@ -62,9 +65,9 @@
     <button
       type="button"
       class="aa-btn"
-      class:aa-btn-on={$activePanel === button.id}
+      class:aa-btn-on={openSpace === button.id}
       aria-label={button.name}
-      aria-current={$activePanel === button.id ? 'page' : undefined}
+      aria-current={openSpace === button.id ? 'page' : undefined}
       title={button.alert ? undefined : button.name}
       on:click={() => onAction(button.id)}
     >

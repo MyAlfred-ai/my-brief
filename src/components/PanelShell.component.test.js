@@ -32,6 +32,26 @@ function setup() {
   return onClose;
 }
 
+describe('PanelShell — page ouverte seule', () => {
+  it('`bare` efface le bandeau sans retirer « Fermer », et Échap ferme toujours', async () => {
+    const onClose = vi.fn();
+    render(PanelShell, {
+      props: { title: 'Réglages', onClose, closeLabel: 'Fermer', bare: true },
+    });
+    expect(document.querySelector('.shell-overlay').classList.contains('shell-bare')).toBe(true);
+    // Toujours dans la page : le clavier y arrive, et la règle du calque du
+    // dessus (utils/backNavigation.js) le trouve.
+    expect(screen.getByRole('button', { name: 'Fermer' })).toBeTruthy();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('sans `bare`, le bandeau reste celui du panneau', () => {
+    setup();
+    expect(document.querySelector('.shell-overlay').classList.contains('shell-bare')).toBe(false);
+  });
+});
+
 describe('PanelShell — Échap', () => {
   it('referme le panneau, comme « Fermer »', async () => {
     const onClose = setup();

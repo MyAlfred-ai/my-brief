@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-**Administration → Organisation → Authentification**, carte **Page de connexion** : une pastille par
+**Administration → Les personnes → Connexion**, carte **Page de connexion** : une pastille par
 mode — **Email et mot de passe**, **Google**, **Microsoft** et, s'il existe encore, **SSO historique**.
 
 ## Étapes

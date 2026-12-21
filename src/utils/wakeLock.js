@@ -7,6 +7,10 @@
  *      Safari where Wake Lock alone does not survive the screen lock button).
  *   3. Off-screen canvas 1×1 animation + 30s reacquire poll (legacy fallback).
  *
+ * No CSS animation on <body> any more: it never kept the screen awake (only the
+ * Wake Lock and the video do), and an endless animation — even opacity
+ * 1 ↔ 0.9999 — makes the page redraw every frame for the whole meeting.
+ *
  * Embedded data URLs courtesy of richtr/NoSleep.js (MIT).
  */
 
@@ -155,8 +159,6 @@ export function createWakeLockManager(getIsRecording) {
       };
       document.addEventListener('visibilitychange', visibilityHandler);
     }
-
-    document.body.classList.add('keep-screen-awake');
   }
 
   function stopCanvasKeepAlive() {
@@ -171,9 +173,6 @@ export function createWakeLockManager(getIsRecording) {
     if (visibilityHandler) {
       document.removeEventListener('visibilitychange', visibilityHandler);
       visibilityHandler = null;
-    }
-    if (typeof document !== 'undefined') {
-      document.body.classList.remove('keep-screen-awake');
     }
   }
 

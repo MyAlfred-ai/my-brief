@@ -5,7 +5,7 @@ sidebar:
   order: 9
 ---
 
-La page **Administration → Coûts → Consommation** montre l'usage de myBrief sur la période choisie :
+La page **Administration → Fournisseurs et coûts → Consommation** montre l'usage de myBrief sur la période choisie :
 combien de réunions, combien de temps enregistré, qui s'en sert régulièrement et qui ne s'en sert pas,
 quels templates reviennent. Et ce que cet usage coûte en IA, en euros.
 
@@ -38,8 +38,8 @@ démarré**. Les semaines se comptent depuis la création du compte quand elle e
 **Les durées n'existent que depuis août 2026.** Les réunions plus anciennes comptent dans le nombre de
 réunions, mais pas dans les durées ni les moyennes ; l'écran le signale — « Sur 12 réunions sur 40 ».
 
-**Le crédit de temps de chacun** se suit sur sa propre page : **Administration → Coûts → Crédit de
-temps**. Un utilisateur, lui, ne voit que sa propre consommation, dans **Réglages → Usage & crédits**.
+**Le crédit de temps de chacun** se suit ailleurs : dans la partie **Crédit de temps**, en bas de la page
+**Administration → Les personnes → Groupes et crédit de temps**, sous les groupes. Un utilisateur, lui, ne voit que sa propre consommation, dans **Réglages → Usage & crédits**.
 
 **Les dépenses d'IA sont estimées**, sur la même période et le même périmètre : les volumes mesurés, les
 modèles en service et les derniers tarifs publics relevés. **Actualiser les tarifs** les relève en ligne.
@@ -55,7 +55,7 @@ Rien à configurer : la page se consulte.
 | **Exporter en PDF** | Consommation, en haut à droite | Un rapport des sections cochées, sur la période et le périmètre affichés | [Exporter les statistiques](exporter-les-statistiques.md) |
 | **Exporter en CSV** | Consommation → Utilisation par utilisateur | Le tableau par utilisateur, pour un tableur | [Exporter les statistiques](exporter-les-statistiques.md) |
 | **Actualiser les tarifs** | Consommation → Dépenses d'IA estimées | Les prix des modèles et le taux de change de l'estimation | [Estimer les dépenses d'IA](estimer-les-depenses-ia.md) |
-| **Filtrer par groupe** | Crédit de temps | Les comptes et les compteurs d'un seul groupe | [Suivre le crédit de l'équipe](suivre-le-credit-de-l-equipe.md) |
+| **Filtrer par groupe** | Groupes et crédit de temps → partie Crédit de temps | Les comptes et les compteurs d'un seul groupe | [Suivre le crédit de l'équipe](suivre-le-credit-de-l-equipe.md) |
 
 ## Exemples de configuration
 

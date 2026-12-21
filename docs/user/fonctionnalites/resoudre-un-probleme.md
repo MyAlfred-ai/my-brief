@@ -9,14 +9,14 @@ sidebar:
 
 | Ce qui arrive | Cause probable, et quoi faire |
 |---|---|
-| Rien ne se transcrit | Le micro n'est pas autorisé, ou ce n'est pas le bon : autorisez-le dans le navigateur, puis vérifiez **Réglages → Pendant la réunion → Micro et son**. Voir [Enregistrer une réunion](enregistrement/enregistrer-une-reunion.md). |
+| Rien ne se transcrit | Le micro n'est pas autorisé, ou ce n'est pas le bon : autorisez-le dans le navigateur, puis vérifiez **Réglages → Micro et son**. Voir [Enregistrer une réunion](enregistrement/enregistrer-une-reunion.md). |
 | « Micro refusé : autorisez-le pour MyBrief dans les réglages du navigateur ou du téléphone, puis relancez l'enregistrement. » | Autorisez le micro dans les réglages du navigateur — ou du téléphone, pour l'application —, puis **Démarrer**. |
 | « Le micro est déjà utilisé par une autre application. Fermez-la, puis réessayez. » | Une visio ou un dictaphone tient le micro : fermez-le, puis **Démarrer**. |
-| « Aucun micro détecté… » | Branchez un micro, ou choisissez-en un autre dans **Réglages → Pendant la réunion → Micro et son**. |
-| Vos interlocuteurs en visio n'apparaissent pas | Le partage d'écran n'a pas été fait avec son audio. Voir [Enregistrer une réunion en visio](enregistrement/enregistrer-une-reunion-en-visio.md) ; dans Firefox ou Safari, [Enregistrer une visio dans Firefox ou Safari](enregistrement/enregistrer-une-visio-dans-firefox-ou-safari.md). |
+| « Aucun micro détecté… » | Branchez un micro, ou choisissez-en un autre dans **Réglages → Micro et son**. |
+| Vos interlocuteurs en visio n'apparaissent pas | La réunion a démarré **Sur place**, ou le partage d'écran n'a pas été fait avec son audio. Voir [Enregistrer une réunion en visio](enregistrement/enregistrer-une-reunion-en-visio.md) ; dans Firefox ou Safari, [Enregistrer une visio dans Firefox ou Safari](enregistrement/enregistrer-une-visio-dans-firefox-ou-safari.md). |
 | La transcription est dans la mauvaise langue | La langue de l'interface est celle de la transcription. Voir [Changer la langue](configuration/changer-la-langue.md). |
 | L'enregistrement s'est arrêté seul | La question « Toujours en réunion ? » est restée sans réponse, ou la limite de huit heures est atteinte. Voir [Reprendre une réunion interrompue](pause-et-fin/reprendre-une-reunion-interrompue.md). |
-| L'onglet s'est fermé, ou le téléphone a fermé myBrief, en pleine réunion | Rouvrez myBrief sur le même appareil : **Reprendre** continue la même réunion, chronomètre compris. Voir [Reprendre une réunion interrompue](pause-et-fin/reprendre-une-reunion-interrompue.md). |
+| L'onglet s'est fermé, ou le téléphone a fermé myBrief, en pleine réunion | Rouvrez myBrief sur le même appareil : **Reprendre** continue la même réunion, chronomètre compris. Sur téléphone, si la coupure est récente, la reprise part seule après « Reprise automatique dans 5 s. ». Voir [Reprendre une réunion interrompue](pause-et-fin/reprendre-une-reunion-interrompue.md). |
 | Sur téléphone, un appel ou une autre application a coupé le micro | myBrief relance l'enregistrement à votre retour ; si le message « Enregistrement interrompu » reste affiché, touchez l'écran. Voir [Enregistrer sur son téléphone](enregistrement/enregistrer-sur-son-telephone.md). |
 | Sur téléphone, l'enregistrement s'est arrêté écran verrouillé | Dans le navigateur, gardez l'écran allumé. Voir [Enregistrer sur son téléphone](enregistrement/enregistrer-sur-son-telephone.md). |
 | « ❌ Crédit d'IA épuisé — transcription suspendue » | Le crédit du service d'IA de votre organisation est épuisé : prévenez votre administrateur. |
@@ -42,7 +42,7 @@ sidebar:
 | Une action a disparu de la liste | Elle a été masquée : **Actions masquées**, sous les cartes, puis **Rétablir**. Voir [Corriger et compléter les actions](detection-d-actions/corriger-et-completer-les-actions.md). |
 | « L'enregistrement des notes et des actions a échoué — vos dernières modifications ne sont pas sauvegardées. » | La connexion a lâché : vérifiez-la, puis retouchez vos notes ou une action pour relancer l'enregistrement. |
 | Le titre que vous aviez choisi a changé | Chaque génération de résumé redonne un titre : renommez après la dernière. Voir [Renommer ou supprimer une réunion](historique/renommer-ou-supprimer-une-reunion.md). |
-| Vous ne trouvez plus une réunion | La recherche porte sur le titre et tient compte des accents ; un filtre de tag est peut-être actif. Voir [Retrouver une réunion](historique/retrouver-une-reunion.md). |
+| Vous ne trouvez plus une réunion | Dans **Mes réunions**, un tag est peut-être choisi dans **Tags** : **Tout afficher**. Pendant un enregistrement, la liste est repliée : cliquez **Mes réunions** pour la déplier. La recherche porte sur le titre, le tag, ce qui a été dit et le compte rendu — ces deux derniers à partir de deux caractères. Voir [Retrouver une réunion](historique/retrouver-une-reunion.md). |
 | La même réunion apparaît deux fois | Une reprise après coupure ouvrait autrefois une seconde ligne ; elle continue désormais la même réunion. Supprimez la ligne incomplète. Voir [Renommer ou supprimer une réunion](historique/renommer-ou-supprimer-une-reunion.md). |
 
 ## L'envoi et le dépôt

@@ -662,9 +662,107 @@ describe('/api/history?view=list, /history/item, /history/status', () => {
       '/api/history?view=list',
       '/api/history/item?meetingId=m1',
       '/api/history/status?meetingId=m1',
+      '/api/history/search?q=budget',
     ]) {
       expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
     }
+  });
+});
+
+/**
+ * « Mes réunions » cherche aussi dans ce qui a été dit et écrit. Les contrats :
+ * jamais une réunion d'un autre compte, un extrait et pas le contenu, les
+ * accents ignorés, et une requête qui ne peut pas devenir un opérateur.
+ */
+describe('/api/history/search', () => {
+  const at = new Date().toISOString();
+  const seed = () => ({
+    resume: [
+      {
+        _id: 's1',
+        email: EMAIL,
+        meetingId: 'm1',
+        title: 'Point budget',
+        now: at,
+        transcription:
+          'Alice : on revoit le budget du trimestre.\nBob : la réunion de lundi est décalée.',
+        resume: '<p>Décision : <strong>gel</strong> des embauches.</p>',
+      },
+      {
+        _id: 's2',
+        email: EMAIL,
+        meetingId: 'm2',
+        title: 'Rétro',
+        now: at,
+        transcription: 'Rien à signaler.',
+        resume: '<h2>En bref</h2><p>Le gel des embauches est confirmé.</p>',
+      },
+      {
+        _id: 's3',
+        email: 'autre@ailleurs.fr',
+        meetingId: 'm9',
+        title: 'Pas à moi',
+        now: at,
+        transcription: 'Le budget de quelqu’un d’autre.',
+      },
+    ],
+  });
+  const get = (app, url) => app.inject({ method: 'GET', url, headers: identityHeaders(EMAIL) });
+
+  it('trouve dans la transcription, avec un extrait situé — jamais chez un autre compte', async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const res = await get(app, '/api/history/search?q=budget');
+    expect(res.statusCode).toBe(200);
+    const { results } = res.json();
+    expect(results).toHaveLength(1);
+    const [hit] = results;
+    expect(hit).toMatchObject({ meetingId: 'm1', source: 'transcription' });
+    expect(hit.excerpt.text).toBe('Alice : on revoit le budget du trimestre.');
+    expect(hit.excerpt.text.slice(hit.excerpt.start, hit.excerpt.start + hit.excerpt.length)).toBe(
+      'budget',
+    );
+    // La ligne d'à côté ne déborde pas dans l'extrait, le reste ne voyage pas.
+    expect(JSON.stringify(results)).not.toContain('lundi');
+  });
+
+  it('ignore les accents, dans les deux sens', async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const sansAccent = (await get(app, '/api/history/search?q=reunion')).json().results;
+    expect(sansAccent.map((hit) => hit.meetingId)).toEqual(['m1']);
+    const accent = (await get(app, '/api/history/search?q=d%C3%A9cal%C3%A9e')).json().results;
+    expect(accent.map((hit) => hit.meetingId)).toEqual(['m1']);
+  });
+
+  it('cherche aussi dans le compte rendu, texte sans balises', async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    // Le filtre lit le HTML brut : un mot entier, pas une phrase coupée par une balise.
+    const { results } = (await get(app, '/api/history/search?q=embauches')).json();
+    expect(results.map((hit) => [hit.meetingId, hit.source])).toEqual([
+      ['m1', 'summary'],
+      ['m2', 'summary'],
+    ]);
+    expect(results[0].excerpt.text).toBe('Décision : gel des embauches.');
+  });
+
+  it('une requête trop courte, trop longue ou qui n’est pas une chaîne → 400', async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    for (const url of [
+      '/api/history/search',
+      '/api/history/search?q=a',
+      `/api/history/search?q=${'x'.repeat(101)}`,
+      '/api/history/search?q[$ne]=x',
+    ]) {
+      const res = await get(app, url);
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toEqual({ error: 'search_query_invalid' });
+    }
+  });
+
+  it('les métacaractères sont du texte, pas des opérateurs', async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const res = await get(app, '/api/history/search?q=.*');
+    expect(res.statusCode).toBe(200);
+    expect(res.json().results).toEqual([]);
   });
 });
 

@@ -9,7 +9,7 @@ Un **résumé** est le compte rendu que l'IA rédige à partir de la transcripti
 forme décidée par un [template](../templates/index.md). Il s'affiche dans l'onglet **Résumé** de la
 réunion : vous pouvez le retoucher, en générer d'autres versions et le partager.
 
-![La carte de génération, ouverte par Nouveau résumé sur la réunion Comité de pilotage : les six templates fournis, Standard coché avec sa pastille 1 p. ; dessous, le Pagimètre réglé sur 1 page, environ 113 mots, avec l'avertissement « Réunion courte » ; puis Ajouter au compte rendu, la tuile Actions détectées allumée avec ses 3 actions et la tuile Infographie éteinte ; en bas, Annuler et Générer.](../../images/nouveau-resume.png)
+![La carte de génération, ouverte par Nouveau résumé sur la réunion Comité de pilotage : en haut, le Tag de la réunion, Projet Atlas ; puis les six templates fournis, Standard coché avec sa pastille 1 p. ; dessous, le Pagimètre réglé sur 1 page, environ 113 mots, avec l'avertissement « Réunion courte » ; puis Ajouter au compte rendu, la tuile Actions détectées allumée avec ses 3 actions et la tuile Infographie éteinte ; en bas, Annuler et Générer.](../../images/nouveau-resume.png)
 
 ## À quoi ça sert
 
@@ -18,9 +18,9 @@ transcription ou de prendre des notes pendant que les autres parlent.
 
 ## Comment ça marche
 
-**Quand le générer.** Cliquez **Terminer**, dans la barre du bas, puis **Résumer maintenant**.
-**Résumer maintenant arrête définitivement l'enregistrement.** Vous pouvez aussi terminer par
-**Enregistrer sans résumé** et résumer plus tard, depuis l'historique, avec **Nouveau résumé**.
+**Quand le générer.** Cliquez **Terminer**, dans la barre du bas, puis **Enregistrer et rédiger le compte rendu**.
+**Enregistrer et rédiger le compte rendu arrête définitivement l'enregistrement.** Vous pouvez aussi terminer par
+**Enregistrer, rédiger plus tard** et résumer plus tard, depuis **Mes réunions**, avec **Nouveau résumé**.
 
 **Ce que vous choisissez**, dans la carte de génération : le template, sa longueur en pages quand il
 propose le **Pagimètre** — **Standard** le propose, réglé sur 1 page —, des **Instructions
@@ -73,6 +73,7 @@ longueur de la réunion ; au-delà de cinq minutes, la génération est abandonn
 | Passer d'une version à l'autre, en supprimer | [Gérer les versions d'un résumé](gerer-les-versions.md) |
 | Corriger ou compléter le texte produit | [Éditer un résumé](editer-un-resume.md) |
 | Résumer la réunion en une page visuelle | [Créer une infographie](creer-une-infographie.md) |
+| Obtenir une image plus libre, dessinée par l'IA | [Créer une infographie illustrée](creer-une-infographie-illustree.md) |
 
 Pour envoyer, déposer ou télécharger le compte rendu : [Les actions après réunion](../actions/index.md).
 
@@ -89,7 +90,7 @@ l'infographie est proposée.
 
 ## Exemples
 
-**Un rendez-vous client.** **Terminer**, **Résumer maintenant**, template **Standard**, instruction « mets en avant les
+**Un rendez-vous client.** **Terminer**, **Enregistrer et rédiger le compte rendu**, template **Standard**, instruction « mets en avant les
 objections du client », **Générer →**. Deux minutes plus tard, le compte rendu part par mail.
 
 **Deux publics, une réunion.** Un premier résumé **Standard** pour l'équipe, puis **Nouveau résumé**
@@ -99,7 +100,7 @@ avec **Réunion de décision** pour la direction : deux onglets, deux documents.
 résumé**. Le nouveau compte rendu écrit le bon nom ; l'ancien reste dans l'onglet précédent.
 
 **Une réunion résumée le lendemain.** Terminée par **Enregistrer** la veille, elle est résumée le matin
-depuis l'historique. La pastille **📅 Date** porte alors la date du jour.
+depuis **Mes réunions**. La pastille **📅 Date** porte alors la date du jour.
 
 ## Voir aussi
 

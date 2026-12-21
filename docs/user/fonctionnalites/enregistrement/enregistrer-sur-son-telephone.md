@@ -16,10 +16,15 @@ myBrief sur l'écran d'accueil, et l'application Android quand votre organisatio
 ## Enregistrer
 
 1. Tenez le téléphone **en portrait** : myBrief est conçu pour ce sens.
-2. Touchez **Démarrer**, ou le **+** en haut à droite, à côté de votre avatar — il est là tant qu'aucune
-   réunion n'est en cours, même une réunion terminée sous les yeux.
+2. Touchez le grand bouton **Démarrer**, au centre de l'accueil, ou le **+** en haut à droite, à côté
+   de votre avatar — il est là tant qu'aucune réunion n'est en cours, même une réunion terminée sous
+   les yeux. Sur téléphone, pas de choix **Sur place** / **En visio** : le micro seul.
 3. Autorisez le micro.
 4. Posez le téléphone au centre de la table, micro vers les participants.
+
+Pour choisir le tag ou le micro avant de commencer, touchez d'abord l'icône des réglages, sous
+**Démarrer** — « Options de la réunion » : **Avant de démarrer** monte du bas de l'écran, avec son
+propre bouton **Démarrer**.
 
 ## Pendant la réunion
 
@@ -31,14 +36,14 @@ que le micro écoute.
 | **Notes** | Ouvre vos notes en plein écran ; un point signale qu'il y en a |
 | **Actions** | Ouvre la liste des actions détectées ; le compteur donne leur nombre, et le bouton clignote à chaque nouvelle action |
 | **Pause** | Suspend l'enregistrement. Elle devient **Reprendre**, et la barre rappelle « En pause — la réunion n'est pas terminée » |
-| **Terminer** | Ouvre « Terminer la réunion ? » : **Résumer maintenant**, **Enregistrer sans résumé** ou **Supprimer la réunion**, chaque choix expliqué en une ligne. **Annuler** referme sans rien changer |
+| **Terminer** | Ouvre « Terminer la réunion ? » : **Enregistrer et rédiger le compte rendu**, **Enregistrer, rédiger plus tard** ou **Supprimer la réunion**, chaque choix expliqué en une ligne. **Annuler** referme sans rien changer |
 
 **Terminer** est là à tout moment, en pause ou non, comme sur ordinateur — voir
 [Terminer une réunion](../pause-et-fin/terminer-une-reunion.md).
 
 ## En fin de réunion
 
-- **Terminer**, dans la barre du bas, propose **Résumer maintenant**, **Enregistrer sans résumé** ou
+- **Terminer**, dans la barre du bas, propose **Enregistrer et rédiger le compte rendu**, **Enregistrer, rédiger plus tard** ou
   **Supprimer la réunion** — voir [Terminer une réunion](../pause-et-fin/terminer-une-reunion.md).
 - Une fois la réunion arrêtée, **Notes** et **Actions** restent accessibles par deux boutons en bas à
   droite de l'écran.
@@ -56,8 +61,9 @@ que le micro écoute.
 ## Le bouton retour, dans l'application Android
 
 Le bouton — ou le geste — retour ferme ce qui est ouvert, une chose à la fois : un menu, une fenêtre,
-le menu **Partager**, les notes ou les actions, **Réglages**, le menu de l'historique. Une
-fenêtre de suppression se referme comme par **Annuler** : rien n'est supprimé.
+le menu **Partager**, les notes ou les actions, **Réglages**, le menu d'une réunion dans **Mes
+réunions**, le menu de la barre du haut, **Avant de démarrer**.
+Une fenêtre de suppression se referme comme par **Annuler** : rien n'est supprimé.
 
 Quand plus rien n'est ouvert, l'application passe en arrière-plan, comme n'importe quelle application
 Android. **Une réunion en cours continue** : la notification « Enregistrement en cours… » le rappelle.
@@ -82,10 +88,14 @@ n'est pas arrêtée :
 - un repère « Enregistrement interrompu pendant … » marque le trou dans la transcription. Ce qui s'est
   dit pendant ce temps n'a pas été capté ;
 - si le message « ⚠️ Enregistrement interrompu (appel, autre application) — touchez l'écran pour le
-  reprendre » reste affiché, touchez l'écran, n'importe où.
+  reprendre » reste affiché, touchez l'écran, n'importe où ;
+- si le téléphone a mis la réunion en pause pendant l'appel, elle repart seule à votre retour :
+  « ✅ Réunion reprise automatiquement après … d'interruption ».
 
 Si le téléphone a fermé myBrief entre-temps, la fenêtre **Réunion interrompue** vous attend à la
-réouverture : **Reprendre** continue la même réunion, chronomètre compris — voir
+réouverture et reprend d'elle-même au bout de cinq secondes (« Reprise automatique dans 5 s. ») :
+la même réunion continue, chronomètre compris. **Ne pas reprendre automatiquement** ou **Terminer
+la réunion** si vous préférez — voir
 [Reprendre une réunion interrompue](../pause-et-fin/reprendre-une-reunion-interrompue.md).
 
 ## Sans réseau

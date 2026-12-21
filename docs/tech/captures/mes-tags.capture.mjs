@@ -19,7 +19,7 @@ export default {
   },
 
   async preparer(page) {
-    await page.locator('.sb-user-name', { hasText: 'Camille Martin' }).waitFor();
+    await page.locator('.sb-user-details', { hasText: 'Camille Martin' }).waitFor();
     await page.getByRole('button', { name: 'Réglages', exact: true }).click();
     await page.getByRole('tab', { name: 'Mes tags', exact: true }).click();
     await page.getByText('Projet Atlas', { exact: true }).first().click();

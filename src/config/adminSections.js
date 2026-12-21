@@ -10,11 +10,19 @@
  * d'organisation. Comme pour configSections.js, ne restent dans le panneau que
  * les icônes — des composants Svelte, qui n'ont rien à faire ici.
  *
- * Un TABLEAU DE BORD pour accueil, puis cinq RUBRIQUES repliables, celles de
- * MIA : Personnes, Modèles IA, Capacités, Coûts, Organisation. Les
- * identifiants des pages sont ceux sous lesquels le diagnostic du serveur
- * (lib/configChecks.js) range ses constats : `ai` est « Clés API », `branding`
- * « Marque & apparence », `company` « Entreprise ».
+ * Un TABLEAU DE BORD pour accueil, puis cinq GROUPES rangés par MOMENT, comme
+ * la colonne de « Réglages » : les personnes, pendant la réunion, après la
+ * réunion, l'organisation, les fournisseurs. Une page par SUJET : le modèle de
+ * rédaction vit avec les templates, l'infographie avec son moteur. Les
+ * rubriques d'avant (Modèles IA, Capacités, Coûts) suivaient la technique : il
+ * fallait savoir que l'infographie illustrée était un « modèle » pour la
+ * trouver.
+ *
+ * Les identifiants sous lesquels le diagnostic du serveur
+ * (lib/configChecks.js) range ses constats sont GARDÉS : `ai` est « Clés
+ * API », `branding` « Identité », `company` « Vocabulaire et corrections »,
+ * `actions` « Envoi et dépôt », `auth` « Connexion », `stats`
+ * « Consommation ».
  *
  * AJOUTER UNE PAGE : une ligne ici, son icône et son écran dans AdminPanel, ses
  * réglages dans config/settingsSearch.js, et la page du sujet dans
@@ -22,17 +30,17 @@
  */
 
 /**
- * Rubriques, dans l'ordre de la colonne — clé stable (le pli se mémorise
- * dessus, la langue change le libellé).
+ * Groupes, dans l'ordre de la colonne — clé stable, la langue change le
+ * libellé.
  *
  * @type {Record<string, {label: (t: object) => string}>}
  */
 export const ADMIN_RUBRICS = {
   people: { label: (t) => t.adminPanel.groupPeople },
-  models: { label: (t) => t.adminPanel.groupModels },
-  capabilities: { label: (t) => t.adminPanel.groupCapabilities },
-  costs: { label: (t) => t.adminPanel.groupCosts },
+  during: { label: (t) => t.adminPanel.groupDuring },
+  after: { label: (t) => t.adminPanel.groupAfter },
   organization: { label: (t) => t.adminPanel.groupOrganization },
+  providers: { label: (t) => t.adminPanel.groupProviders },
 };
 
 /**
@@ -44,29 +52,29 @@ export const ADMIN_RUBRICS = {
 
 /** @type {AdminSection[]} — dans l'ordre de la colonne. */
 export const ADMIN_SECTIONS = [
-  // Hors rubrique, en tête : l'accueil de l'administration.
+  // Hors groupe, en tête : l'accueil de l'administration.
   { id: 'dashboard', label: (t) => t.adminDashboard.tabLabel },
-  // Personnes — les comptes, puis les groupes : ce sont des ensembles de
-  // comptes, et la fiche d'un compte y renvoie.
+  // Les personnes — les comptes, les groupes (leurs droits et leur crédit de
+  // temps, avec son suivi), puis la façon dont on se connecte.
   { id: 'users', rubric: 'people', label: (t) => t.adminUsers.tabLabel },
-  { id: 'groups', rubric: 'people', label: (t) => t.adminGroups.tabLabel },
-  // Modèles IA — les clés des fournisseurs, puis les modèles qui
-  // transcrivent, rédigent et dessinent (AiTab, deux vues).
-  { id: 'ai', rubric: 'models', label: (t) => t.adminAi.tabLabel },
-  { id: 'ai-models', rubric: 'models', label: (t) => t.adminAi.modelsTabLabel },
-  // Capacités — ce que l'installation propose autour d'une réunion. L'Aide IA
-  // d'une réunion, puis le cerveau partagé qu'elle peut consulter.
-  { id: 'templates', rubric: 'capabilities', label: (t) => t.adminTemplates.tabLabel },
-  { id: 'actions', rubric: 'capabilities', label: (t) => t.adminActions.tabLabel },
-  { id: 'aihelp', rubric: 'capabilities', label: (t) => t.adminAiHelp.tabLabel },
-  { id: 'mybrain', rubric: 'capabilities', label: (t) => t.adminMyBrain.tabLabel },
-  // Coûts — le crédit de temps de chacun (fixé par les groupes), puis ce que
-  // l'installation consomme et dépense.
-  { id: 'credits', rubric: 'costs', label: (t) => t.myStats.creditsTabLabel },
-  { id: 'stats', rubric: 'costs', label: (t) => t.adminStats.tabLabel },
-  // Organisation — les mots de l'organisation, son apparence (BrandingTab,
-  // deux vues), puis la façon dont on s'y connecte.
-  { id: 'company', rubric: 'organization', label: (t) => t.adminBranding.companyTabLabel },
-  { id: 'branding', rubric: 'organization', label: (t) => t.adminBranding.tabLabel },
-  { id: 'auth', rubric: 'organization', label: (t) => t.adminAuth.tabLabel },
+  { id: 'groups', rubric: 'people', label: (t) => t.adminPanel.pageGroups },
+  { id: 'auth', rubric: 'people', label: (t) => t.adminPanel.pageAuth },
+  // Pendant la réunion — ce qui écrit, puis ce qui intervient.
+  { id: 'transcription', rubric: 'during', label: (t) => t.adminPanel.pageTranscription },
+  { id: 'aihelp', rubric: 'during', label: (t) => t.adminAiHelp.tabLabel },
+  // Après la réunion — le compte rendu (son modèle ET ses templates),
+  // l'infographie (gabarits, illustrée, moteur), les boutons d'envoi, MyBrain,
+  // puis le serveur MCP qui ouvre les réunions aux assistants IA (MIA,
+  // Claude…).
+  { id: 'summary', rubric: 'after', label: (t) => t.adminPanel.pageSummary },
+  { id: 'infographic', rubric: 'after', label: (t) => t.adminPanel.pageInfographic },
+  { id: 'actions', rubric: 'after', label: (t) => t.adminPanel.pageActions },
+  { id: 'mybrain', rubric: 'after', label: (t) => t.adminMyBrain.tabLabel },
+  { id: 'mcp', rubric: 'after', label: (t) => t.adminMcp.tabLabel },
+  // L'organisation — ce qu'on en voit (BrandingTab, vue `look`), puis ses mots.
+  { id: 'branding', rubric: 'organization', label: (t) => t.adminPanel.pageBranding },
+  { id: 'company', rubric: 'organization', label: (t) => t.adminPanel.pageCompany },
+  // Fournisseurs et coûts — les clés, puis ce que l'installation dépense.
+  { id: 'ai', rubric: 'providers', label: (t) => t.adminAi.tabLabel },
+  { id: 'stats', rubric: 'providers', label: (t) => t.adminStats.tabLabel },
 ];

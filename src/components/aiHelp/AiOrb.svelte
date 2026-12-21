@@ -1,7 +1,7 @@
 <script>
   /**
    * L'orbe — le visage de l'Aide IA. Partout où l'IA est présente (carte de
-   * démarrage, pastille du dock, en-tête de ses cartes), c'est lui qu'on voit,
+   * démarrage, bouton de l'en-tête de réunion, en-tête de ses cartes), c'est lui qu'on voit,
    * dans la teinte réservée à l'IA (--ai, styles/tokens.css).
    *
    * Au centre de l'anneau, une sonnette de comptoir — celle d'un hôtel : on
@@ -9,9 +9,13 @@
    *
    * Quatre états, qui se lisent sans texte :
    *   off     éteinte — un anneau gris, immobile
-   *   listen  à l'écoute — l'anneau tourne lentement, la sonnette respire
+   *   listen  à l'écoute — immobile, dans la teinte de l'IA
    *   think   elle cherche — l'anneau tourne vite
    *   speak   elle intervient — la sonnette tinte, des ondes en partent
+   *
+   * `listen` est l'état de toute la réunion : il ne bouge pas. Un anneau qui
+   * tourne sans fin redessine l'écran 60 fois par seconde pendant des heures,
+   * sur un téléphone tenu allumé. Seuls les états brefs (think, speak) s'animent.
    *
    * Purement décoratif pour un lecteur d'écran : l'état est toujours dit en
    * toutes lettres par le composant qui le porte.
@@ -83,12 +87,6 @@
     height: 52%;
   }
 
-  .ai-orb-listen .ai-orb-ring {
-    animation: ai-orb-spin 10s linear infinite;
-  }
-  .ai-orb-listen .ai-orb-core {
-    animation: ai-orb-breathe 3s ease-in-out infinite;
-  }
   .ai-orb-think .ai-orb-ring {
     animation: ai-orb-spin 0.9s linear infinite;
   }

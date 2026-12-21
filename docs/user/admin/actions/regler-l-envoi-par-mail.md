@@ -5,8 +5,9 @@ sidebar:
   order: 3
 ---
 
-**Administration → Capacités → Actions**, tuile **Envoyer par mail** : un clic la déplie. Fermée, elle
-rappelle le plafond — « 10 destinataires au plus ».
+**Administration → Après la réunion → Envoi et dépôt**, carte **Envoyer par mail**, sous **Les boutons
+proposés** : ses réglages sont visibles d'emblée. Son en-tête rappelle le plafond — « 10 destinataires
+au plus ».
 
 ## Les réglages
 

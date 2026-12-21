@@ -6,8 +6,8 @@ sidebar:
 ---
 
 **Enregistrer une réunion**, c'est laisser myBrief l'écouter : il capte le son, l'écrit au fil de la
-parole, repère les actions et prépare le compte rendu. Tout commence par **Démarrer**, dans la barre du
-bas.
+parole, repère les actions et prépare le compte rendu. Tout commence par le grand bouton **Démarrer**,
+au centre de l'accueil.
 
 ## À quoi ça sert
 
@@ -29,15 +29,30 @@ non pour l'image, mais pour l'audio qui l'accompagne. Seuls **Chrome et Edge, su
 savent le faire. **Firefox et Safari** y arrivent avec un périphérique audio virtuel, installé une
 fois sur l'ordinateur : myBrief l'ouvre alors en plus du micro, sans partage d'écran.
 
-**Le déroulé.** Au clic sur **Démarrer**, le navigateur demande l'accès au micro, puis myBrief propose
-le partage d'écran. L'écran d'enregistrement s'affiche ensuite : « Enregistrement en cours… », un
-chronomètre, et la transcription qui s'écrit ligne après ligne. La réunion apparaît aussitôt dans
-l'historique, en italique.
+**L'accueil.** Quand aucune réunion n'est ouverte, myBrief affiche « Bonjour » suivi de votre prénom,
+et le grand bouton **Démarrer**. Sur ordinateur, dans un navigateur qui sait capter le son d'une visio
+— Chrome ou Edge, ou Firefox et Safari une fois le son de l'ordinateur réglé —, un choix **Sur place** /
+**En visio** se tient dessous ; myBrief s'en souvient sur cet appareil. Sur téléphone, pas de choix :
+le micro seul. À droite du choix, l'icône des réglages — « Options de la réunion » — ouvre **Avant de
+démarrer** : le tag, le micro et, si votre compte a l'Aide IA, **Alfred**. Rien n'y est obligatoire.
+
+**Le déroulé.** Au clic sur **Démarrer**, le navigateur demande l'accès au micro ; le bouton affiche
+« Ouverture du micro… » pendant ce temps. Avec **En visio**, dans Chrome ou Edge, la fenêtre
+**Partager la visio** ouvre ensuite le partage d'écran. L'écran d'enregistrement s'affiche alors. En
+haut, l'en-tête de la réunion : une pastille rouge et la durée qui avance — « 00:03 » —, le titre de
+la réunion, ou « Enregistrement en cours… » tant qu'elle n'en a pas, son tag et, sur ordinateur, les
+boutons **Actions** et **Notes**. Dessous, la transcription s'écrit ligne après ligne. La réunion
+apparaît aussitôt dans **Mes réunions**, « En cours ».
+
+**Nouvelle réunion**, en haut de la colonne de gauche — le **+** de la barre du haut sur téléphone —,
+vide l'écran et démarre aussitôt, sans le choix de l'accueil : sur ordinateur, là où ce choix serait
+proposé, elle pose la question **Quel type de réunion ?** — **Réunion en présentiel**, **Réunion avec
+visio** ou **Annuler**.
 
 **Le consentement des participants.** Enregistrer une réunion suppose l'accord de chacun : c'est à
-vous, qui la lancez, de le demander avant de démarrer. Sur ordinateur, la fenêtre **Quel type de
-réunion ?** le rappelle sous son titre — **Consentement obligatoire**. Sur téléphone, cette fenêtre
-ne s'affiche pas, et le rappel non plus.
+vous, qui la lancez, de le demander avant de démarrer. L'accueil le rappelle sous **Démarrer** : « Tous
+les participants doivent accepter l’enregistrement. » Les fenêtres **Quel type de réunion ?** et
+**Partager la visio** le rappellent sous leur titre — **Consentement obligatoire**.
 
 **Pas de séparation automatique des voix.** myBrief distingue deux sources, pas les personnes : tout ce
 que capte votre micro vous est attribué, et tous vos interlocuteurs à distance partagent l'étiquette
@@ -62,19 +77,20 @@ flowchart TB
   O -- "le texte" --> T@{ icon: "concept:transcription", label: "La transcription<br>votre nom, ou « Visio »" }
 ```
 
-**Vos minutes de réunion.** Si votre organisation a fixé un quota à votre groupe, un anneau entoure
-votre avatar, en bas de la colonne de gauche — en haut à droite sur téléphone —, et la ligne sous votre
-nom dit ce qu'il vous reste : « 1 h 15 restantes ». L'anneau se vide au fil du mois,
-descend en direct pendant une réunion, et change de couleur avec ce qui reste : vert, ambre sous la
-moitié, orange sous un cinquième. [Usage & crédits](../statistiques/index.md), dans **Réglages**,
-détaille le crédit et votre rythme ; sur téléphone, le bloc **Ce mois-ci** de la carte du compte —
-votre avatar — le résume, et **Voir le détail** y mène. Quota atteint,
-l'anneau passe en rouge, **Démarrer** affiche **Quota atteint**, et un message donne la date du
+**Vos minutes de réunion.** Si votre organisation a fixé un quota à votre groupe, votre avatar, en bas
+de la colonne de gauche — en haut à droite sur téléphone —, l'écrit : une étiquette sous le rond donne
+le temps qu'il vous reste ce mois-ci, « 3 h 19 » ou « 45 min », et un anneau l'entoure. La ligne sous
+votre nom le dit en toutes lettres : « 3 h 19 restantes ». L'anneau se vide au fil du mois, l'étiquette
+et lui descendent en direct pendant une réunion, et leur couleur suit ce qui reste : vert, ambre sous la
+moitié, orange sous un cinquième. Cliquez votre avatar ou votre nom : [Usage & crédits](../statistiques/index.md)
+détaille le crédit et votre rythme ; sur téléphone, l'avatar ouvre la carte du compte, dont le bloc
+**Ce mois-ci** le résume, et **Voir le détail** y mène. Quota atteint, l'étiquette affiche « 0 min »
+sur fond rouge, l'anneau passe au rouge, **Démarrer** affiche **Quota atteint**, et un message donne la date du
 renouvellement, le 1er du mois suivant. Une réunion commencée n'est jamais coupée : si vos minutes
 s'épuisent pendant qu'elle tourne, un message vous prévient et reste affiché jusqu'à ce que vous le
 fermiez, et l'enregistrement comme la transcription continuent jusqu'à ce que vous l'arrêtiez. Supprimer une réunion
-ne rend pas ses minutes : elles restent décomptées jusqu'au renouvellement. Sans quota, pas d'anneau :
-la ligne sous votre nom donne votre adresse.
+ne rend pas ses minutes : elles restent décomptées jusqu'au renouvellement. Sans quota, ni étiquette ni
+anneau : la ligne sous votre nom donne votre adresse.
 
 **Les limites.**
 
@@ -97,32 +113,37 @@ la ligne sous votre nom donne votre adresse.
 
 ## Ce que vous pouvez régler
 
-- **Le micro**, appareil par appareil : **Réglages → Pendant la réunion → Micro et son** — voir
+- **Le micro**, appareil par appareil : **Réglages → Micro et son** — voir
   [Choisir son micro](../configuration/choisir-son-micro.md).
 - **Le son de l'ordinateur**, dans Firefox et Safari : au même endroit, carte **Son de
   l'ordinateur** — voir
   [Enregistrer une visio dans Firefox ou Safari](enregistrer-une-visio-dans-firefox-ou-safari.md).
-- **Le type de réunion**, à chaque démarrage sur ordinateur : **Réunion avec visio** partage l'écran
-  pour entendre vos interlocuteurs (dans Firefox et Safari, elle ouvre le son de l'ordinateur),
-  **Réunion en présentiel** s'en tient au micro, **Annuler** renonce à démarrer.
+- **Le type de réunion**, sur ordinateur : **Sur place** ou **En visio**, sous **Démarrer**, gardé sur
+  cet appareil. **En visio** partage l'écran pour entendre vos interlocuteurs (dans Firefox et Safari,
+  il ouvre le son de l'ordinateur), **Sur place** s'en tient au micro. **Nouvelle réunion** pose la
+  question à chaque démarrage : **Réunion avec visio**, **Réunion en présentiel**, ou **Annuler** pour
+  renoncer.
+- **Avant de démarrer**, depuis l'accueil, pour la réunion qui va commencer : son **Tag**, le **Micro**
+  et, si votre compte a l'Aide IA, **Alfred**. **Autres réglages** ouvre **Réglages → Pendant la
+  réunion**.
 - **La langue** de l'interface, qui est celle de la transcription.
 
 Votre administrateur choisit le modèle de transcription utilisé en direct.
 
 ## Exemples
 
-**Le point d'équipe en salle.** Ordinateur au milieu de la table, **Démarrer**, **Réunion en
-présentiel**. Tout le monde est capté par le micro, sous votre nom ; les actions s'affichent à droite
-au fil de la discussion.
+**Le point d'équipe en salle.** Ordinateur au milieu de la table, **Sur place**, **Démarrer**. Tout le
+monde est capté par le micro, sous votre nom ; le bouton **Actions** compte les actions au fil de la
+discussion.
 
-**Un rendez-vous client sur Teams.** Vous rejoignez la réunion dans un onglet de Chrome, puis
-**Démarrer**, **Réunion avec visio**, **Onglet**, la case de l'audio cochée, **Partager**. Les
-répliques du client arrivent avec l'étiquette **Visio**, que vous renommez à son nom.
+**Un rendez-vous client sur Teams.** Vous rejoignez la réunion dans un onglet de Chrome, puis **En
+visio**, **Démarrer**, **Choisir l’onglet de la visio**, **Onglet**, la case de l'audio cochée,
+**Partager**. Les répliques du client arrivent avec l'étiquette **Visio**, que vous renommez à son nom.
 
 **Un salon, sans réseau.** Avec l'application Android, vous enregistrez hors ligne ; la transcription
 rattrape son retard dès que le téléphone retrouve le réseau.
 
-**Un entretien enregistré sur dictaphone.** Vous importez le fichier depuis **Réglages → Outils**,
+**Un entretien enregistré sur dictaphone.** Vous importez le fichier depuis **Réglages → Importer un audio**,
 puis vous générez le compte rendu.
 
 ## Voir aussi
@@ -131,4 +152,4 @@ puis vous générez le compte rendu.
   une coupure
 - [La transcription](../transcription/index.md) — ce qui s'écrit pendant l'enregistrement
 - [La prise de notes](../notes/index.md) et [La détection d'actions](../detection-d-actions/index.md) —
-  la colonne de droite, pendant la réunion
+  les boutons **Notes** et **Actions**, pendant la réunion et après

@@ -11,6 +11,10 @@
    * (« Motifs et couleur libre… »), plus rares et plus longs à régler.
    *
    * Composant de présentation : il dit le choix (`onPick`), le parent écrit.
+   *
+   * `embedded` : les mêmes pastilles posées DANS un autre conteneur (le menu
+   * du clic droit d'un tag, TagMenu.svelte) — ni fenêtre flottante, ni cadre,
+   * ni ombre : c'est le menu qui les porte.
    */
   import { tagColorVars, tagShapeClip } from '../../stores/tags.js';
 
@@ -25,13 +29,23 @@
   /** @type {(choice: {color: string, shape: string}) => void} */
   export let onPick = () => {};
   export let onMore = () => {};
+  export let embedded = false;
+
+  // Deux exemplaires peuvent coexister (fiche ouverte + menu du clic droit) :
+  // des id propres à chacun, sinon les libellés de groupe se croiseraient.
+  const uid = Math.random().toString(36).slice(2, 8);
 
   $: fill = tagColorVars(color).fill;
 </script>
 
-<div class="tpp" role="dialog" aria-label={texts.pastille}>
-  <span class="tpp-cap" id="tpp-colors">{texts.colorField}</span>
-  <div class="tpp-swatches" role="radiogroup" aria-labelledby="tpp-colors">
+<div
+  class="tpp"
+  class:tpp-embedded={embedded}
+  role={embedded ? 'group' : 'dialog'}
+  aria-label={texts.pastille}
+>
+  <span class="tpp-cap" id="tpp-colors-{uid}">{texts.colorField}</span>
+  <div class="tpp-swatches" role="radiogroup" aria-labelledby="tpp-colors-{uid}">
     {#each colors as slug (slug)}
       <button
         type="button"
@@ -47,8 +61,8 @@
     {/each}
   </div>
 
-  <span class="tpp-cap" id="tpp-shapes">{texts.shapeField}</span>
-  <div class="tpp-shapes" role="radiogroup" aria-labelledby="tpp-shapes">
+  <span class="tpp-cap" id="tpp-shapes-{uid}">{texts.shapeField}</span>
+  <div class="tpp-shapes" role="radiogroup" aria-labelledby="tpp-shapes-{uid}">
     {#each shapes as slug (slug)}
       <button
         type="button"
@@ -85,6 +99,17 @@
     border-radius: 16px;
     background: var(--surface);
     box-shadow: 0 22px 44px -20px color-mix(in srgb, var(--ink) 45%, transparent);
+  }
+  .tpp-embedded {
+    position: static;
+    z-index: auto;
+    width: 100%;
+    max-width: none;
+    padding: 4px 6px 2px;
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
   }
   .tpp-cap {
     font-size: 11px;

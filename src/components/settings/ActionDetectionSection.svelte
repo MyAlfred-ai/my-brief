@@ -33,6 +33,7 @@
   import IconFlask from '~icons/solar/test-tube-linear';
   import IconCheck from '~icons/solar/check-circle-linear';
   import SettingsCard from '../ui/SettingsCard.svelte';
+  import AdvancedFold from '../ui/AdvancedFold.svelte';
   import ToggleSwitch from '../ui/ToggleSwitch.svelte';
   import { saveDetectionSettings, testDetection } from '../../services/actionsApi.js';
   import {
@@ -253,105 +254,110 @@
       </div>
     </SettingsCard>
 
-    <SettingsCard title={texts.paceTitle} hint={texts.paceHint} icon={IconTuning} on={enabled}>
-      <div class="dt-field">
-        <label class="dt-label" for="dt-window">{texts.windowLabel}</label>
-        <div class="dt-slider">
-          <input
-            id="dt-window"
-            type="range"
-            min={WINDOW_MIN}
-            max={WINDOW_MAX}
-            bind:value={windowSize}
-          />
-          <output class="dt-value">{texts.windowValue.replace('{n}', String(windowSize))}</output>
+    <!-- Le technique, replié : on y vient une fois, ou jamais. Le contenu
+         reste monté (ui/AdvancedFold) — curseurs et extrait gardent leur
+         saisie, et la recherche des réglages sait l'ouvrir. -->
+    <AdvancedFold label={$uiText.config.advancedTitle} detail={texts.advancedDetail}>
+      <SettingsCard title={texts.paceTitle} hint={texts.paceHint} icon={IconTuning} on={enabled}>
+        <div class="dt-field">
+          <label class="dt-label" for="dt-window">{texts.windowLabel}</label>
+          <div class="dt-slider">
+            <input
+              id="dt-window"
+              type="range"
+              min={WINDOW_MIN}
+              max={WINDOW_MAX}
+              bind:value={windowSize}
+            />
+            <output class="dt-value">{texts.windowValue.replace('{n}', String(windowSize))}</output>
+          </div>
+          <p class="dt-hint">{texts.windowHint}</p>
         </div>
-        <p class="dt-hint">{texts.windowHint}</p>
-      </div>
 
-      <div class="dt-field">
-        <label class="dt-label" for="dt-interval">{texts.intervalLabel}</label>
-        <div class="dt-slider">
-          <input
-            id="dt-interval"
-            type="range"
-            min={INTERVAL_MIN}
-            max={INTERVAL_MAX}
-            bind:value={minSentences}
-          />
-          <output class="dt-value">
-            {minSentences === 1
-              ? texts.intervalEverySentence
-              : texts.intervalValue.replace('{n}', String(minSentences))}
-          </output>
+        <div class="dt-field">
+          <label class="dt-label" for="dt-interval">{texts.intervalLabel}</label>
+          <div class="dt-slider">
+            <input
+              id="dt-interval"
+              type="range"
+              min={INTERVAL_MIN}
+              max={INTERVAL_MAX}
+              bind:value={minSentences}
+            />
+            <output class="dt-value">
+              {minSentences === 1
+                ? texts.intervalEverySentence
+                : texts.intervalValue.replace('{n}', String(minSentences))}
+            </output>
+          </div>
+          <p class="dt-hint">{texts.intervalHint.replace('{seconds}', pace)}</p>
         </div>
-        <p class="dt-hint">{texts.intervalHint.replace('{seconds}', pace)}</p>
-      </div>
-    </SettingsCard>
+      </SettingsCard>
 
-    <SettingsCard title={texts.testTitle} hint={texts.testHint} icon={IconFlask}>
-      <div class="dt-field">
-        <label class="dt-label" for="dt-sample">{texts.sampleLabel}</label>
-        <textarea
-          id="dt-sample"
-          class="dt-input dt-textarea"
-          bind:value={sample}
-          rows="5"
-          placeholder={texts.samplePlaceholder}
-        ></textarea>
-      </div>
-      <div class="dt-test-actions">
-        <button
-          class="dt-test-btn"
-          type="button"
-          on:click={runTest}
-          disabled={!sample.trim() || testing}
-        >
-          {testing ? texts.testRunning : texts.testRun}
-        </button>
-        <span class="dt-hint">{texts.testScopeHint}</span>
-      </div>
+      <SettingsCard title={texts.testTitle} hint={texts.testHint} icon={IconFlask}>
+        <div class="dt-field">
+          <label class="dt-label" for="dt-sample">{texts.sampleLabel}</label>
+          <textarea
+            id="dt-sample"
+            class="dt-input dt-textarea"
+            bind:value={sample}
+            rows="5"
+            placeholder={texts.samplePlaceholder}
+          ></textarea>
+        </div>
+        <div class="dt-test-actions">
+          <button
+            class="dt-test-btn"
+            type="button"
+            on:click={runTest}
+            disabled={!sample.trim() || testing}
+          >
+            {testing ? texts.testRunning : texts.testRun}
+          </button>
+          <span class="dt-hint">{texts.testScopeHint}</span>
+        </div>
 
-      {#if testResult}
-        <div class="dt-result" class:dt-result-stale={staleResult} role="status">
-          {#if staleResult}
-            <p class="dt-stale-note">{texts.testStale}</p>
-          {/if}
-          {#if testResult.actions.length === 0}
-            <p class="dt-result-empty">{texts.testNoAction}</p>
-          {:else}
-            <p class="dt-result-count">
-              {texts.testFound.replace('{n}', String(testResult.actions.length))}
-            </p>
-            <ul class="dt-result-list">
-              {#each testResult.actions as action, i (i)}
-                <li class="dt-result-item">
-                  <strong>{action.title || texts.testUntitled}</strong>
-                  {#if action.description}<span>{action.description}</span>{/if}
-                  <span class="dt-result-meta">
-                    {action.owner || texts.testNoOwner}
-                    {#if action.dueDate}· {action.dueDate}{/if}
-                  </span>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-          {#if testResult.prompt}
-            <button
-              class="dt-prompt-toggle"
-              type="button"
-              on:click={() => (showPrompt = !showPrompt)}
-              aria-expanded={showPrompt}
-            >
-              {showPrompt ? texts.hidePrompt : texts.showPrompt}
-            </button>
-            {#if showPrompt}
-              <pre class="dt-prompt">{testResult.prompt}</pre>
+        {#if testResult}
+          <div class="dt-result" class:dt-result-stale={staleResult} role="status">
+            {#if staleResult}
+              <p class="dt-stale-note">{texts.testStale}</p>
             {/if}
-          {/if}
-        </div>
-      {/if}
-    </SettingsCard>
+            {#if testResult.actions.length === 0}
+              <p class="dt-result-empty">{texts.testNoAction}</p>
+            {:else}
+              <p class="dt-result-count">
+                {texts.testFound.replace('{n}', String(testResult.actions.length))}
+              </p>
+              <ul class="dt-result-list">
+                {#each testResult.actions as action, i (i)}
+                  <li class="dt-result-item">
+                    <strong>{action.title || texts.testUntitled}</strong>
+                    {#if action.description}<span>{action.description}</span>{/if}
+                    <span class="dt-result-meta">
+                      {action.owner || texts.testNoOwner}
+                      {#if action.dueDate}· {action.dueDate}{/if}
+                    </span>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+            {#if testResult.prompt}
+              <button
+                class="dt-prompt-toggle"
+                type="button"
+                on:click={() => (showPrompt = !showPrompt)}
+                aria-expanded={showPrompt}
+              >
+                {showPrompt ? texts.hidePrompt : texts.showPrompt}
+              </button>
+              {#if showPrompt}
+                <pre class="dt-prompt">{testResult.prompt}</pre>
+              {/if}
+            {/if}
+          </div>
+        {/if}
+      </SettingsCard>
+    </AdvancedFold>
 
     <div class="dt-actions">
       {#if dirty}

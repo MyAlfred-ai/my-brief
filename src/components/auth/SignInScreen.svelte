@@ -19,11 +19,18 @@
   import MicrosoftLogo from '../icons/MicrosoftLogo.svelte';
   import { auth, signIn } from '../../stores/auth.js';
   import { safeNext, DEFAULT_NEXT } from '../../utils/safeNext.js';
+  import { rememberResume } from '../../utils/resumeAfterLogin.js';
   import { uiText, currentLanguageStore } from '../../store.js';
   import { DEFAULT_MIN_LENGTH } from '../../utils/passwordPolicy.js';
   import { fill } from '../../utils/i18nFormat.js';
 
   export let logoUrl = '/apple-touch-icon.png';
+  /**
+   * Où revenir après connexion, quand la page qui affiche cet écran le sait
+   * mieux que `?next=` (l'autorisation d'un assistant MCP : sa demande entière
+   * est dans l'URL). Passé par safeNext comme le reste.
+   */
+  export let next = '';
 
   let view = 'signin'; // 'signin' | 'forgot' | 'reset'
   let resetToken = '';
@@ -69,7 +76,7 @@
 
       // Conservé dans l'URL (contrairement au jeton et à l'erreur) : un
       // rechargement de la page ne doit pas perdre la destination de retour.
-      nextPath = safeNext(params.get('next'));
+      nextPath = safeNext(next || params.get('next'));
 
       if (token || failure) {
         const query = params.toString();
@@ -102,6 +109,10 @@
 
   /** SSO du plugin Traefik : /login est son unique déclencheur. */
   function startSso() {
+    // Le plugin ramène toujours à /login : main.js reprendra la page qui
+    // nous a passé `next`. Le `?next=` du flux mobile n'est pas concerné :
+    // son comportement ne change pas.
+    if (next && nextPath !== DEFAULT_NEXT) rememberResume(nextPath);
     window.location.assign('/login');
   }
 

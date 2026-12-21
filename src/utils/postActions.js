@@ -9,6 +9,7 @@
  */
 import { sendDocumentByEmail, storeDocument, runActionTest } from '../services/actionsApi.js';
 import { requestStoreApproval } from '../stores/storeApproval.js';
+import { markDelivered } from '../stores/history.js';
 
 /**
  * Document envoyé aux routes /actions — le corps commun au mail et au dépôt.
@@ -68,6 +69,10 @@ export function sentTo(to, fallback) {
  */
 export async function runEmailAction({ payload, attachment, showToast, email }) {
   const res = await sendDocumentByEmail(payload, attachment);
+  // Témoin d'envoi : rendu par le serveur seulement s'il l'a posé sur la
+  // réunion (résumé envoyé, réunion du compte) — l'enveloppe de la ligne
+  // s'allume tout de suite.
+  if (res.ok) markDelivered(payload.meetingId, 'email', res.data?.delivery);
   const recipients = sentTo(res.data?.to, email);
   if (res.ok && res.data?.degraded === 'smtp_recipients_dropped') {
     // Le document EST parti — mais pas à qui l'utilisateur croit. Le taire
@@ -135,6 +140,7 @@ export async function runStoreAction({
   }
 
   if (res.ok) {
+    markDelivered(payload.meetingId, 'storage', res.data?.delivery);
     // La BIBLIOTHÈQUE est nommée dès qu'il y en a une. Sans elle, un dépôt dans
     // « CR/Client » de Mon Drive et le même dans un Drive partagé produisaient
     // un message identique : impossible de voir qu'un document était parti au

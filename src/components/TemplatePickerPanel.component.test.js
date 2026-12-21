@@ -205,4 +205,70 @@ describe('TemplatePickerPanel — « Ajouter au compte rendu »', () => {
       auth.set(saved);
     }
   });
+
+  /** L'administration propose aussi l'infographie illustrée. */
+  async function withIllustrated(run) {
+    const saved = get(auth);
+    auth.update((s) => ({
+      ...s,
+      user: { ...(s.user || {}), rights: { infographic: true } },
+      capabilities: { ...s.capabilities, infographic: { enabled: true, illustrated: true } },
+    }));
+    try {
+      await run();
+    } finally {
+      auth.set(saved);
+    }
+  }
+
+  it('illustrée proposée : le type ne se choisit qu’une fois l’infographie allumée', async () => {
+    await withIllustrated(async () => {
+      const { onGenerate } = setup({ actions: ACTIONS });
+      expect(screen.queryByRole('radiogroup', { name: CARD.infographicKindLabel })).toBeNull();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('checkbox', { name: new RegExp(CARD.infographicOption) }));
+
+      const layout = screen.getByRole('radio', {
+        name: new RegExp(`^${CARD.infographicKinds.layout.label}`),
+      });
+      const illustrated = screen.getByRole('radio', {
+        name: new RegExp(`^${CARD.infographicKinds.illustrated.label}`),
+      });
+      // En gabarit par défaut : la fidèle, et la moins chère.
+      expect(layout.checked).toBe(true);
+      await user.click(illustrated);
+      await user.click(screen.getByRole('button', { name: GENERATE }));
+      expect(onGenerate).toHaveBeenCalledWith(
+        expect.objectContaining({ infographic: true, infographicKind: 'illustrated' }),
+      );
+    });
+  });
+
+  it('illustrée proposée, infographie éteinte : aucun type ne part', async () => {
+    await withIllustrated(async () => {
+      const { onGenerate } = setup({ actions: ACTIONS });
+      await userEvent.setup().click(screen.getByRole('button', { name: GENERATE }));
+      expect(onGenerate.mock.calls[0][0]).toMatchObject({ infographic: false });
+      expect(onGenerate.mock.calls[0][0]).not.toHaveProperty('infographicKind');
+    });
+  });
+
+  it('illustrée non proposée : pas de choix, la demande part sans type', async () => {
+    const saved = get(auth);
+    auth.update((s) => ({
+      ...s,
+      user: { ...(s.user || {}), rights: { infographic: true } },
+      capabilities: { ...s.capabilities, infographic: { enabled: true, illustrated: false } },
+    }));
+    try {
+      const { onGenerate } = setup({ actions: ACTIONS });
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('checkbox', { name: new RegExp(CARD.infographicOption) }));
+      expect(screen.queryByRole('radiogroup', { name: CARD.infographicKindLabel })).toBeNull();
+      await user.click(screen.getByRole('button', { name: GENERATE }));
+      expect(onGenerate.mock.calls[0][0]).not.toHaveProperty('infographicKind');
+    } finally {
+      auth.set(saved);
+    }
+  });
 });

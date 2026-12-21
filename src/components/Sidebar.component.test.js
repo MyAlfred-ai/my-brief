@@ -1,11 +1,7 @@
 /**
- * Sidebar — la liste affichée est FILTRÉE, et c'est tout l'enjeu.
- *
- * Ce composant a longtemps renvoyé à App un INDEX calculé sur sa liste filtrée,
- * qu'App réindexait ensuite sur la liste COMPLÈTE. Une recherche active
- * suffisait donc à ouvrir — et surtout à supprimer — une autre réunion que
- * celle cliquée. Les tests ci-dessous verrouillent le contrat actuel : la
- * Sidebar émet un meetingId, jamais une position.
+ * Sidebar — la colonne de navigation : « Accueil », la liste « Mes réunions »
+ * (SidebarMeetings, ses tests en reprennent le contrat d'identité), le
+ * sommaire des réglages, la carte du compte.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { tick } from 'svelte';
@@ -60,60 +56,18 @@ const { auth } = await import('../stores/auth.js');
 const { applyQuota, resetQuota } = await import('../stores/quota.js');
 const { liveElapsedStore } = await import('../stores/recording.js');
 const { resetConfigChecks } = await import('../stores/configChecks.js');
-const { summaryGenerations, beginSummaryGeneration, endSummaryGeneration } =
-  await import('../stores/summaryGeneration.js');
+const { summaryGenerations } = await import('../stores/summaryGeneration.js');
 
-/**
- * « Client Dupont » est en 2e position de la liste complète et en 1re de la
- * liste filtrée par « client » : tout l'écart que l'ancien code confondait.
- */
 const MEETINGS = [
   { meetingId: 'm-1', title: 'Point produit', weekLabel: 'Cette semaine', date: '01/08' },
   { meetingId: 'm-2', title: 'Client Dupont', weekLabel: 'Cette semaine', date: '02/08' },
   { meetingId: 'm-3', title: 'Rétro sprint', weekLabel: 'Cette semaine', date: '03/08' },
 ];
 
-const TAG_CLIENT = { id: 'tag-client', label: 'Client X', color: 'red' };
-const TAG_INTERNE = { id: 'tag-interne', label: 'Interne', color: 'blue' };
-
 function setup(props = {}) {
-  const onSelectHistory = vi.fn();
-  const onDeleteHistory = vi.fn();
   const onMenuAction = vi.fn();
-  render(Sidebar, { props: { onSelectHistory, onDeleteHistory, onMenuAction, ...props } });
-  return { onSelectHistory, onDeleteHistory, onMenuAction };
-}
-
-/** Ouvre le menu ⋯ d'une ligne (clic droit, comme dans l'app). */
-async function openContextMenu(title) {
-  const row = screen.getByText(title).closest('.sb-item');
-  await userEvent.pointer({ keys: '[MouseRight]', target: row });
-}
-
-/**
- * Un même libellé de tag apparaît dans le menu de filtre ET dans le sélecteur
- * du menu contextuel : les requêtes de tag sont donc portées par zone, sinon
- * getByText en trouve deux.
- */
-const byLabelIn = (selector, label) =>
-  [...document.querySelectorAll(selector)].find((el) => el.textContent.trim() === label);
-
-const tagMenuItem = (label) => byLabelIn('.ctx-menu .tp-item', label);
-
-/**
- * Le filtre par tag est un MENU DÉROULANT (la rangée de puces débordait de la
- * colonne) : filtrer = ouvrir le menu puis choisir une entrée. Les entrées
- * portent un compteur à côté du libellé, d'où la recherche sur le seul texte
- * du libellé (TagChip ou .sb-tagmenu-label).
- */
-const tagFilterOption = (label) =>
-  [...document.querySelectorAll('.sb-tagmenu .sb-tagmenu-item')].find(
-    (el) => (el.querySelector('.tag-label, .sb-tagmenu-label')?.textContent ?? '').trim() === label,
-  );
-
-async function pickTagFilter(label) {
-  await userEvent.click(document.querySelector('.sb-tagbar .sb-tagmenu-btn'));
-  await userEvent.click(tagFilterOption(label));
+  render(Sidebar, { props: { onMenuAction, ...props } });
+  return { onMenuAction };
 }
 
 beforeEach(() => {
@@ -193,328 +147,28 @@ describe('Sidebar — capsule de compte et crédit de temps', () => {
     expect(capsule().getAttribute('title')).toContain('Renouvelé le 1er octobre.');
   });
 
-  it('rail replié : l’avatar cerclé reste', async () => {
+  it('rail replié : l’avatar cerclé reste, avec ce qui reste écrit dessous', async () => {
     applyQuota(LIMITED);
     setup({ isOpen: false });
     await tick();
     expect(capsule().querySelector('.cav-ring')).toBeTruthy();
-  });
-});
-
-describe('Sidebar — identité des réunions', () => {
-  it('émet le meetingId de la réunion cliquée (liste non filtrée)', async () => {
-    const { onSelectHistory } = setup();
-    await userEvent.click(screen.getByText('Client Dupont'));
-    expect(onSelectHistory).toHaveBeenCalledWith('m-2');
+    expect(capsule().querySelector('.cav-left').textContent).toBe('45 min');
   });
 
-  it('émet le bon meetingId AVEC une recherche active — la régression historique', async () => {
-    const { onSelectHistory } = setup();
-    await userEvent.type(screen.getByRole('textbox', { name: /réunion|meeting/i }), 'client');
-
-    // La liste filtrée ne contient plus que « Client Dupont », en position 0.
-    expect(screen.queryByText('Point produit')).toBeNull();
-    await userEvent.click(screen.getByText('Client Dupont'));
-
-    // Un index 0 aurait désigné « Point produit » côté App.
-    expect(onSelectHistory).toHaveBeenCalledWith('m-2');
-    expect(onSelectHistory).not.toHaveBeenCalledWith(0);
-  });
-
-  it('la corbeille supprime la réunion cliquée, filtre actif compris', async () => {
-    const { onDeleteHistory } = setup();
-    await userEvent.type(screen.getByRole('textbox', { name: /réunion|meeting/i }), 'rétro');
-
-    const ligne = screen.getByText('Rétro sprint').closest('.sb-item');
-    await userEvent.click(ligne.querySelector('.sb-item-delete'));
-
-    expect(onDeleteHistory).toHaveBeenCalledWith('m-3');
-  });
-
-  it('surligne la réunion sélectionnée par son id, pas par sa position', async () => {
-    selectedMeetingId.set('m-3');
-    setup();
-    expect(screen.getByText('Rétro sprint').closest('.sb-item').className).toContain(
-      'sb-item-selected',
-    );
-    expect(screen.getByText('Point produit').closest('.sb-item').className).not.toContain(
-      'sb-item-selected',
-    );
-  });
-
-  it('le surlignage suit la réunion quand le filtre change sa position', async () => {
-    selectedMeetingId.set('m-3');
-    setup();
-    await userEvent.type(screen.getByRole('textbox', { name: /réunion|meeting/i }), 'r');
-
-    // « Rétro sprint » a changé de rang dans la liste affichée : elle reste
-    // pourtant la ligne surlignée.
-    const surlignees = document.querySelectorAll('.sb-item-selected');
-    expect(surlignees).toHaveLength(1);
-    expect(surlignees[0].textContent).toContain('Rétro sprint');
-  });
-});
-
-describe('Sidebar — pastilles de tag', () => {
-  it('affiche une pastille sur les conversations taguées, et seulement elles', () => {
-    tags.set([TAG_CLIENT]);
-    historyItems.set([
-      { ...MEETINGS[0], tagId: 'tag-client' },
-      MEETINGS[1],
-      { ...MEETINGS[2], tagId: 'tag-client' },
-    ]);
-    setup();
-    expect(
-      screen.getByText('Point produit').closest('.sb-item').querySelector('.tag-dot'),
-    ).toBeTruthy();
-    expect(screen.getByText('Client Dupont').closest('.sb-item').querySelector('.tag-dot')).toBe(
-      null,
-    );
-    expect(document.querySelectorAll('.sb-item .tag-dot')).toHaveLength(2);
-  });
-
-  it('un tagId qui n’est plus au catalogue n’affiche pas de pastille orpheline', () => {
-    tags.set([TAG_CLIENT]);
-    historyItems.set([{ ...MEETINGS[0], tagId: 'supprime-ailleurs' }]);
-    setup();
-    expect(document.querySelectorAll('.sb-item .tag-dot')).toHaveLength(0);
-  });
-});
-
-describe('Sidebar — filtre par tag', () => {
-  const taggedHistory = () => [
-    { ...MEETINGS[0], tagId: 'tag-client' },
-    { ...MEETINGS[1], tagId: 'tag-interne' },
-    MEETINGS[2], // sans tag
-  ];
-
-  it('dès sept tags, le menu cherche — dans le nom comme dans le contexte', async () => {
-    const seven = ['Achats', 'Budget', 'Direction', 'Équipe', 'Formation', 'Interne'].map(
-      (label, i) => ({ id: `t-${i}`, label, color: 'red' }),
-    );
-    tags.set([...seven, { ...TAG_CLIENT, context: 'Cliente : Claire Martin.' }]);
-    historyItems.set(taggedHistory());
-    setup();
-    await userEvent.click(document.querySelector('.sb-tagbar .sb-tagmenu-btn'));
-    const search = within(document.querySelector('.sb-tagmenu')).getByRole('searchbox', {
-      name: 'Rechercher un tag',
-    });
-    await userEvent.type(search, 'martin');
-    expect(tagFilterOption(TAG_CLIENT.label)).toBeTruthy();
-    expect(tagFilterOption('Achats')).toBeUndefined();
-    await userEvent.clear(search);
-    await userEvent.type(search, 'zzz');
-    expect(document.querySelector('.sb-tagmenu').textContent).toContain('Aucun tag ne correspond.');
-  });
-
-  it('sous sept tags, pas de recherche dans le menu', async () => {
-    tags.set([TAG_CLIENT, TAG_INTERNE]);
-    historyItems.set(taggedHistory());
-    setup();
-    await userEvent.click(document.querySelector('.sb-tagbar .sb-tagmenu-btn'));
-    expect(document.querySelector('.sb-tagmenu input')).toBeNull();
-  });
-
-  it('la barre de filtre n’apparaît pas tant qu’aucun tag n’existe', () => {
-    setup();
-    expect(document.querySelector('.sb-tagbar')).toBe(null);
-  });
-
-  it('filtrer sur un tag ne laisse que ses conversations', async () => {
-    tags.set([TAG_CLIENT, TAG_INTERNE]);
-    historyItems.set(taggedHistory());
-    setup();
-
-    await pickTagFilter('Client X');
-    expect(screen.getByText('Point produit')).toBeTruthy();
-    expect(screen.queryByText('Client Dupont')).toBeNull();
-    expect(screen.queryByText('Rétro sprint')).toBeNull();
-  });
-
-  it('« Sans tag » ne laisse que les conversations non rangées', async () => {
-    tags.set([TAG_CLIENT, TAG_INTERNE]);
-    historyItems.set(taggedHistory());
-    setup();
-
-    await pickTagFilter('Sans tag');
-    expect(screen.getByText('Rétro sprint')).toBeTruthy();
-    expect(screen.queryByText('Point produit')).toBeNull();
-  });
-
-  it('rechoisir le même tag revient à « Tous »', async () => {
-    tags.set([TAG_CLIENT, TAG_INTERNE]);
-    historyItems.set(taggedHistory());
-    setup();
-
-    await pickTagFilter('Client X');
-    expect(screen.queryByText('Rétro sprint')).toBeNull();
-    await pickTagFilter('Client X');
-    expect(screen.getByText('Rétro sprint')).toBeTruthy();
-  });
-
-  it('chaque entrée du menu annonce combien de réunions elle laisserait', async () => {
-    tags.set([TAG_CLIENT, TAG_INTERNE]);
-    historyItems.set(taggedHistory());
-    setup();
-
-    await userEvent.click(document.querySelector('.sb-tagbar .sb-tagmenu-btn'));
-    expect(tagFilterOption('Tous').querySelector('.sb-tagmenu-count').textContent).toBe('3');
-    expect(tagFilterOption('Client X').querySelector('.sb-tagmenu-count').textContent).toBe('1');
-    expect(tagFilterOption('Sans tag').querySelector('.sb-tagmenu-count').textContent).toBe('1');
-  });
-
-  it('le bouton du menu porte le tag actif — un filtre ne peut pas être invisible', async () => {
-    tags.set([TAG_CLIENT, TAG_INTERNE]);
-    historyItems.set(taggedHistory());
-    setup();
-
-    await pickTagFilter('Client X');
-    expect(document.querySelector('.sb-tagbar .sb-tagmenu-btn').textContent).toContain('Client X');
-  });
-
-  it('se combine avec la recherche texte', async () => {
-    tags.set([TAG_CLIENT]);
-    historyItems.set([
-      { ...MEETINGS[0], tagId: 'tag-client' },
-      { ...MEETINGS[2], tagId: 'tag-client' },
-    ]);
-    setup();
-
-    await pickTagFilter('Client X');
-    await userEvent.type(screen.getByRole('textbox', { name: /réunion|meeting/i }), 'rétro');
-    expect(screen.getByText('Rétro sprint')).toBeTruthy();
-    expect(screen.queryByText('Point produit')).toBeNull();
-  });
-
-  it('le filtre est persisté', async () => {
-    tags.set([TAG_CLIENT]);
-    historyItems.set(taggedHistory());
-    setup();
-    await pickTagFilter('Client X');
-    expect(localStorage.getItem('mybrief_tag_filter')).toBe('tag-client');
-  });
-
-  it('un filtre persisté sur un tag disparu se comporte comme « Tous »', () => {
-    // Sinon l'historique resterait vide sans que rien à l'écran l'explique.
-    localStorage.setItem('mybrief_tag_filter', 'tag-supprime');
-    tags.set([TAG_CLIENT]);
-    historyItems.set(taggedHistory());
-    setup();
-    expect(screen.getByText('Point produit')).toBeTruthy();
-    expect(screen.getByText('Rétro sprint')).toBeTruthy();
-  });
-});
-
-describe('Sidebar — pose du tag depuis le menu contextuel', () => {
-  it('range la conversation cliquée, même avec une recherche active', async () => {
-    tags.set([TAG_CLIENT, TAG_INTERNE]);
-    setup();
-    await userEvent.type(screen.getByRole('textbox', { name: /réunion|meeting/i }), 'client');
-    await openContextMenu('Client Dupont');
-
-    await userEvent.click(screen.getByRole('button', { name: /^Tag$/ }));
-    await userEvent.click(tagMenuItem('Interne'));
-
-    expect(setMeetingTagMock).toHaveBeenCalledWith('m-2', 'tag-interne');
-  });
-
-  it('« Aucun tag » sort la conversation de son rangement', async () => {
-    tags.set([TAG_CLIENT]);
-    historyItems.set([{ ...MEETINGS[0], tagId: 'tag-client' }]);
-    setup();
-    await openContextMenu('Point produit');
-    await userEvent.click(screen.getByRole('button', { name: /^Tag$/ }));
-    await userEvent.click(tagMenuItem('Aucun tag'));
-
-    expect(setMeetingTagMock).toHaveBeenCalledWith('m-1', null);
-  });
-
-  it('« Gérer les tags… » ouvre le panneau sans rien écrire', async () => {
-    tags.set([TAG_CLIENT]);
+  it('l’avatar et le nom mènent à « Usage & crédits », et le disent', async () => {
     const { onMenuAction } = setup();
-    await openContextMenu('Point produit');
-    await userEvent.click(screen.getByRole('button', { name: /^Tag$/ }));
-    await userEvent.click(tagMenuItem('Gérer les tags…'));
+    expect(capsule().tagName).toBe('BUTTON');
+    expect(capsule().getAttribute('aria-label')).toBe('Dev Local. Ouvrir Usage & crédits');
+    expect(capsule().getAttribute('title')).toBe('Ouvrir Usage & crédits');
 
-    expect(onMenuAction).toHaveBeenCalledWith('tags');
-    expect(setMeetingTagMock).not.toHaveBeenCalled();
-  });
-});
-
-/**
- * Le filtre par tag est PERSISTÉ : rouvert des jours plus tard, il tronque la
- * liste sans geste récent qui l'explique. Une réunion neuve naissant sans tag,
- * elle n'apparaît jamais.
- *
- * Le localStorage de la WebView étant distinct de celui du navigateur, le
- * filtre peut être actif dans l'app et absent du PWA — d'où un symptôme qui ne
- * se reproduit que d'un côté.
- *
- * Le bouton du menu porte la sélection, et ce bandeau dit les CONSÉQUENCES
- * (combien de masquées) avec la sortie en un clic.
- */
-describe('Sidebar — un filtre actif ne peut pas rester invisible', () => {
-  const banner = () => document.querySelector('.sb-filterbar');
-
-  it('annonce le nombre de réunions masquées quand un filtre est actif', async () => {
-    tags.set([TAG_CLIENT]);
-    historyItems.set([
-      { ...MEETINGS[0], tagId: 'tag-client' },
-      MEETINGS[1], // sans tag → masquée
-      MEETINGS[2], // sans tag → masquée
-    ]);
-    setup();
-    await pickTagFilter('Client X');
-
-    expect(banner()).not.toBeNull();
-    expect(banner().textContent).toContain('2 réunions masquées');
-  });
-
-  it('le bandeau rétablit la liste complète en un geste', async () => {
-    tags.set([TAG_CLIENT]);
-    historyItems.set([{ ...MEETINGS[0], tagId: 'tag-client' }, MEETINGS[1], MEETINGS[2]]);
-    setup();
-    await pickTagFilter('Client X');
-    expect(screen.queryByText('Client Dupont')).toBeNull();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Tout afficher' }));
-
-    expect(screen.getByText('Client Dupont')).toBeTruthy();
-    expect(banner()).toBeNull();
-  });
-
-  it('survit au rechargement : un filtre relu du localStorage est annoncé', async () => {
-    // Exactement l'état d'une app native rouverte des jours plus tard.
-    localStorage.setItem('mybrief_tag_filter', 'tag-client');
-    tags.set([TAG_CLIENT]);
-    historyItems.set([{ ...MEETINGS[0], tagId: 'tag-client' }, MEETINGS[1], MEETINGS[2]]);
-    setup();
-
-    expect(banner()).not.toBeNull();
-    expect(banner().textContent).toContain('2 réunions masquées');
-  });
-
-  it('aucun bandeau quand le filtre ne masque rien', async () => {
-    tags.set([TAG_CLIENT]);
-    historyItems.set([
-      { ...MEETINGS[0], tagId: 'tag-client' },
-      { ...MEETINGS[1], tagId: 'tag-client' },
-    ]);
-    setup();
-    await pickTagFilter('Client X');
-
-    expect(banner()).toBeNull();
-  });
-
-  it('aucun bandeau sans filtre, même avec une recherche qui masque', async () => {
-    // La recherche est visible dans son champ : elle n'a pas besoin d'un
-    // bandeau, et en produire un serait du bruit permanent.
-    tags.set([TAG_CLIENT]);
-    setup();
-    await userEvent.type(screen.getByRole('textbox', { name: /réunion|meeting/i }), 'client');
-
-    expect(screen.queryByText('Point produit')).toBeNull();
-    expect(banner()).toBeNull();
+    applyQuota(LIMITED);
+    await tick();
+    // Colonne repliée, le texte visible disparaît : le nom porte ce qui reste.
+    expect(capsule().getAttribute('aria-label')).toBe(
+      'Dev Local. 45 min restantes. Ouvrir Usage & crédits',
+    );
+    await userEvent.click(capsule());
+    expect(onMenuAction).toHaveBeenCalledWith('stats');
   });
 });
 
@@ -634,7 +288,7 @@ describe('Sidebar — mode réglages (panneau à sections ouvert)', () => {
     );
   });
 
-  it('sans nav enregistrée (panneau sans sections), l’historique reste', async () => {
+  it('sans nav enregistrée (panneau sans sections), la navigation reste', async () => {
     const { activePanel, clearPanelNav, panelNav } = await import('../stores/panels.js');
     const { get } = await import('svelte/store');
     clearPanelNav(get(panelNav).owner);
@@ -642,7 +296,7 @@ describe('Sidebar — mode réglages (panneau à sections ouvert)', () => {
     setup();
 
     expect(screen.queryByRole('tablist')).toBeNull();
-    expect(screen.getByText('Point produit')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Mes réunions' })).toBeTruthy();
   });
 
   it('le logo mène à l’accueil, « Retour à l’accueil » referme seulement les réglages', async () => {
@@ -660,17 +314,155 @@ describe('Sidebar — mode réglages (panneau à sections ouvert)', () => {
     expect(onMenuAction).toHaveBeenLastCalledWith('home');
   });
 
-  it('panneau refermé : le menu disparaît, l’historique revient tel quel', async () => {
+  it('panneau refermé : le sommaire disparaît, la navigation revient', async () => {
     await openConfigNav();
     setup();
-    expect(screen.queryByText('Point produit')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Mes réunions' })).toBeNull();
 
     const { activePanel, clearPanelNav } = await import('../stores/panels.js');
     activePanel.set(null);
     clearPanelNav('config');
     // L'attente passe par le re-rendu Svelte.
-    expect(await screen.findByText('Point produit')).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Mes réunions' })).toBeTruthy();
     expect(screen.queryByRole('tablist')).toBeNull();
+  });
+});
+
+/**
+ * Sous « Accueil », la liste « Mes réunions » (maquette C, 2026-12-15) : un
+ * clic ouvre la réunion, la liste reste. Pendant un enregistrement, elle se
+ * replie derrière une entrée ; rail replié, une icône déplie la colonne.
+ */
+describe('Sidebar — navigation principale', () => {
+  beforeEach(async () => {
+    const { activePanel, clearPanelNav } = await import('../stores/panels.js');
+    activePanel.set(null);
+    clearPanelNav('config');
+  });
+
+  it('les réunions sont listées sous « Accueil » ; un clic les ouvre', async () => {
+    const onOpenMeeting = vi.fn();
+    setup({ onOpenMeeting });
+    const list = screen.getByRole('region', { name: 'Mes réunions' });
+    expect(within(list).getByRole('searchbox', { name: 'Rechercher une réunion' })).toBeTruthy();
+    await userEvent.click(within(list).getByRole('button', { name: /Client Dupont/ }));
+    expect(onOpenMeeting).toHaveBeenCalledWith('m-2');
+  });
+
+  it('pendant un enregistrement, la liste se replie derrière « Mes réunions »', async () => {
+    isRecordingStore.set(true);
+    setup();
+    expect(screen.queryByText('Point produit')).toBeNull();
+    const entry = screen.getByRole('button', { name: /Mes réunions/ });
+    expect(entry.getAttribute('aria-expanded')).toBe('false');
+    expect(entry.textContent).toContain('3');
+    await userEvent.click(entry);
+    expect(entry.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Point produit')).toBeTruthy();
+    // Fin de l'enregistrement : la liste est là, sans entrée à déplier.
+    isRecordingStore.set(false);
+    await tick();
+    expect(screen.queryByRole('button', { name: /Mes réunions/ })).toBeNull();
+    expect(screen.getByText('Point produit')).toBeTruthy();
+  });
+
+  it('« Ma bibliothèque » : deux tuiles nommées sous « Accueil »', async () => {
+    const { onMenuAction } = setup();
+    const tiles = [...document.querySelectorAll('.sb-lib .sb-tile')];
+    expect(tiles.map((t) => t.textContent.trim())).toEqual(['Mes tags', 'Mes templates']);
+    // « Accueil » a toute sa ligne : pas de carré tant que les tuiles sont là.
+    expect(document.querySelector('.sb-home-row .sb-square')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Mes tags' }));
+    expect(onMenuAction).toHaveBeenLastCalledWith('tags');
+    await userEvent.click(screen.getByRole('button', { name: 'Mes templates' }));
+    expect(onMenuAction).toHaveBeenLastCalledWith('templates');
+  });
+
+  it('se réduit en deux carrés sur la ligne d’« Accueil », et s’en souvient', async () => {
+    const { onMenuAction } = setup();
+    const fold = screen.getByRole('button', { name: 'Ma bibliothèque' });
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    await userEvent.click(fold);
+
+    expect(document.querySelector('.sb-lib')).toBeNull();
+    const row = document.querySelector('.sb-home-row');
+    const tagsBtn = within(row).getByRole('button', { name: 'Mes tags' });
+    expect(tagsBtn.classList.contains('sb-square')).toBe(true);
+    // Icône seule : le nom n'est que dans l'étiquette accessible et l'infobulle.
+    expect(tagsBtn.textContent.trim()).toBe('');
+    expect(tagsBtn.getAttribute('title')).toBe('Mes tags');
+    await userEvent.click(tagsBtn);
+    expect(onMenuAction).toHaveBeenLastCalledWith('tags');
+
+    // Le focus suit : le bouton cliqué a disparu, son pendant le reprend.
+    const unfold = within(row).getByRole('button', { name: 'Agrandir Mes tags et Mes templates' });
+    expect(unfold.getAttribute('aria-expanded')).toBe('false');
+    expect(localStorage.getItem('mybrief_sidebar_library')).toBe('folded');
+
+    await userEvent.click(unfold);
+    expect(document.querySelectorAll('.sb-lib .sb-tile')).toHaveLength(2);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ma bibliothèque' }));
+    expect(localStorage.getItem('mybrief_sidebar_library')).toBe('open');
+  });
+
+  it('réduite au dernier passage, elle revient réduite', () => {
+    localStorage.setItem('mybrief_sidebar_library', 'folded');
+    setup();
+    expect(document.querySelector('.sb-lib')).toBeNull();
+    expect(document.querySelectorAll('.sb-home-row .sb-square')).toHaveLength(2);
+  });
+
+  it('une page ouverte seule laisse la colonne en place, sa tuile allumée', async () => {
+    const { openPanel, closePanel, registerPanelNav } = await import('../stores/panels.js');
+    openPanel('config', 'tags');
+    registerPanelNav('config', {
+      title: 'Réglages',
+      items: [{ id: 'tags', label: 'Mes tags', icon: null }],
+      active: 'tags',
+    });
+    setup();
+    // Ni menu des réglages ni recherche de réglages : « Accueil » et la liste.
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByText('Point produit')).toBeTruthy();
+    const tile = screen.getByRole('button', { name: 'Mes tags' });
+    expect(tile.getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: 'Mes templates' }).hasAttribute('aria-current')).toBe(
+      false,
+    );
+    expect(screen.getByRole('button', { name: 'Accueil' }).hasAttribute('aria-current')).toBe(
+      false,
+    );
+    // « Réglages » ne s'allume pas : on n'est pas dans les réglages.
+    expect(screen.getByRole('button', { name: 'Réglages' }).hasAttribute('aria-current')).toBe(
+      false,
+    );
+    closePanel();
+  });
+
+  it('rail replié : « Mes tags » et « Mes templates » restent, en icônes', async () => {
+    const { onMenuAction } = setup({ isOpen: false });
+    expect(document.querySelector('.sb-square')).toBeNull();
+    expect(document.querySelector('.sb-tile')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Mes templates' }));
+    expect(onMenuAction).toHaveBeenLastCalledWith('templates');
+  });
+
+  it('rail replié : pas de liste, l’icône « Mes réunions » déplie la colonne', async () => {
+    const onToggle = vi.fn();
+    setup({ isOpen: false, onToggle });
+    expect(screen.queryByText('Point produit')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Mes réunions/ }));
+    expect(onToggle).toHaveBeenCalledOnce();
+  });
+
+  it('« Accueil » ramène à l’écran d’accueil', async () => {
+    const { onMenuAction } = setup({ screen: 'active' });
+    await userEvent.click(
+      within(document.querySelector('.sb-main-nav')).getByRole('button', {
+        name: /Accueil/,
+      }),
+    );
+    expect(onMenuAction).toHaveBeenCalledWith('welcome');
   });
 });
 
@@ -678,8 +470,10 @@ describe('Sidebar — recherche dans les réglages', () => {
   // Les pages affichées : la recherche ne propose que celles-là.
   const NAV_ITEMS = [
     { id: 'profile', label: 'Mon profil', icon: null },
-    { id: 'meeting', label: 'Pendant la réunion', icon: null },
-    { id: 'actions', label: 'Après la réunion', icon: null },
+    { id: 'detection', label: "Détection d'actions", icon: null },
+    { id: 'action-storage', label: 'Entreposer', icon: null },
+    { id: 'audio', label: 'Micro et son', icon: null },
+    { id: 'aiHelp', label: 'Aide IA', icon: null },
   ];
 
   async function openConfigNav() {
@@ -710,14 +504,12 @@ describe('Sidebar — recherche dans les réglages', () => {
 
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(optionTitles()[0]).toBe('Micro et son');
-    // Le chemin dit où est le réglage : le groupe, la page, l'onglet.
-    expect(screen.getAllByRole('option')[1].textContent).toContain(
-      'Mes réunions › Pendant la réunion › Micro et son',
-    );
+    // Le chemin dit où est le réglage : le groupe, puis la page.
+    expect(screen.getAllByRole('option')[1].textContent).toContain('Cet appareil › Micro et son');
     expect(field().getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('Entrée ouvre la page ET l’onglet du réglage, puis rend les sections', async () => {
+  it('Entrée ouvre la page du réglage, puis rend les sections', async () => {
     await openConfigNav();
     const { panelNav } = await import('../stores/panels.js');
     const { get } = await import('svelte/store');
@@ -727,7 +519,7 @@ describe('Sidebar — recherche dans les réglages', () => {
     expect(optionTitles()[0]).toBe('Entreposer');
     await userEvent.keyboard('{Enter}');
 
-    expect(get(panelNav)).toMatchObject({ active: 'actions', sub: 'storage' });
+    expect(get(panelNav)).toMatchObject({ active: 'action-storage', sub: '' });
     expect(field().value).toBe('');
     expect(screen.getByRole('tablist')).toBeTruthy();
   });
@@ -743,6 +535,16 @@ describe('Sidebar — recherche dans les réglages', () => {
     expect(document.getElementById(active).querySelector('.ssr-title').textContent).toBe(
       'Microphone',
     );
+  });
+
+  it('un réglage de l’Aide IA porte son orbe, dans sa teinte', async () => {
+    await openConfigNav();
+    setup();
+    await userEvent.type(field(), 'sonnette');
+    const [first] = screen.getAllByRole('option');
+    // « Sons », une carte de l'écran « Aide IA » : son chemin le dit, son icône aussi.
+    expect(first.textContent).toContain('Aide IA');
+    expect(first.querySelector('.ssr-icon-ai')).not.toBeNull();
   });
 
   it('rien ne correspond : une phrase le dit, avec une piste', async () => {
@@ -781,7 +583,7 @@ describe('Sidebar — recherche dans les réglages', () => {
 
     await userEvent.type(field(), 'logo');
     const first = screen.getAllByRole('option')[0];
-    expect(first.textContent).toContain('Administration › Organisation › Marque & apparence');
+    expect(first.textContent).toContain('Administration › L’organisation › Identité');
     await userEvent.click(first);
 
     expect(get(activePanel)).toBe('admin');
@@ -841,6 +643,31 @@ describe('Sidebar — rubriques repliables et gestes', () => {
     activePanel.set(null);
     clearPanelNav('admin');
     clearPanelNav('config');
+  });
+
+  it('rubriques fixes : un titre avec son icône, jamais repliées, même si un pli est mémorisé', async () => {
+    localStorage.setItem(FOLDS_KEY, JSON.stringify(['models']));
+    const { activePanel, registerPanelNav } = await import('../stores/panels.js');
+    activePanel.set('admin');
+    registerPanelNav('admin', {
+      title: 'Administration',
+      items: ADMIN_ITEMS,
+      active: 'users',
+      collapsible: true,
+      fixed: true,
+    });
+    setup();
+
+    // Ni bouton ni chevron : rien ne se replie, toutes les pages se voient.
+    expect(screen.queryByRole('button', { name: /^Modèles IA/ })).toBeNull();
+    const rubrics = [...document.querySelectorAll('.sb-nav-rubric')];
+    expect(rubrics.map((r) => r.textContent.trim())).toEqual(['Personnes', 'Modèles IA']);
+    expect(rubrics.every((r) => !r.hasAttribute('aria-expanded'))).toBe(true);
+    expect(document.querySelector('.sb-nav-sub-folded')).toBeNull();
+    // Les pages restent rangées sous le trait de leur rubrique.
+    const page = screen.getByRole('button', { name: /Clés API/ });
+    expect(page.closest('.sb-nav-sub').classList.contains('sb-nav-sub-rubric')).toBe(true);
+    localStorage.removeItem(FOLDS_KEY);
   });
 
   it('chaque rubrique est un bouton qui se replie, ses pages rangées dessous', async () => {
@@ -964,12 +791,11 @@ describe('Sidebar — carte du compte : deux boutons, deux espaces', () => {
     user: { name: 'Dev Local', email: 'dev@myalfred.ai', role: 'admin' },
     capabilities: {},
   };
-  const cardButtons = () => [...document.querySelectorAll('.sb-user button')];
+  const cardButtons = () => [...document.querySelectorAll('.sb-user .aa button')];
 
-  it('un compte ordinaire n’a qu’un bouton, « Réglages » ; l’identité ne se clique pas', () => {
+  it('un compte ordinaire n’a qu’un bouton, « Réglages »', () => {
     setup();
     expect(cardButtons().map((b) => b.getAttribute('aria-label'))).toEqual(['Réglages']);
-    expect(document.querySelector('.sb-user-details').tagName).toBe('DIV');
     expect(screen.queryByRole('button', { name: 'Administration' })).toBeNull();
     // Ni drapeau, ni icône de statistiques, ni menu déroulant derrière le nom.
     expect(
@@ -1162,132 +988,6 @@ describe('Sidebar — pastilles de configuration', () => {
     activePanel.set('config');
     await vi.waitFor(() => expect(fetchAccountChecks).toHaveBeenCalledTimes(2));
     activePanel.set(null);
-  });
-});
-
-/**
- * La réunion est inscrite dans l'historique dès le premier mot : une de ses
- * lignes peut donc être EN TRAIN de tourner. L'italique est le seul signal qui
- * la distingue d'une archive.
- */
-describe('Sidebar — réunion en cours d’enregistrement', () => {
-  const enDirect = (id) => {
-    liveMeetingIdStore.set(id);
-    isRecordingStore.set(true);
-  };
-
-  it('met en italique la ligne qui enregistre, et elle seule', async () => {
-    setup();
-    enDirect('m-2');
-    await tick();
-    const live = screen.getByText('Client Dupont').closest('.sb-item');
-    const archive = screen.getByText('Point produit').closest('.sb-item');
-    expect(live.classList.contains('sb-item-live')).toBe(true);
-    expect(archive.classList.contains('sb-item-live')).toBe(false);
-  });
-
-  it('l’italique tombe avec l’arrêt, même si l’identifiant traîne encore', async () => {
-    // L'identifiant reste posé le temps que la clôture aboutisse côté réseau :
-    // c'est la CONJONCTION avec l'état d'enregistrement qui fait foi, sinon une
-    // ligne resterait en italique après la fin de la réunion.
-    setup();
-    enDirect('m-2');
-    await tick();
-    isRecordingStore.set(false);
-    await tick();
-    expect(
-      screen.getByText('Client Dupont').closest('.sb-item').classList.contains('sb-item-live'),
-    ).toBe(false);
-  });
-
-  it('étincelle « titre en cours » sur la ligne dont le serveur rédige le titre, et elle seule', async () => {
-    // « Enregistrer » sans résumé (ou compte rendu en cours) : le serveur pose
-    // `titlePending` et le vrai titre arrive quelques secondes plus tard. Le
-    // libellé daté reste lisible, l'étincelle dit qu'il va changer.
-    setup();
-    historyItems.set([
-      { ...MEETINGS[0], title: 'Réunion 04-09-2026 10:15', titlePending: true },
-      MEETINGS[1],
-    ]);
-    await tick();
-    const naming = screen.getByText('Réunion 04-09-2026 10:15').closest('.sb-item');
-    expect(naming.querySelector('.sb-item-naming')).not.toBeNull();
-    expect(screen.getByRole('img', { name: 'Titre en cours de rédaction…' })).toBeTruthy();
-    const archive = screen.getByText('Client Dupont').closest('.sb-item');
-    expect(archive.querySelector('.sb-item-naming')).toBeNull();
-  });
-
-  it('reste en italique pendant une pause', async () => {
-    setup();
-    liveMeetingIdStore.set('m-2');
-    isPausedStore.set(true);
-    await tick();
-    expect(
-      screen.getByText('Client Dupont').closest('.sb-item').classList.contains('sb-item-live'),
-    ).toBe(true);
-  });
-
-  it('cliquer la ligne en cours émet son meetingId comme les autres', async () => {
-    // La Sidebar ne connaît pas le direct : c'est App qui, sur cet identifiant,
-    // ramène à la transcription en cours plutôt qu'au brouillon en base.
-    const { onSelectHistory } = setup();
-    enDirect('m-2');
-    await tick();
-    await userEvent.click(screen.getByText('Client Dupont'));
-    expect(onSelectHistory).toHaveBeenCalledWith('m-2');
-  });
-});
-
-/**
- * Compte rendu en cours de rédaction : le titre de la réunion concernée s'anime
- * (reflet CSS), et elle seule — l'utilisateur peut lire une autre réunion
- * pendant ce temps, l'historique lui dit laquelle s'écrit.
- */
-describe('Sidebar — compte rendu en cours de rédaction', () => {
-  const WRITING = 'Résumé en cours de rédaction…';
-  const row = (title) => screen.getByText(title).closest('.sb-item');
-
-  it('anime le titre de la réunion qui s’écrit, et de celle-là seulement', async () => {
-    setup();
-    beginSummaryGeneration('m-2', { id: 'v-pending' });
-    await tick();
-    expect(row('Client Dupont').classList.contains('sb-item-writing')).toBe(true);
-    expect(row('Point produit').classList.contains('sb-item-writing')).toBe(false);
-    // Le reflet ne se lit pas : un libellé hors écran le dit, sur cette ligne seulement.
-    expect(row('Client Dupont').textContent).toContain(WRITING);
-    expect(row('Point produit').textContent).not.toContain(WRITING);
-    expect(screen.getByText('Client Dupont').getAttribute('title')).toBe(
-      `Client Dupont — ${WRITING}`,
-    );
-    expect(screen.getByText('Point produit').getAttribute('title')).toBe('Point produit');
-  });
-
-  it('l’animation tombe quand la rédaction se termine, réussie ou non', async () => {
-    setup();
-    beginSummaryGeneration('m-2', { id: 'v-pending' });
-    await tick();
-    endSummaryGeneration('v-pending');
-    await tick();
-    expect(row('Client Dupont').classList.contains('sb-item-writing')).toBe(false);
-    expect(row('Client Dupont').textContent).not.toContain(WRITING);
-  });
-
-  it('deux réunions peuvent s’écrire en même temps : deux titres animés', async () => {
-    setup();
-    beginSummaryGeneration('m-1', { id: 'v-a' });
-    beginSummaryGeneration('m-3', { id: 'v-b' });
-    await tick();
-    expect(row('Point produit').classList.contains('sb-item-writing')).toBe(true);
-    expect(row('Rétro sprint').classList.contains('sb-item-writing')).toBe(true);
-    expect(row('Client Dupont').classList.contains('sb-item-writing')).toBe(false);
-  });
-
-  it('la ligne reste cliquable : on lit la réunion pendant sa rédaction', async () => {
-    const { onSelectHistory } = setup();
-    beginSummaryGeneration('m-2', { id: 'v-pending' });
-    await tick();
-    await userEvent.click(screen.getByText('Client Dupont'));
-    expect(onSelectHistory).toHaveBeenCalledWith('m-2');
   });
 });
 

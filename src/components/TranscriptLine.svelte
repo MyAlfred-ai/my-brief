@@ -19,6 +19,8 @@
    */
   import IconPen from '~icons/solar/pen-linear';
   import IconUserSpeak from '~icons/solar/user-speak-rounded-linear';
+  import IconClock from '~icons/solar/clock-circle-linear';
+  import { uiText } from '../store.js';
 
   /** La ligne : { time, timestamp, text, isDelta, source, speaker, refineFlash, offlineGapId } */
   export let t;
@@ -79,9 +81,13 @@
        d'afficher une date ISO illisible en marge. -->
   {#if t.time || t.timestamp}
     <div class="transcript-time-container">
-      <span class="transcript-time">{t.time}</span>
+      <!-- Durée écoulée en pastille, heure derrière une horloge : deux temps
+           qui ne se confondent plus (décision du 2026-12-13). -->
+      <span class="transcript-time" title={$uiText.transcription.elapsedTitle}>{t.time}</span>
       {#if t.timestamp}
-        <span class="transcript-timestamp">{t.timestamp}</span>
+        <span class="transcript-timestamp" title={$uiText.transcription.clockTitle}
+          ><IconClock width="11" height="11" aria-hidden="true" />{t.timestamp}</span
+        >
       {/if}
     </div>
   {/if}

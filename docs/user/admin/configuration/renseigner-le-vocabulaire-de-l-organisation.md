@@ -5,8 +5,8 @@ sidebar:
   order: 1
 ---
 
-**Administration → Organisation → Entreprise**, tuile **Vocabulaire** : un clic déplie
-**Vocabulaire et contexte de votre organisation**.
+**Administration → L'organisation → Vocabulaire et corrections**, carte **Vocabulaire et contexte de
+votre organisation** : elle est affichée d'emblée, en tête de la page.
 
 ## Étapes
 
@@ -14,8 +14,8 @@ sidebar:
    2 000 caractères au plus ; le compteur l'indique.
 2. Cliquez **Enregistrer**, en bas de la page.
 
-La tuile passe à **Renseigné** et montre le début du texte ; le détail donne le nom de la personne qui
-l'a enregistré.
+L'en-tête de la carte passe de **Non renseigné** à **Renseigné** — il porte **Modifié** tant que le
+texte n'est pas enregistré ; la carte donne le nom de la personne qui l'a enregistré.
 
 ## Quoi écrire
 

@@ -13,7 +13,7 @@ sidebar:
 
 ## Régler vos destinataires
 
-1. Ouvrez **Réglages → Après la réunion → Envoi d'email**.
+1. Ouvrez **Réglages → Envoi d'email**.
 2. Dans la carte **Envoyer par mail**, tapez une adresse puis Entrée, une virgule ou **Ajouter**. Une
    croix sur chaque adresse la retire. Le compteur indique la limite fixée par votre administrateur.
 3. Facultatif : réglez l'**Objet du mail** — voir
@@ -73,16 +73,17 @@ Votre application de mail s'ouvre sur un nouveau message :
 - **les destinataires** sont déjà remplis : ceux du tag de la réunion, sinon votre liste par défaut —
   les mêmes que l'envoi automatique. Ajoutez-en, retirez-en ;
 - **l'objet** : celui de l'envoi automatique — « Résumé — Point client Dupont », ou votre format ;
-- **le corps** : le document en texte, titres et listes conservés. Pas de pièce jointe : pour le PDF,
-  **Télécharger le PDF** puis joignez-le vous-même.
+- **le corps** : le document en texte, listes conservées. Le texte n'a pas de gras : les titres y sont
+  en capitales, les intertitres précédés de « ▸ ». Pas de pièce jointe : pour le PDF, **Télécharger le
+  PDF** puis joignez-le vous-même.
 
 C'est votre messagerie qui envoie : le mail part de votre boîte, et myBrief n'en garde aucune trace. Le
 choix existe **sur téléphone seulement**, et seulement si votre administrateur a ouvert l'envoi par
 mail pour ce document.
 
-Un texte trop long pour un mail — une transcription de plus d'une demi-heure environ — est coupé, et le
-message « Trop long pour un mail : le texte a été coupé… » le signale. Pour l'envoyer en entier :
-**Envoyer via le tag**, ou **Télécharger**.
+Un texte trop long pour un mail — un compte rendu de plus de 13 pages environ, une transcription de
+plus de trois quarts d'heure — est coupé, et le message « Trop long pour un mail : le texte a été
+coupé… » le signale. Pour l'envoyer en entier : **Envoyer via le tag**, ou **Télécharger**.
 
 ## En cas de problème
 

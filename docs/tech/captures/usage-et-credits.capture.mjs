@@ -19,9 +19,9 @@ export default {
   },
 
   async preparer(page) {
-    await page.locator('.sb-user-name', { hasText: 'Camille Martin' }).waitFor();
+    await page.locator('.sb-user-details', { hasText: 'Camille Martin' }).waitFor();
     await page.getByRole('button', { name: 'Réglages', exact: true }).click();
-    await page.getByRole('tab', { name: 'Usage & crédits', exact: true }).click();
+    await page.locator('aside').getByText('Usage & crédits', { exact: true }).click();
     await page.getByText('Au fil du mois', { exact: true }).waitFor();
   },
 
